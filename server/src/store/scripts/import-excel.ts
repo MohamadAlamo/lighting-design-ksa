@@ -220,10 +220,20 @@ async function main() {
   }
   await import('../db.js').then((m) => m.connectDb());
   const { ProductModel } = await import('../models.js');
+  // The workbook is the source of truth. A product that was stored before under another code (e.g. the trial
+  // codes LD-WL-001…) but has the same page address is the same product: the old record is replaced.
+  let replaced = 0;
   for (const { input } of products) {
+    const old = await ProductModel.deleteMany({ slug: input.slug, sku: { $ne: input.sku } });
+    replaced += old.deletedCount ?? 0;
     await ProductModel.findOneAndReplace({ sku: input.sku }, input, { upsert: true, runValidators: true });
   }
-  console.log(`Imported ${products.length} products.`);
+  // Anything still in the store but no longer in the workbook is hidden (not deleted), so nothing is lost.
+  const codes = products.map((p) => p.input.sku);
+  const hidden = await ProductModel.find({ sku: { $nin: codes }, published: true }, { sku: 1 }).lean();
+  if (hidden.length) await ProductModel.updateMany({ sku: { $nin: codes } }, { published: false });
+  console.log(`Imported ${products.length} products.${replaced ? ` Replaced ${replaced} older record(s) of the same products.` : ''}`);
+  if (hidden.length) console.log(`Hidden (not in the workbook any more): ${hidden.map((h) => h.sku).join(', ')}`);
   await mongoose.disconnect();
 }
 
