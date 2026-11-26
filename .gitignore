@@ -5,6 +5,7 @@ dist
 server/data
 server/logs
 .DS_Store
+server/uploads
 
 # internal planning docs — not published
 project-compass-spec.md

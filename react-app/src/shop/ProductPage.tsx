@@ -1,0 +1,235 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { LABELS, type ProductCard } from '@schemas';
+import { CONTACT } from '@/data/site';
+import { useLang } from '@/i18n';
+import { shopApi, type StoreProduct, type StoreVariant } from './api';
+import { addToCart } from './cart';
+
+function Specs({ p, v }: { p: StoreProduct; v: StoreVariant }) {
+  const { t, label } = useLang();
+  const s = (k: string) => t(`product.spec.${k}`);
+  const cm = (n?: number) => (n ? `${n} cm` : '');
+  const yn = (b?: boolean) => (b === undefined ? '' : b ? s('yes') : s('no'));
+  const rows: [string, string | number | undefined][] = [
+    [s('sku'), v.sku],
+    [s('material'), p.materials.map((m) => label('material', m)).join('، ')],
+    [s('height'), cm(v.dims.height)],
+    [s('width'), cm(v.dims.width)],
+    [s('shade'), cm(v.dims.shade)],
+    [s('canopy'), cm(v.dims.canopy)],
+    [s('projection'), cm(v.dims.projection)],
+    [s('cable'), cm(v.dims.cable)],
+    [s('weight'), v.dims.weight ? `${v.dims.weight} kg` : ''],
+    [s('bulb'), v.bulb.type ? `${v.bulb.count && v.bulb.count > 1 ? `${v.bulb.count} × ` : ''}${label('bulb', v.bulb.type)}` : ''],
+    [s('included'), yn(v.bulb.included)],
+    [s('watt'), v.bulb.watt ? `${v.bulb.watt} W` : ''],
+    [s('colorTemp'), v.bulb.colorTemp === 'tunable' ? s('tunable') : v.bulb.colorTemp ? `${v.bulb.colorTemp} K` : ''],
+    [s('voltage'), v.bulb.voltage ? `${v.bulb.voltage} V` : ''],
+    [s('dimmable'), yn(v.bulb.dimmable)],
+  ];
+  return (
+    <div>
+      <h2 className="mb-2 text-[0.7rem] uppercase tracking-[0.24em] text-copper">{t('product.specs')}</h2>
+      <dl className="border-t border-[rgba(176,162,141,0.16)]">
+        {rows.filter(([, val]) => val).map(([k, val]) => (
+          <div key={k} className="flex justify-between gap-6 border-b border-[rgba(176,162,141,0.12)] py-3 text-[0.88rem]">
+            <dt className="text-muted">{k}</dt>
+            <dd className="text-end text-sand" dir={k === s('sku') ? 'ltr' : undefined}>{val}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
+  const { t } = useLang();
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', k);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(11,8,5,0.95)]">
+      <button type="button" aria-label={t('product.close')} onClick={onClose} className="absolute inset-0 cursor-zoom-out" />
+      <img src={src} alt="" className="pointer-events-none max-h-[90vh] max-w-[92vw] object-contain" />
+      <button type="button" onClick={onClose} aria-label={t('product.close')} className="absolute end-6 top-6 grid h-11 w-11 place-items-center rounded-full border border-[rgba(210,171,110,0.5)] text-cream">✕</button>
+    </div>
+  );
+}
+
+export default function ProductPage() {
+  const { slug = '' } = useParams();
+  const { t, bi, label, money } = useLang();
+  const [data, setData] = useState<{ product: StoreProduct; related: ProductCard[] } | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [vi, setVi] = useState(0);
+  const [img, setImg] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    setData(null);
+    setMissing(false);
+    setVi(0);
+    setImg(0);
+    shopApi.product(slug).then(setData).catch(() => setMissing(true));
+  }, [slug]);
+
+  const p = data?.product;
+  const v = p?.variants[vi];
+  const images = useMemo(() => {
+    if (!p || !v) return [];
+    return [...new Set([...(v.images ?? []), ...(p.images ?? [])])];
+  }, [p, v]);
+
+  if (missing) {
+    return (
+      <div className="py-32 text-center">
+        <p className="mb-6 font-display text-[1.6rem] italic text-muted">{t('product.notFound')}</p>
+        <Link to="/shop" className="text-[0.75rem] uppercase tracking-[0.2em] text-gold">{t('product.back')}</Link>
+      </div>
+    );
+  }
+  if (!p || !v) return <div className="mx-auto my-24 h-[60vh] max-w-6xl animate-pulse bg-ink2" />;
+
+  const availability = p.stockMode === 'on_order' ? t('shop.onOrder') : (v.stock ?? 0) > 0 || p.stockMode === 'qoyod' ? t('shop.inStock') : t('shop.soldOut');
+  const soldOut = p.stockMode === 'manual' && !(v.stock && v.stock > 0);
+  const named = p.variants.some((x) => x.name.en || x.name.ar);
+  const colors = [...new Set(p.variants.map((x) => x.color).filter(Boolean))];
+  const finishes = [...new Set(p.variants.map((x) => x.finish).filter((f) => f && f !== 'none'))];
+  const whatsapp = `${CONTACT.whatsapp.split('?')[0]}?text=${encodeURIComponent(t('product.askText', { name: bi(p.name), sku: v.sku }))}`;
+  const pick = (match: (x: StoreVariant) => boolean) => {
+    const i = p.variants.findIndex(match);
+    if (i >= 0) {
+      setVi(i);
+      setImg(0);
+    }
+  };
+  const chip = (on: boolean) => `px-[1.1rem] py-2.5 text-[0.85rem] border transition-colors ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.3)] text-muted hover:text-cream'}`;
+
+  return (
+    <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-10">
+      <Link to="/shop" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream">← {t('product.back')}</Link>
+
+      <div className="mt-8 grid gap-[clamp(2rem,5vw,4rem)] lg:grid-cols-[1.15fr_1fr]">
+        <div className="flex flex-col gap-3.5">
+          <div className="relative aspect-square overflow-hidden bg-ink2">
+            {images[img] ? <img src={images[img]} alt={bi(p.name)} className="h-full w-full object-cover" /> : null}
+            <button type="button" onClick={() => setZoom(true)} aria-label={t('product.zoom')} className="absolute bottom-4 end-4 grid h-11 w-11 place-items-center rounded-full border border-[rgba(210,171,110,0.5)] bg-ink/70 text-cream">⤢</button>
+          </div>
+          {images.length > 1 ? (
+            <div className="grid grid-cols-4 gap-3.5 sm:grid-cols-5">
+              {images.map((src, i) => (
+                <button key={src} type="button" onClick={() => setImg(i)} className={`aspect-square bg-cover bg-center ${i === img ? 'outline outline-1 outline-offset-[3px] outline-gold' : 'opacity-70 hover:opacity-100'}`} style={{ backgroundImage: `url('${src}')` }} aria-label={`${i + 1}`} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <div>
+            <span className="text-[0.72rem] uppercase tracking-[0.28em] text-gold">{label('type', p.type).replace(/s$/, '')} · {availability}</span>
+            <h1 className="mt-3 font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light leading-none">{bi(p.name)}</h1>
+            {bi(p.description) ? <p className="mt-4 text-[0.95rem] leading-[1.85] text-muted">{bi(p.description)}</p> : null}
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="text-[1.9rem] text-cream">{money(v.price)}</span>
+              {v.compareAtPrice ? <s className="text-[1rem] text-muted">{money(v.compareAtPrice)}</s> : null}
+              <span className="text-[0.8rem] text-muted">{t('product.inclVat')}</span>
+            </div>
+            <p className="mt-1.5 text-[0.82rem] text-muted">
+              {t('product.bnpl', { amount: money(Math.ceil((v.price / 4) * 100) / 100) })} <span className="text-sand">Tabby</span> · <span className="text-sand">Tamara</span>
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-5 border-t border-[rgba(176,162,141,0.16)] pt-6">
+            {named && p.variants.length > 1 ? (
+              <div>
+                <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.size')} — {bi(v.name)}</span>
+                <div className="flex flex-wrap gap-2.5">
+                  {p.variants.map((x, i) => (
+                    <button key={x.sku} type="button" className={chip(i === vi)} onClick={() => { setVi(i); setImg(0); }}>{bi(x.name) || x.sku}</button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {colors.length > 0 && !(named && p.variants.length > 1) ? (
+              <div>
+                <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.color')} — {label('color', v.color)}</span>
+                <div className="flex gap-3">
+                  {colors.map((c) => (
+                    <button key={c} type="button" title={label('color', c)} onClick={() => pick((x) => x.color === c)} className={`h-[34px] w-[34px] rounded-full border border-[rgba(241,233,219,0.2)] ${v.color === c ? 'outline outline-1 outline-offset-[3px] outline-gold' : ''}`} style={{ background: LABELS.color[c!].hex }} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {finishes.length > 0 ? (
+              <div>
+                <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.finish')} — {label('finish', v.finish)}</span>
+                <div className="flex gap-3">
+                  {finishes.map((f) => (
+                    <button key={f} type="button" title={label('finish', f)} onClick={() => pick((x) => x.finish === f)} className={`h-[34px] w-[34px] rounded-full ${v.finish === f ? 'outline outline-1 outline-offset-[3px] outline-gold' : ''}`} style={{ background: LABELS.finish[f!].hex }} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex gap-3.5 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-[1.1rem] py-4">
+            <span className="text-[1.1rem] leading-[1.4] text-gold">✦</span>
+            <span className="text-[0.88rem] leading-[1.7] text-sand">{p.needsInstallation ? t('product.install') : t('product.noInstall')}</span>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={soldOut}
+              onClick={() => {
+                addToCart({ sku: v.sku, slug: p.slug });
+                setAdded(true);
+                window.setTimeout(() => setAdded(false), 1800);
+              }}
+              className="min-w-[12rem] flex-1 bg-copper py-[1.1rem] text-[0.8rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {soldOut ? t('shop.soldOut') : added ? t('product.added') : t('product.add')}
+            </button>
+            <a href={whatsapp} target="_blank" rel="noopener" className="border border-[rgba(210,171,110,0.5)] px-6 py-[1.1rem] text-[0.8rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">
+              {t('product.ask')}
+            </a>
+          </div>
+
+          <Specs p={p} v={v} />
+        </div>
+      </div>
+
+      {data.related.length ? (
+        <section className="mt-24 border-t border-[rgba(176,162,141,0.14)] pt-14">
+          <h2 className="mb-8 font-display text-[2rem] font-light">{t('product.related')}</h2>
+          <div className="grid gap-8 sm:grid-cols-3">
+            {data.related.map((r) => (
+              <Link key={r.slug} to={`/shop/${r.slug}`} className="group">
+                <div className="aspect-[4/5] overflow-hidden bg-ink2">
+                  {r.image ? <img src={r.image} alt={bi(r.name)} loading="lazy" className="h-full w-full object-cover transition-transform duration-[1100ms] group-hover:scale-[1.04]" /> : null}
+                </div>
+                <div className="mt-3 flex justify-between gap-3">
+                  <span className="font-display text-[1.35rem]">{bi(r.name)}</span>
+                  <span className="text-gold">{money(r.priceFrom)}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {zoom && images[img] ? <Zoom src={images[img]} onClose={() => setZoom(false)} /> : null}
+    </div>
+  );
+}
