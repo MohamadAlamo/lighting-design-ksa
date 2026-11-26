@@ -36,7 +36,7 @@ function Card({ card }: { card: ProductCard }) {
         </div>
         <span className="whitespace-nowrap text-end text-[0.95rem] text-gold">
           {card.compareAt ? <s className="me-2 text-muted">{money(card.compareAt)}</s> : null}
-          {money(card.priceFrom)}
+          {card.priceFrom > 0 ? money(card.priceFrom) : t('product.onRequest')}
         </span>
       </div>
       {card.colors.length > 1 ? (

@@ -13,12 +13,16 @@
     "admin:create": "tsx src/store/scripts/create-admin.ts",
     "webhook:set": "node dist/set-webhook.js set",
     "webhook:info": "node dist/set-webhook.js info",
-    "webhook:clear": "node dist/set-webhook.js clear"
+    "webhook:clear": "node dist/set-webhook.js clear",
+    "import:excel": "tsx src/store/scripts/import-excel.ts",
+    "qoyod:sync": "tsx src/store/scripts/qoyod-sync.ts",
+    "qoyod:probe": "tsx src/store/scripts/qoyod-probe.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
     "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
     "express": "^4.19.2",
     "express-async-errors": "^3.1.1",
     "jsonwebtoken": "^9.0.2",

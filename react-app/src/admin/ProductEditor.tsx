@@ -17,7 +17,7 @@ interface DVariant {
   compareAtPrice?: N;
   stock?: N;
   images: string[];
-  dims: Partial<Record<Dim, N>>;
+  dims: Partial<Record<Dim, N | 'adjustable'>>;
   bulb: { type?: string; included?: boolean; count?: N; watt?: N; colorTemp?: N; voltage?: string; dimmable?: boolean };
 }
 interface Draft {
@@ -263,11 +263,17 @@ export default function ProductEditor() {
 
                   <span className="mb-2 mt-5 block text-[0.7rem] uppercase tracking-[0.16em] text-muted">{t('admin.dims')}</span>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-                    {DIMS.map((k) => (
-                      <Field key={k} label={t(`product.spec.${k}`)}>
-                        <Input type="number" min="0" step="0.1" value={v.dims[k] ?? ''} onChange={(ev) => setVar(i, { dims: { ...v.dims, [k]: ev.target.value } })} />
-                      </Field>
-                    ))}
+                    {DIMS.map((k) => {
+                      const adjustable = k === 'height' && v.dims.height === 'adjustable';
+                      return (
+                        <Field key={k} label={t(`product.spec.${k}`)}>
+                          <Input type="number" min="0" step="0.1" disabled={adjustable} value={adjustable ? '' : v.dims[k] ?? ''} onChange={(ev) => setVar(i, { dims: { ...v.dims, [k]: ev.target.value } })} />
+                          {k === 'height' ? (
+                            <Toggle checked={adjustable} onChange={(on) => setVar(i, { dims: { ...v.dims, height: on ? 'adjustable' : '' } })} label={t('product.spec.adjustable')} disabled={ro} />
+                          ) : null}
+                        </Field>
+                      );
+                    })}
                   </div>
 
                   {d.type !== 'decor' ? (

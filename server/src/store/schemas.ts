@@ -6,10 +6,10 @@
 import { z } from 'zod';
 
 // ---------- vocabularies (stored as keys, shown via LABELS) ----------
-export const PRODUCT_TYPES = ['chandelier', 'pendant', 'wall', 'ceiling', 'table', 'floor', 'lit_decor', 'decor'] as const;
-export const MATERIALS = ['marble', 'spanish_marble', 'stone', 'alabaster', 'quartz', 'crystal', 'glass', 'blown_glass', 'brass', 'steel', 'ceramic', 'leather', 'horsehair', 'fabric', 'wood'] as const;
-export const COLORS = ['white', 'beige', 'grey', 'black', 'green', 'purple', 'yellow', 'gold', 'clear', 'amber', 'multi'] as const;
-export const FINISHES = ['aged_brass', 'polished_brass', 'brushed_brass', 'gold', 'matte_black', 'chrome', 'none'] as const;
+export const PRODUCT_TYPES = ['chandelier', 'pendant', 'wall', 'ceiling', 'table', 'floor', 'lit_decor', 'decor', 'vase'] as const;
+export const MATERIALS = ['marble', 'spanish_marble', 'stone', 'alabaster', 'quartz', 'crystal', 'glass', 'blown_glass', 'brass', 'steel', 'stainless_steel', 'ceramic', 'leather', 'horsehair', 'fabric', 'wood', 'swarovski'] as const;
+export const COLORS = ['white', 'beige', 'grey', 'black', 'green', 'purple', 'yellow', 'gold', 'clear', 'amber', 'honey', 'coffee', 'pink', 'tea', 'multi'] as const;
+export const FINISHES = ['aged_brass', 'polished_brass', 'brushed_brass', 'gold', 'matte_black', 'chrome', 'silver', 'none'] as const;
 export const BULBS = ['E27', 'E14', 'G9', 'GU10', 'LED', 'other'] as const;
 export const STOCK_MODES = ['manual', 'qoyod', 'on_order'] as const;
 export const ROLES = ['owner', 'manager', 'operations'] as const;
@@ -38,7 +38,8 @@ export const LABELS: {
     table: { en: 'Table lamps', ar: 'مصابيح طاولة' },
     floor: { en: 'Floor lamps', ar: 'مصابيح أرضية' },
     lit_decor: { en: 'Lit decor', ar: 'ديكور مضيء' },
-    decor: { en: 'Objets', ar: 'قطع ديكور' },
+    decor: { en: 'Décor objects', ar: 'قطع ديكور' },
+    vase: { en: 'Vases', ar: 'مزهريات' },
   },
   material: {
     marble: { en: 'Natural marble', ar: 'رخام طبيعي' },
@@ -51,11 +52,13 @@ export const LABELS: {
     blown_glass: { en: 'Blown glass', ar: 'زجاج منفوخ' },
     brass: { en: 'Brass', ar: 'نحاس' },
     steel: { en: 'Steel', ar: 'حديد' },
+    stainless_steel: { en: 'Stainless steel', ar: 'فولاذ مقاوم للصدأ' },
     ceramic: { en: 'Ceramic', ar: 'سيراميك' },
     leather: { en: 'Leather', ar: 'جلد' },
     horsehair: { en: 'Natural horsehair', ar: 'شعر حصان طبيعي' },
     fabric: { en: 'Fabric', ar: 'قماش' },
     wood: { en: 'Wood', ar: 'خشب' },
+    swarovski: { en: 'Swarovski crystal', ar: 'كريستال سواروفسكي' },
   },
   color: {
     white: { en: 'White', ar: 'أبيض', hex: '#efe9df' },
@@ -68,6 +71,10 @@ export const LABELS: {
     gold: { en: 'Gold', ar: 'ذهبي', hex: '#c9a55a' },
     clear: { en: 'Clear', ar: 'شفاف', hex: '#cfd6d6' },
     amber: { en: 'Amber', ar: 'كهرماني', hex: '#b9752f' },
+    honey: { en: 'Honey', ar: 'عسلي', hex: '#c8913a' },
+    coffee: { en: 'Coffee', ar: 'قهوة', hex: '#6b4a32' },
+    pink: { en: 'Pink', ar: 'وردي', hex: '#c98a9a' },
+    tea: { en: 'Tea', ar: 'شاي', hex: '#a8642e' },
     multi: { en: 'Multicolor', ar: 'متعدد الألوان', hex: 'conic-gradient(#c9a55a,#3f5b45,#5d3f6a,#c9a55a)' },
   },
   finish: {
@@ -77,6 +84,7 @@ export const LABELS: {
     gold: { en: 'Gold', ar: 'ذهبي', hex: '#c9a55a' },
     matte_black: { en: 'Matte black', ar: 'أسود مطفي', hex: '#2a2622' },
     chrome: { en: 'Chrome', ar: 'كروم', hex: '#c4c7c9' },
+    silver: { en: 'Silver', ar: 'فضي', hex: '#b9bcbf' },
     none: { en: '—', ar: '—', hex: 'transparent' },
   },
   bulb: {
@@ -105,19 +113,20 @@ const biText = (max: number, required = true) =>
     ar: required ? z.string().trim().min(1).max(max) : z.string().trim().max(max).default(''),
   });
 const optNum = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().nonnegative().optional());
-const sku = z.string().trim().min(2).max(40).regex(/^[A-Za-z0-9._-]+$/, 'letters, numbers, . _ - only');
+/** Qoyod item numbers are kept exactly as written there (they may contain spaces, *, parentheses). */
+const sku = z.string().min(2).max(80).refine((v) => v.trim().length >= 2 && !/[\u0600-\u06FF]/.test(v), 'item number as in Qoyod, no Arabic words');
 
 export const VariantInput = z.object({
   sku,
   name: biText(60, false).default({ en: '', ar: '' }),
   color: z.enum(COLORS).optional(),
   finish: z.enum(FINISHES).optional(),
-  price: z.coerce.number().positive().max(1_000_000),
+  price: z.coerce.number().nonnegative().max(1_000_000), // 0 = price not set yet (shown as «price on request»)
   compareAtPrice: optNum,
   stock: optNum,
   images: z.array(z.string()).default([]),
   dims: z
-    .object({ height: optNum, width: optNum, shade: optNum, canopy: optNum, projection: optNum, cable: optNum, weight: optNum })
+    .object({ height: z.union([z.literal('adjustable'), optNum]), width: optNum, shade: optNum, canopy: optNum, projection: optNum, cable: optNum, weight: optNum })
     .default({}),
   bulb: z
     .object({

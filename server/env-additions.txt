@@ -8,3 +8,11 @@ JWT_SECRET=b9f3212a4885fa3a1a232237dbcea1c7c2304cc7410aaf42a0331f6235374bf1
 
 # Optional. Where product images are stored. Defaults to uploads/ beside the app.
 # UPLOAD_DIR=uploads
+
+# ---------- Qoyod (prices and stock) ----------
+# Qoyod › Settings › General Settings › GENERATE API, then paste the key here.
+QOYOD_API_KEY=
+# Sync every N minutes while the API runs (0 or empty = only when you press «Sync with Qoyod» in /admin).
+QOYOD_SYNC_MINUTES=30
+# Is the selling price in Qoyod already VAT-inclusive? (true = yes, false = the store adds 15%)
+QOYOD_PRICES_INCLUDE_VAT=true
