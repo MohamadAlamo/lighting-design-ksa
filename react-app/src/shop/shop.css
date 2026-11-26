@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap');
+
+[dir='rtl'] .ld-store,
+.ld-store[dir='rtl'] {
+  font-family: 'Tajawal', 'Jost', sans-serif;
+}
+.ld-store[dir='rtl'] .font-display {
+  font-family: 'Tajawal', 'Cormorant Garamond', serif;
+  font-weight: 400;
+}
+.ld-store select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #b0a28d 50%), linear-gradient(135deg, #b0a28d 50%, transparent 50%);
+  background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.ld-store[dir='rtl'] select {
+  background-position: 16px 55%, 11px 55%;
+}
+.ld-store input:focus-visible,
+.ld-store select:focus-visible,
+.ld-store textarea:focus-visible,
+.ld-store button:focus-visible,
+.ld-store a:focus-visible {
+  outline: 1px solid #d2ab6e;
+  outline-offset: 2px;
+}
