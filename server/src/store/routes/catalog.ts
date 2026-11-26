@@ -11,8 +11,8 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[]) =>
 type Lean = Product & { _id: unknown; createdAt?: Date };
 
 function toCard(p: Lean): ProductCard {
-  const prices = p.variants.map((v) => v.price);
-  const priceFrom = Math.min(...prices);
+  const priced = p.variants.map((v) => v.price).filter((x) => x > 0);
+  const priceFrom = priced.length ? Math.min(...priced) : 0; // 0 = price on request
   const cheapest = p.variants.find((v) => v.price === priceFrom);
   const anyStock = p.variants.some((v) => (v.stock ?? 0) > 0);
   return {

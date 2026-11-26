@@ -14,7 +14,7 @@ function Specs({ p, v }: { p: StoreProduct; v: StoreVariant }) {
   const rows: [string, string | number | undefined][] = [
     [s('sku'), v.sku],
     [s('material'), p.materials.map((m) => label('material', m)).join('، ')],
-    [s('height'), cm(v.dims.height)],
+    [s('height'), v.dims.height === 'adjustable' ? s('adjustable') : cm(v.dims.height as number | undefined)],
     [s('width'), cm(v.dims.width)],
     [s('shade'), cm(v.dims.shade)],
     [s('canopy'), cm(v.dims.canopy)],
@@ -99,7 +99,8 @@ export default function ProductPage() {
   if (!p || !v) return <div className="mx-auto my-24 h-[60vh] max-w-6xl animate-pulse bg-ink2" />;
 
   const availability = p.stockMode === 'on_order' ? t('shop.onOrder') : (v.stock ?? 0) > 0 || p.stockMode === 'qoyod' ? t('shop.inStock') : t('shop.soldOut');
-  const soldOut = p.stockMode === 'manual' && !(v.stock && v.stock > 0);
+  const onRequest = !(v.price > 0);
+  const soldOut = !onRequest && p.stockMode === 'manual' && !(v.stock && v.stock > 0);
   const named = p.variants.some((x) => x.name.en || x.name.ar);
   const colors = [...new Set(p.variants.map((x) => x.color).filter(Boolean))];
   const finishes = [...new Set(p.variants.map((x) => x.finish).filter((f) => f && f !== 'none'))];
@@ -141,13 +142,13 @@ export default function ProductPage() {
 
           <div>
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-[1.9rem] text-cream">{money(v.price)}</span>
-              {v.compareAtPrice ? <s className="text-[1rem] text-muted">{money(v.compareAtPrice)}</s> : null}
-              <span className="text-[0.8rem] text-muted">{t('product.inclVat')}</span>
+              <span className="text-[1.9rem] text-cream">{onRequest ? t('product.onRequest') : money(v.price)}</span>
+              {!onRequest && v.compareAtPrice ? <s className="text-[1rem] text-muted">{money(v.compareAtPrice)}</s> : null}
+              {onRequest ? null : <span className="text-[0.8rem] text-muted">{t('product.inclVat')}</span>}
             </div>
-            <p className="mt-1.5 text-[0.82rem] text-muted">
+            {onRequest ? null : <p className="mt-1.5 text-[0.82rem] text-muted">
               {t('product.bnpl', { amount: money(Math.ceil((v.price / 4) * 100) / 100) })} <span className="text-sand">Tabby</span> · <span className="text-sand">Tamara</span>
-            </p>
+            </p>}
           </div>
 
           <div className="flex flex-col gap-5 border-t border-[rgba(176,162,141,0.16)] pt-6">
@@ -191,7 +192,7 @@ export default function ProductPage() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              disabled={soldOut}
+              disabled={soldOut || onRequest}
               onClick={() => {
                 addToCart({ sku: v.sku, slug: p.slug });
                 setAdded(true);
@@ -221,7 +222,7 @@ export default function ProductPage() {
                 </div>
                 <div className="mt-3 flex justify-between gap-3">
                   <span className="font-display text-[1.35rem]">{bi(r.name)}</span>
-                  <span className="text-gold">{money(r.priceFrom)}</span>
+                  <span className="text-gold">{r.priceFrom > 0 ? money(r.priceFrom) : t('product.onRequest')}</span>
                 </div>
               </Link>
             ))}

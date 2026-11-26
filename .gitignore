@@ -9,3 +9,4 @@ server/uploads
 
 # internal planning docs — not published
 project-compass-spec.md
+server/seed/*.xlsx

@@ -46,11 +46,12 @@ const en = {
     back: 'Back to shop',
     notFound: 'This piece is no longer available.',
     zoom: 'Zoom image',
+    onRequest: 'Price on request',
     close: 'Close',
     spec: {
       sku: 'Reference', material: 'Material', dimensions: 'Dimensions', height: 'Height', width: 'Width / Ø', shade: 'Shade Ø', canopy: 'Canopy Ø',
       projection: 'Wall projection', cable: 'Cable length', weight: 'Weight', bulb: 'Bulb', included: 'Bulbs included', watt: 'Power',
-      colorTemp: 'Colour temperature', voltage: 'Voltage', dimmable: 'Dimmable', yes: 'Yes', no: 'No', tunable: 'Tunable',
+      colorTemp: 'Colour temperature', voltage: 'Voltage', dimmable: 'Dimmable', yes: 'Yes', no: 'No', tunable: 'Tunable', adjustable: 'Adjustable',
     },
   },
   admin: {
@@ -87,9 +88,9 @@ const en = {
     slug: 'URL slug',
     type: 'Type',
     materials: 'Materials',
-    stockMode: 'Stock source',
+    stockMode: 'Price & stock source',
     stockManual: 'Manual',
-    stockQoyod: 'Qoyod sync',
+    stockQoyod: 'Qoyod (automatic)',
     stockOnOrder: 'Available on order',
     featured: 'Featured',
     needsInstallation: 'Needs installation',
@@ -138,6 +139,9 @@ const en = {
     who: 'Who',
     what: 'What',
     lastLogin: 'Last sign-in',
+    syncQoyod: 'Sync with Qoyod',
+    syncing: 'Syncing…',
+    syncDone: 'Qoyod: {{items}} items checked · {{prices}} price and {{stock}} stock updates · {{missing}} not found',
   },
 };
 
@@ -186,11 +190,12 @@ const ar: Dict = {
     back: 'العودة للمتجر',
     notFound: 'هذه القطعة لم تعد متوفرة.',
     zoom: 'تكبير الصورة',
+    onRequest: 'السعر عند الطلب',
     close: 'إغلاق',
     spec: {
       sku: 'المرجع', material: 'المادة', dimensions: 'الأبعاد', height: 'الارتفاع', width: 'العرض / القطر', shade: 'قطر الطربوش', canopy: 'قطر قاعدة التثبيت',
       projection: 'البروز عن الجدار', cable: 'طول السلك', weight: 'الوزن', bulb: 'اللمبة', included: 'اللمبات مرفقة', watt: 'القدرة',
-      colorTemp: 'حرارة اللون', voltage: 'الجهد', dimmable: 'يدعم الديمر', yes: 'نعم', no: 'لا', tunable: 'قابل للتعديل',
+      colorTemp: 'حرارة اللون', voltage: 'الجهد', dimmable: 'يدعم الديمر', yes: 'نعم', no: 'لا', tunable: 'قابل للتعديل', adjustable: 'قابل للتعديل',
     },
   },
   admin: {
@@ -227,9 +232,9 @@ const ar: Dict = {
     slug: 'رابط المنتج',
     type: 'النوع',
     materials: 'المواد',
-    stockMode: 'مصدر المخزون',
+    stockMode: 'مصدر السعر والمخزون',
     stockManual: 'يدوي',
-    stockQoyod: 'مزامنة قيود',
+    stockQoyod: 'قيود (تلقائي)',
     stockOnOrder: 'حسب الطلب',
     featured: 'مميز',
     needsInstallation: 'يحتاج تركيب',
@@ -278,6 +283,9 @@ const ar: Dict = {
     who: 'المستخدم',
     what: 'الإجراء',
     lastLogin: 'آخر دخول',
+    syncQoyod: 'مزامنة مع قيود',
+    syncing: 'جارٍ المزامنة…',
+    syncDone: 'قيود: فُحص {{items}} صنفاً · {{prices}} تحديث سعر و{{stock}} تحديث كمية · {{missing}} غير موجود',
   },
 };
 

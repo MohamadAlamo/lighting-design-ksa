@@ -11,6 +11,21 @@ export default function ProductsPage() {
   const can = useCan();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState('');
+  const [syncMsg, setSyncMsg] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const sync = async () => {
+    setSyncing(true);
+    setSyncMsg('');
+    try {
+      const r = await api<{ items: number; priceChanges: number; stockChanges: number; missing: string[] }>('/admin/qoyod/sync', { method: 'POST' });
+      setSyncMsg(t('admin.syncDone', { items: r.items, prices: r.priceChanges, stock: r.stockChanges, missing: r.missing.length }));
+      void load(q);
+    } catch (e) {
+      setSyncMsg((e as Error).message);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const load = (query = '') => api<{ items: Row[] }>(`/admin/products?q=${encodeURIComponent(query)}`).then((r) => setRows(r.items));
   useEffect(() => {
@@ -26,10 +41,16 @@ export default function ProductsPage() {
   return (
     <>
       <PageTitle
-        actions={can('products:write') ? <Link to="/admin/products/new"><Button>{t('admin.newProduct')}</Button></Link> : null}
+        actions={
+          <div className="flex flex-wrap gap-3">
+            {can('prices:write') ? <Button tone="ghost" disabled={syncing} onClick={() => void sync()}>{syncing ? t('admin.syncing') : t('admin.syncQoyod')}</Button> : null}
+            {can('products:write') ? <Link to="/admin/products/new"><Button>{t('admin.newProduct')}</Button></Link> : null}
+          </div>
+        }
       >
         {t('admin.products')}
       </PageTitle>
+      {syncMsg ? <p className="mb-4 text-[0.85rem] text-gold">{syncMsg}</p> : null}
       <div className="mb-5 max-w-md">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.search')} type="search" />
       </div>

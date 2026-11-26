@@ -11,6 +11,7 @@ import { AdminUserModel, AuditModel, DiscountModel, ProductModel } from '../mode
 import { AdminUserInput, DiscountInput, LoginInput, PERMISSIONS, ProductInput, type Role } from '../schemas.js';
 import { clearSession, issueSession, loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit, priceDiff } from '../audit.js';
+import { syncFromQoyod } from '../qoyod-sync.js';
 
 export const adminRouter = Router();
 
@@ -203,6 +204,15 @@ adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'),
   if (!u) return res.status(404).json({ error: 'not found' });
   await audit(req, 'user.update', 'admin', req.params.id, `${u.email}: ${JSON.stringify(update)}`);
   res.json({ user: u });
+});
+
+// ---------- Qoyod ----------
+adminRouter.post('/admin/qoyod/sync', requireAdmin, requirePerm('prices:write'), async (req, res) => {
+  try {
+    res.json(await syncFromQoyod(`Qoyod sync (${req.admin!.name})`));
+  } catch (e) {
+    res.status(502).json({ error: (e as Error).message });
+  }
 });
 
 // ---------- audit log ----------

@@ -8,6 +8,7 @@ import { connectDb } from './store/db.js';
 import { storeConfig } from './store/env.js';
 import { catalogRouter } from './store/routes/catalog.js';
 import { adminRouter } from './store/routes/admin.js';
+import { scheduleQoyodSync } from './store/qoyod-sync.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -48,6 +49,7 @@ process.on('unhandledRejection', (e) => console.error('[unhandled]', e));
 connectDb()
   .then(() => {
     app.listen(config.port, () => console.log(`Lighting Design API listening on ${config.port}`));
+    scheduleQoyodSync();
   })
   .catch((e) => {
     console.error('Could not connect to MongoDB:', e.message);

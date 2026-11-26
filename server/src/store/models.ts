@@ -14,7 +14,8 @@ const VariantSchema = new Schema(
     compareAtPrice: Number,
     stock: Number, // only meaningful when stockMode = manual
     images: [String],
-    dims: { height: Number, width: Number, shade: Number, canopy: Number, projection: Number, cable: Number, weight: Number },
+    dims: { height: Schema.Types.Mixed, // cm, or 'adjustable' for hanging pieces
+      width: Number, shade: Number, canopy: Number, projection: Number, cable: Number, weight: Number },
     bulb: {
       type: { type: String, enum: BULBS },
       included: Boolean,
