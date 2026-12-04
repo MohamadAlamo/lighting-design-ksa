@@ -7,6 +7,7 @@ import { AdminUserModel, OrderModel, OvertimeModel, WorkerModel } from '../model
 import { OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type WorkerView } from '../schemas.js';
 import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit } from '../audit.js';
+import { minutesBetween, removalCheck, teamBelow } from '../overtime-rules.js';
 import { toView } from './orders.js';
 
 export const staffRouter = Router();
@@ -33,12 +34,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 async function teamScope(req: Request): Promise<Set<string> | null> {
   if (isApprover(req) || has(req, 'overtime:read')) return null;
   const users = await AdminUserModel.find({ active: true }, { reportsTo: 1 }).lean();
-  const below = new Map<string, string[]>();
-  for (const u of users) if (u.reportsTo) below.set(u.reportsTo, [...(below.get(u.reportsTo) ?? []), String(u._id)]);
-  const scope = new Set([req.admin!.id]);
-  const queue = [req.admin!.id];
-  while (queue.length) for (const id of below.get(queue.shift()!) ?? []) if (!scope.has(id)) (scope.add(id), queue.push(id));
-  return scope;
+  return teamBelow(users.map((u) => ({ id: String(u._id), reportsTo: u.reportsTo })), req.admin!.id);
 }
 
 // ======================= overtime =======================
@@ -60,12 +56,7 @@ const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-li
   createdAt: new Date(o.createdAt).toISOString(),
   paidAt: o.paidAt ? new Date(o.paidAt).toISOString() : undefined, paidBy: o.paidBy ?? undefined, loggedBy: o.loggedBy ?? undefined, loggedById: o.loggedById ?? undefined,
 });
-/** Minutes between two HH:mm times; an end earlier than the start means the shift ran past midnight. */
-export function minutesBetween(from: string, to: string) {
-  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const d = m(to) - m(from);
-  return d > 0 ? d : d + 24 * 60;
-}
+export { minutesBetween };
 
 /** Managers who can be put in charge of workers (everyone who can submit overtime). */
 staffRouter.get('/admin/overtime/managers', requireAdmin, canSeeOvertime, async (_req, res) => {
@@ -157,8 +148,9 @@ staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit')
 /** For transparency, anyone — owner included — can remove only the entries they logged themselves, while still pending. */
 staffRouter.delete('/admin/overtime/:id', requireAdmin, requirePerm('overtime:submit'), async (req, res) => {
   const o = await OvertimeModel.findById(req.params.id).catch(() => null);
-  if (!o || o.loggedById !== req.admin!.id) return res.status(404).json({ error: 'not found' });
-  if (o.status !== 'pending') return res.status(400).json({ error: 'only pending entries can be removed' });
+  const check = removalCheck(o, req.admin!.id);
+  if (!o || check === 'not_found') return res.status(404).json({ error: 'not found' });
+  if (check === 'not_pending') return res.status(400).json({ error: 'only pending entries can be removed' });
   await o.deleteOne();
   await audit(req, 'overtime.delete', 'overtime', String(o._id), `Removed ${o.workerName} ${o.date} ${o.from}–${o.to}`);
   res.json({ ok: true });
