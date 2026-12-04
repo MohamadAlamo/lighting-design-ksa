@@ -12,7 +12,7 @@
  */
 import ExcelJS from 'exceljs';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import mongoose from 'mongoose';
 import { storeConfig } from '../env.js';
@@ -23,6 +23,8 @@ const photosAt = args.indexOf('--photos');
 const file = args.find((a, i) => !a.startsWith('--') && !(photosAt >= 0 && i === photosAt + 1));
 const dryRun = args.includes('--dry-run');
 const photosDir = resolve(storeConfig.appDir, photosAt >= 0 ? args[photosAt + 1] : 'seed/photos');
+const legacyFile = resolve(photosDir, 'legacy-photos.json');
+const legacyPhotos: Record<string, string[]> = existsSync(legacyFile) ? JSON.parse(readFileSync(legacyFile, 'utf8')) : {};
 if (!file) {
   console.log('Usage: import:excel -- <file.xlsx> [--dry-run] [--photos <folder>]');
   process.exit(1);
@@ -83,6 +85,9 @@ function columns(ws: ExcelJS.Worksheet) {
     throw new Error(`Column «${header}» not found in sheet «${ws.name}»`);
   };
 }
+const ref = (o: { cells: (h: string) => ExcelJS.CellValue }, h: string) => {
+  try { return num(o.cells(h)); } catch { return undefined; } // reference columns are optional
+};
 const lookup = (dict: Record<string, string>, v: ExcelJS.CellValue, what: string, problems: string[]) => {
   const t = clean(v);
   if (!t) return undefined;
@@ -145,7 +150,14 @@ async function main() {
     const stockMode = onOrder ? 'on_order' : source === 'قيود' ? 'qoyod' : 'manual';
 
     const productImages: string[] = [];
-    const pic = embedded.get(rn);
+    // Earlier (better) photos the owner supplied replace the workbook picture; see seed/photos/legacy-photos.json.
+    const legacy = (legacyPhotos[code] ?? []).filter((f) => existsSync(resolve(photosDir, f)));
+    for (const f of legacy) {
+      const dest = safeName(f).replace(/\s+/g, '_');
+      if (!dryRun) await copyFile(resolve(photosDir, f), resolve(outDir, dest));
+      productImages.push(`/uploads/products/${dest}`);
+    }
+    const pic = legacy.length ? undefined : embedded.get(rn);
     if (pic) {
       const name = `excel-${safeName(code).replace(/\s+/g, '_')}.${pic.ext === 'jpeg' ? 'jpg' : pic.ext}`;
       if (!dryRun) await writeFile(resolve(outDir, name), pic.buffer);
@@ -169,9 +181,11 @@ async function main() {
         name: bi(o.cells('اسم الخيار')),
         color: lookup(COLOR, o.cells('اللون'), `option row ${o.row} colour`, problems),
         finish: lookup(FINISH, o.cells('التشطيب'), `option row ${o.row} finish`, problems),
-        price: num(o.cells('السعر شامل الضريبة')) ?? 0,
+        // Qoyod products: until the live sync runs, start from the reference price/quantity copied from Qoyod
+        // (a Qoyod price of 1 or less means "not entered" there, so it is ignored).
+        price: num(o.cells('السعر شامل الضريبة')) ?? (stockMode === 'qoyod' && (ref(o, 'سعر البيع في قيود') ?? 0) > 1 ? ref(o, 'سعر البيع في قيود')! : 0),
         compareAtPrice: num(o.cells('السعر قبل الخصم')),
-        stock: num(o.cells('الكمية المتوفرة')),
+        stock: num(o.cells('الكمية المتوفرة')) ?? (stockMode === 'qoyod' ? ref(o, 'الكمية في قيود') : undefined),
         images: photos,
         dims: {
           height: /adjustable|قابل/i.test(height) ? 'adjustable' : num(o.cells('الارتفاع')),
@@ -212,7 +226,7 @@ async function main() {
   }
 
   const priced = products.filter((p) => p.input.variants.every((v) => v.price > 0 || p.input.stockMode === 'qoyod')).length;
-  console.log(`Products ready: ${products.length} · options: ${products.reduce((a, p) => a + p.input.variants.length, 0)} · with embedded picture: ${products.filter((p) => p.input.images.length).length} · priced or from Qoyod: ${priced}`);
+  console.log(`Products ready: ${products.length} · options: ${products.reduce((a, p) => a + p.input.variants.length, 0)} · with a picture: ${products.filter((p) => p.input.images.length).length} (earlier photos: ${products.filter((p) => p.input.images.some((i) => !i.includes('/excel-'))).length}) · priced or from Qoyod: ${priced}`);
   for (const line of report) console.log(line);
   if (dryRun) {
     console.log('Dry run: nothing was written.');
@@ -226,7 +240,13 @@ async function main() {
   for (const { input } of products) {
     const old = await ProductModel.deleteMany({ slug: input.slug, sku: { $ne: input.sku } });
     replaced += old.deletedCount ?? 0;
-    await ProductModel.findOneAndReplace({ sku: input.sku }, input, { upsert: true, runValidators: true });
+    // keep what is managed in the admin panel (extras, price source, approval state) when re-importing
+    const { addons, priceSource, ...fromSheet } = input;
+    await ProductModel.findOneAndUpdate(
+      { sku: input.sku },
+      { $set: fromSheet, $setOnInsert: { addons, priceSource } },
+      { upsert: true, runValidators: true, new: true },
+    );
   }
   // Anything still in the store but no longer in the workbook is hidden (not deleted), so nothing is lost.
   const codes = products.map((p) => p.input.sku);

@@ -5,7 +5,12 @@ import GalleryPage from '@/pages/GalleryPage';
 import ShopLayout from '@/shop/ShopLayout';
 import ShopPage from '@/shop/ShopPage';
 import ProductPage from '@/shop/ProductPage';
+import CartPage from '@/shop/CartPage';
+import CheckoutPage from '@/shop/CheckoutPage';
+import OrderPage from '@/shop/OrderPage';
+import AccountPage from '@/shop/AccountPage';
 import AdminApp from '@/admin/AdminApp';
+import TeamPage from '@/team/TeamPage';
 import { LenisContext } from '@/lenis-context';
 import { useLenis } from '@/hooks/useLenis';
 
@@ -24,9 +29,15 @@ export default function App() {
         <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/shop" element={<ShopLayout />}>
           <Route index element={<ShopPage />} />
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="order/:number" element={<OrderPage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route path="account/orders/:number" element={<OrderPage mine />} />
           <Route path=":slug" element={<ProductPage />} />
         </Route>
         <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/team" element={<TeamPage />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </LenisContext.Provider>

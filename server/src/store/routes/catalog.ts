@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { ProductModel, type Product } from '../models.js';
+import { available } from '../pricing.js';
 import { COLORS, FINISHES, MATERIALS, PRODUCT_TYPES, type Facets, type ProductCard } from '../schemas.js';
 
 export const catalogRouter = Router();
@@ -14,7 +15,7 @@ function toCard(p: Lean): ProductCard {
   const priced = p.variants.map((v) => v.price).filter((x) => x > 0);
   const priceFrom = priced.length ? Math.min(...priced) : 0; // 0 = price on request
   const cheapest = p.variants.find((v) => v.price === priceFrom);
-  const anyStock = p.variants.some((v) => (v.stock ?? 0) > 0);
+  const anyStock = p.variants.some((v) => available(p, v.stock) > 0);
   return {
     slug: p.slug,
     sku: p.sku,
@@ -25,7 +26,7 @@ function toCard(p: Lean): ProductCard {
     priceFrom,
     compareAt: cheapest?.compareAtPrice ?? undefined,
     colors: [...new Set(p.variants.map((v) => v.color).filter(Boolean))] as ProductCard['colors'],
-    availability: p.stockMode === 'on_order' ? 'on_order' : anyStock || p.stockMode === 'qoyod' ? 'in_stock' : 'sold_out',
+    availability: p.stockMode === 'on_order' ? 'on_order' : anyStock ? 'in_stock' : 'sold_out',
     isNew: !!p.createdAt && Date.now() - new Date(p.createdAt).getTime() < NEW_DAYS * 864e5,
   };
 }
@@ -75,7 +76,7 @@ catalogRouter.get('/catalog/products/:slug', async (req, res) => {
   const p = await ProductModel.findOne({ slug: req.params.slug, published: true }).lean();
   if (!p) return res.status(404).json({ error: 'not found' });
   const related = (await ProductModel.find({ published: true, type: p.type, _id: { $ne: p._id } }).limit(3).lean()) as unknown as Lean[];
-  const { _id, __v, ...rest } = p as typeof p & { __v?: number };
-  void _id; void __v;
+  const { _id, __v, review, pendingChanges, ...rest } = p as typeof p & { __v?: number };
+  void _id; void __v; void review; void pendingChanges; // internal approval data never reaches shoppers
   res.json({ product: rest, related: related.map(toCard) });
 });
