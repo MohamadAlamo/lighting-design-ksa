@@ -1,5 +1,7 @@
 # Lighting Design
 
+[![CI](https://github.com/MohamadAlamo/lighting-design-ksa/actions/workflows/ci.yml/badge.svg)](https://github.com/MohamadAlamo/lighting-design-ksa/actions/workflows/ci.yml)
+
 Website and installation-survey system for [Lighting Design](https://lightingdesign-ksa.com),
 a bespoke lighting atelier with showrooms in Al Khobar and Riyadh.
 
@@ -71,7 +73,13 @@ Design decisions worth noting:
 react-app/     Vite + React + TypeScript — the public site
   src/legacy/    ported original markup + motion engine
   public/form/   the Arabic installation form (vanilla, RTL)
-server/        Express + TypeScript — survey API, Telegram delivery
+  src/shop/      online store (catalogue, cart, checkout, account)
+  src/admin/     admin panel (orders, products, approvals, overtime)
+  src/team/      workers' overtime portal
+server/        Express + TypeScript — survey API, store API, Telegram delivery
+  src/store/     store: pricing, orders, accounts, overtime, Qoyod
+  test/          automated tests (npm test)
+README-STORE.md  the store: how it works, roles, running it
 DEPLOY.md      IIS deployment, step by step
 ```
 
@@ -83,6 +91,8 @@ npm workspaces — one install at the root covers both packages.
 npm install
 npm run dev       # site → :5173
 npm run dev:api   # API  → :8080  (needs server/.env)
+npm run lint      # type-check both
+npm test          # automated tests
 npm run build     # type-check + build both
 ```
 
