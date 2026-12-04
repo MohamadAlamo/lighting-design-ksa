@@ -1,0 +1,220 @@
+import { Schema, model, type InferSchemaType, type HydratedDocument } from 'mongoose';
+import { BULBS, COLORS, FINISHES, FULFILMENT, MATERIALS, ORDER_STATUSES, OVERTIME_STATUSES, PRICE_SOURCES, PRODUCT_TYPES, REVIEW_STATUSES, ROLES, SHOWROOMS, STOCK_MODES } from './schemas.js';
+
+const bi = { en: { type: String, default: '' }, ar: { type: String, default: '' } };
+
+// ---------- Product ----------
+const VariantSchema = new Schema(
+  {
+    sku: { type: String, required: true },
+    name: bi,
+    color: { type: String, enum: COLORS },
+    finish: { type: String, enum: FINISHES },
+    price: { type: Number, required: true, min: 0 }, // SAR, incl. 15% VAT
+    compareAtPrice: Number,
+    stock: Number, // only meaningful when stockMode = manual
+    images: [String],
+    dims: { height: Schema.Types.Mixed, // cm, or 'adjustable' for hanging pieces
+      width: Number, shade: Number, canopy: Number, projection: Number, cable: Number, weight: Number },
+    bulb: {
+      type: { type: String, enum: BULBS },
+      included: Boolean,
+      count: Number,
+      watt: Number,
+      colorTemp: Schema.Types.Mixed, // number (K) or 'tunable'
+      voltage: String,
+      dimmable: Boolean,
+    },
+  },
+  { _id: true },
+);
+
+const ProductSchema = new Schema(
+  {
+    sku: { type: String, required: true, unique: true },
+    slug: { type: String, required: true, unique: true },
+    name: bi,
+    description: bi,
+    type: { type: String, enum: PRODUCT_TYPES, required: true, index: true },
+    materials: [{ type: String, enum: MATERIALS }],
+    images: [String],
+    published: { type: Boolean, default: false, index: true },
+    featured: { type: Boolean, default: false },
+    stockMode: { type: String, enum: STOCK_MODES, default: 'manual' },
+    priceSource: { type: String, enum: PRICE_SOURCES, default: 'manual' }, // where the selling price comes from
+    needsInstallation: { type: Boolean, default: true },
+    addons: {
+      bulbs: { enabled: { type: Boolean, default: false }, price: { type: Number, default: 0 } },
+      dimmer: { enabled: { type: Boolean, default: false }, price: { type: Number, default: 0 } },
+    },
+    /** Approval: changes by people who cannot publish wait here for the owner. */
+    review: {
+      status: { type: String, enum: [...REVIEW_STATUSES, null] },
+      submittedBy: String,
+      submittedAt: Date,
+      reviewedBy: String,
+      reviewedAt: Date,
+      note: String,
+    },
+    pendingChanges: Schema.Types.Mixed, // full new version of a PUBLISHED product, applied when approved
+    variants: { type: [VariantSchema], validate: [(v: unknown[]) => v.length > 0, 'at least one variant'] },
+  },
+  { timestamps: true },
+);
+ProductSchema.index({ 'variants.sku': 1 }, { unique: true, sparse: true });
+ProductSchema.index({ 'name.en': 'text', 'name.ar': 'text', sku: 'text' });
+
+export type Product = InferSchemaType<typeof ProductSchema>;
+export type ProductDoc = HydratedDocument<Product>;
+export const ProductModel = model('Product', ProductSchema);
+
+// ---------- Discount ----------
+const DiscountSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    code: { type: String, unique: true, sparse: true }, // empty = automatic discount
+    kind: { type: String, enum: ['percent', 'fixed'], required: true },
+    value: { type: Number, required: true },
+    scope: { type: String, enum: ['all', 'type', 'product'], required: true },
+    targets: [String], // product types or product ids
+    startsAt: Date,
+    endsAt: Date,
+    usageLimit: Number,
+    used: { type: Number, default: 0 },
+    active: { type: Boolean, default: true },
+  },
+  { timestamps: true },
+);
+export const DiscountModel = model('Discount', DiscountSchema);
+
+// ---------- Admin users ----------
+const AdminUserSchema = new Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, required: true },
+    role: { type: String, enum: ROLES, required: true },
+    reportsTo: { type: String, default: null }, // the manager above (overtime: a manager sees their own team and every team under it)
+    passwordHash: { type: String, required: true, select: false },
+    active: { type: Boolean, default: true },
+    lastLoginAt: Date,
+  },
+  { timestamps: true },
+);
+export const AdminUserModel = model('AdminUser', AdminUserSchema);
+
+// ---------- Audit log ----------
+const AuditSchema = new Schema({
+  actor: { id: String, name: String, role: String },
+  action: { type: String, required: true }, // e.g. product.update, price.change, discount.create
+  entity: String,
+  entityId: String,
+  summary: String,
+  before: Schema.Types.Mixed,
+  after: Schema.Types.Mixed,
+  at: { type: Date, default: Date.now, index: true },
+});
+export const AuditModel = model('AuditLog', AuditSchema);
+
+// ---------- Orders ----------
+const OrderLineSchema = new Schema(
+  {
+    key: String, sku: String, slug: String, name: bi, variant: bi, color: String, finish: String, image: String,
+    bulbs: Boolean, dimmer: Boolean, addonsPrice: Number,
+    unitPrice: Number, qty: Number, lineTotal: Number, needsInstallation: Boolean,
+    reserved: Boolean, // stock was taken off the variant, so a cancellation gives it back
+  },
+  { _id: false },
+);
+const OrderSchema = new Schema(
+  {
+    number: { type: String, required: true, unique: true },
+    token: { type: String, required: true, select: false }, // lets the customer view their own order page
+    status: { type: String, enum: ORDER_STATUSES, default: 'new', index: true },
+    customer: { name: String, phone: { type: String, index: true }, email: String },
+    fulfilment: { type: String, enum: FULFILMENT, required: true },
+    showroom: { type: String, enum: Object.keys(SHOWROOMS) },
+    address: { cityKey: String, city: String, district: String, street: String, building: String, shortAddress: String, mapUrl: String },
+    deliveryArea: { type: String, enum: ['local', 'arranged'] }, // arranged = outside the company van's cities
+    servedBy: { type: String, enum: Object.keys(SHOWROOMS) }, // showroom that prepares / delivers the order
+    installation: { type: Boolean, default: false },
+    notes: String,
+    lang: { type: String, default: 'en' },
+    customerId: { type: String, index: true }, // set when the customer was signed in
+    lines: [OrderLineSchema],
+    subtotal: Number,
+    discount: { type: Number, default: 0 },
+    discountId: String,
+    discountLabel: String,
+    code: String,
+    total: Number,
+    vat: Number,
+    payment: { status: { type: String, enum: ['pending', 'paid', 'refunded'], default: 'pending' }, method: { type: String, default: 'to_arrange' } },
+    history: [{ _id: false, status: String, at: { type: Date, default: Date.now }, by: String, note: String }],
+  },
+  { timestamps: true },
+);
+export type Order = InferSchemaType<typeof OrderSchema>;
+export const OrderModel = model('Order', OrderSchema);
+
+const CounterSchema = new Schema({ _id: String, seq: { type: Number, default: 0 } });
+export const CounterModel = model('Counter', CounterSchema);
+
+// ---------- Customers (mobile + OTP sign-in) ----------
+const CustomerSchema = new Schema(
+  {
+    phone: { type: String, required: true, unique: true }, // +9665XXXXXXXX
+    name: { type: String, default: '' },
+    email: { type: String, default: '' },
+    lastLoginAt: Date,
+  },
+  { timestamps: true },
+);
+export const CustomerModel = model('Customer', CustomerSchema);
+
+const OtpSchema = new Schema({
+  phone: { type: String, required: true, index: true },
+  codeHash: { type: String, required: true },
+  attempts: { type: Number, default: 0 },
+  expiresAt: { type: Date, required: true },
+});
+OtpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // MongoDB removes expired codes by itself
+export const OtpModel = model('Otp', OtpSchema);
+
+// ---------- Overtime ----------
+const WorkerSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    employeeNo: { type: String, default: '' },
+    managerId: { type: String, required: true, index: true }, // admin user responsible for this worker
+    active: { type: Boolean, default: true },
+    phone: { type: String, unique: true, sparse: true }, // +9665XXXXXXXX — worker sign-in
+    passwordHash: { type: String, select: false },
+  },
+  { timestamps: true },
+);
+export const WorkerModel = model('Worker', WorkerSchema);
+
+const OvertimeSchema = new Schema(
+  {
+    workerId: { type: String, required: true, index: true },
+    workerName: String, // kept as written at the time, even if the worker is renamed later
+    employeeNo: String,
+    managerId: { type: String, required: true, index: true },
+    managerName: String,
+    date: { type: String, required: true, index: true }, // YYYY-MM-DD
+    from: String, // HH:mm
+    to: String, // HH:mm (earlier than from = past midnight)
+    minutes: Number,
+    note: String,
+    loggedBy: String, // name of the person who entered it
+    loggedById: String,
+    status: { type: String, enum: OVERTIME_STATUSES, default: 'pending', index: true },
+    reviewedBy: String,
+    reviewedAt: Date,
+    reviewNote: String,
+    paidAt: Date, // set by the accountant once the hours are paid
+    paidBy: String,
+  },
+  { timestamps: true },
+);
+export const OvertimeModel = model('Overtime', OvertimeSchema);

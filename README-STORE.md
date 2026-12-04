@@ -1,0 +1,97 @@
+# Store — shop, admin panel, overtime and Qoyod link
+
+Bilingual (Arabic / English) online store for Lighting Design, with an admin panel for the
+team, an overtime system for the workers, and stock linked to Qoyod.
+
+| | |
+| --- | --- |
+| **Shop** | `/shop` — catalogue, cart, checkout, order page, «طلباتي» (sign-in by phone + code) |
+| **Admin** | `/admin` — dashboard, orders, products, approvals, overtime, team |
+| **Workers** | `/team` — each worker sees their own overtime hours |
+| **Data** | MongoDB (Mongoose), product photos in `server/uploads/` |
+
+## How it works
+
+- **Prices are decided on the server only** (`server/src/store/pricing.ts`). The browser sends
+  item numbers and quantities; every amount, discount and stock check is recomputed from the
+  database, so an edited cart can never change what a customer pays. Prices include 15% VAT,
+  and the VAT inside the total is shown on the product, cart, checkout and order.
+- **Bulbs and dimmer** are optional extras with a fixed price per product. The same piece with
+  and without extras shares one stock count.
+- **Discounts do not stack**: the customer gets the bigger of the best automatic discount and
+  their code.
+- **Orders** are numbered `LD-YYMMDD-NN` (Saudi date + order of the day). Stock is reserved when
+  the order is placed and released if it is cancelled.
+- **Delivery** by company van to Al Khobar, Dammam, Dhahran and Riyadh; other cities can order
+  with shipping by arrangement. Delivery needs the short national address or a map location.
+  Pickup from one of the three showrooms. Installation is booked on WhatsApp after the order.
+- **Prices are entered by hand**; a product can instead take its price from Qoyod. Stock can
+  come from Qoyod by item number.
+- **Only the owner publishes.** Changes by data entry or managers wait in «الموافقات» until the
+  owner approves them.
+- **Overtime**: managers log hours for the workers in their team (and every team below them),
+  the owner or the general manager approves, and the accountant marks each worker as paid.
+  An entry can be removed only by the person who logged it, and only while pending.
+
+## Roles
+
+| Role | Can |
+| --- | --- |
+| owner | everything, including publishing products and managing the team |
+| general_manager | view products, orders and dashboard; log and approve overtime |
+| manager | edit products, prices and discounts (sent for approval); orders; log overtime |
+| data_entry | add and edit products and prices (sent for approval) |
+| supervisor | log overtime for their team |
+| operations | view products; handle orders; log overtime |
+| accountant | see all approved overtime, export the month, mark as paid |
+
+The full list is `PERMISSIONS` in `server/src/store/schemas.ts`.
+
+## Running it on the Mac
+
+Double-click **Start Store.command** (starts MongoDB, the API and the site, and imports the
+products the first time). Then open http://localhost:5173/shop and http://localhost:5173/admin.
+
+The other launchers: **Create Admin**, **List Admins**, **Reset Admin**, **Import Products**.
+
+By hand:
+
+1. **MongoDB**: `brew tap mongodb/brew && brew install mongodb-community && brew services start mongodb-community`
+2. **Env**: copy `server/.env.example` to `server/.env`; fill `JWT_SECRET` (`openssl rand -hex 32`)
+   and, when ready, `QOYOD_API_KEY`.
+3. `npm install` (repo root)
+4. `npm --workspace server run import:excel -- seed/products.xlsx`
+5. `npm --workspace server run admin:create -- you@example.com "Your Name" owner`
+6. `npm run dev:api` and `npm run dev` in two terminals.
+
+## Checks
+
+```bash
+npm run lint   # TypeScript, both packages
+npm test       # pricing, checkout rules, overtime rules and permissions
+npm run build
+```
+
+GitHub Actions runs all three on every push and pull request (`.github/workflows/ci.yml`).
+Tests live in `server/test/` and use Node's built-in test runner — no database needed.
+
+## How we work
+
+1. Branch from `main` (`feat/…`, `fix/…`), commit with a clear message (`feat(shop): …`,
+   `fix(overtime): …`).
+2. Open a pull request. CI must pass before merging.
+3. Never commit `server/.env`, keys or passwords. New settings go in `server/.env.example`
+   with an empty value and a comment.
+
+## Before going live (Vultr)
+
+- New `JWT_SECRET` and every other secret, generated on the server.
+- `OTP_DEMO=false` once an SMS provider is connected.
+- Remove the test accounts, test orders and test overtime entries.
+- Daily MongoDB backup, plus `server/uploads/`.
+- HTTPS, and DNS from the current domain host to the server (keep the e-mail MX records).
+
+## Notes
+
+- `server/uploads/` (product images) is gitignored — back it up with the database.
+- `server/seed/*.xlsx` is gitignored — the product workbook stays on your machine.
