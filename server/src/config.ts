@@ -1,4 +1,5 @@
 import { config as loadEnv } from 'dotenv';
+import { randomBytes } from 'node:crypto';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +16,8 @@ const appDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv({ path: resolve(appDir, '.env') });
 loadEnv({ path: resolve(appDir, '..', '.env') });
 
+const isProd = process.env.NODE_ENV === 'production';
+
 function storePath(): string {
   const fromEnv = process.env.TOKEN_STORE;
   if (fromEnv) return isAbsolute(fromEnv) ? fromEnv : resolve(appDir, fromEnv);
@@ -27,10 +30,25 @@ function need(name: string): string {
   return value;
 }
 
+/**
+ * Telegram + install-form settings. Required in production. In development
+ * they may be left empty so the store can run without the bot: the install
+ * form then fails at delivery, and the two secrets get a random throwaway
+ * value so nobody can mint links or post fake webhook updates.
+ */
+const missingTelegram: string[] = [];
+function telegram(name: string, secret = false): string {
+  const value = process.env[name];
+  if (value && value !== 'change-me-to-a-long-random-string') return value;
+  if (isProd) throw new Error(`Missing env var: ${name}`);
+  missingTelegram.push(name);
+  return secret ? randomBytes(24).toString('hex') : '';
+}
+
 export const config = {
-  botToken: need('BOT_TOKEN'),
-  installChatId: need('INSTALL_CHAT_ID'),
-  adminSecret: need('ADMIN_SECRET'),
+  botToken: telegram('BOT_TOKEN'),
+  installChatId: telegram('INSTALL_CHAT_ID'),
+  adminSecret: telegram('ADMIN_SECRET', true),
   publicOrigin: process.env.PUBLIC_ORIGIN ?? 'http://localhost:5173',
   redirectUrl: process.env.REDIRECT_URL ?? 'https://lightingdesign-ksa.com/',
   port: Number(process.env.PORT ?? 8080),
@@ -40,8 +58,13 @@ export const config = {
    * X-Telegram-Bot-Api-Secret-Token header. Without it the webhook URL is the
    * only thing stopping anyone from posting fake updates, so it is required.
    */
-  webhookSecret: need('TELEGRAM_WEBHOOK_SECRET'),
+  webhookSecret: telegram('TELEGRAM_WEBHOOK_SECRET', true),
   maxFileBytes: 20 * 1024 * 1024,
 } as const;
 
+if (missingTelegram.length) {
+  console.warn(`⚠ Telegram not configured (${missingTelegram.join(', ')}). The store works; the install form cannot deliver until these are set in server/.env.`);
+}
+
+export { need };
 export const telegramApi = `https://api.telegram.org/bot${config.botToken}`;

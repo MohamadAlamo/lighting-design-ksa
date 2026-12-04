@@ -29,7 +29,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@shared": ["../server/src/contract.ts"]
+      "@shared": ["../server/src/contract.ts"],
+      "@schemas": ["../server/src/store/schemas.ts"]
     }
   },
   "include": ["src", "vite.config.ts", "tailwind.config.ts"]

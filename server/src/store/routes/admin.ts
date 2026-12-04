@@ -1,0 +1,295 @@
+import { Router, type Request, type Response } from 'express';
+import bcrypt from 'bcryptjs';
+import multer from 'multer';
+import { mkdirSync } from 'node:fs';
+import { unlink } from 'node:fs/promises';
+import { extname, resolve } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { ZodError, type ZodTypeAny } from 'zod';
+import { storeConfig } from '../env.js';
+import { AdminUserModel, AuditModel, DiscountModel, OvertimeModel, ProductModel } from '../models.js';
+import { AdminUserInput, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type Role } from '../schemas.js';
+import { clearSession, issueSession, loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
+import { audit, priceDiff } from '../audit.js';
+import { syncFromQoyod } from '../qoyod-sync.js';
+import { exportProducts } from '../export-products.js';
+import { config } from '../../config.js';
+
+export const adminRouter = Router();
+
+const productDir = resolve(storeConfig.uploadDir, 'products');
+mkdirSync(productDir, { recursive: true });
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: productDir,
+    filename: (_req, file, cb) => cb(null, `${Date.now()}-${randomBytes(4).toString('hex')}${extname(file.originalname).toLowerCase() || '.jpg'}`),
+  }),
+  limits: { fileSize: storeConfig.maxImageBytes, files: 12 },
+  fileFilter: (_req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
+
+/** Validates the body with a Zod schema; responds 400 with field errors on failure. */
+function parse<S extends ZodTypeAny>(schema: S, req: Request, res: Response): S['_output'] | undefined {
+  try {
+    return schema.parse(req.body);
+  } catch (e) {
+    if (e instanceof ZodError) res.status(400).json({ error: 'invalid input', issues: e.flatten() });
+    else throw e;
+  }
+}
+
+const duplicate = (e: unknown) => (e as { code?: number }).code === 11000;
+
+// ---------- auth ----------
+adminRouter.post('/admin/auth/login', loginLimiter, async (req, res) => {
+  const body = parse(LoginInput, req, res);
+  if (!body) return;
+  const user = await AdminUserModel.findOne({ email: body.email }).select('+passwordHash');
+  const ok = user && user.active && (await bcrypt.compare(body.password, user.passwordHash));
+  if (!ok) return res.status(401).json({ error: 'wrong email or password' });
+  resetLimiter(req);
+  user.lastLoginAt = new Date();
+  await user.save();
+  issueSession(res, { id: String(user._id), name: user.name, email: user.email, role: user.role as Role });
+  res.json({ ok: true });
+});
+
+adminRouter.post('/admin/auth/logout', (_req, res) => {
+  clearSession(res);
+  res.json({ ok: true });
+});
+
+adminRouter.get('/admin/auth/me', requireAdmin, (req, res) => {
+  const a = req.admin!;
+  res.json({ ...a, permissions: PERMISSIONS[a.role] });
+});
+
+// ---------- products ----------
+adminRouter.get('/admin/products', requireAdmin, requirePerm('products:read'), async (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const filter = q ? { $or: [{ sku: new RegExp(q, 'i') }, { 'name.en': new RegExp(q, 'i') }, { 'name.ar': new RegExp(q, 'i') }] } : {};
+  const items = await ProductModel.find(filter, { description: 0 }).sort({ updatedAt: -1 }).lean();
+  res.json({ items });
+});
+
+adminRouter.get('/admin/products/export', requireAdmin, requirePerm('products:read'), async (req, res) => {
+  const buf = await exportProducts(config.publicOrigin);
+  const day = new Date().toISOString().slice(0, 10);
+  await audit(req, 'product.export', 'product', '', 'Exported the product list to Excel');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="lighting-design-products-${day}.xlsx"`);
+  res.send(buf);
+});
+
+adminRouter.get('/admin/products/:id', requireAdmin, requirePerm('products:read'), async (req, res) => {
+  const p = await ProductModel.findById(req.params.id).lean().catch(() => null);
+  if (!p) return res.status(404).json({ error: 'not found' });
+  res.json({ product: p });
+});
+
+const canPublish = (req: Request) => (PERMISSIONS[req.admin!.role] as readonly string[]).includes('products:publish');
+const pendingReview = (req: Request) => ({ status: 'pending', submittedBy: req.admin!.name, submittedAt: new Date(), reviewedBy: undefined, reviewedAt: undefined, note: undefined });
+
+adminRouter.post('/admin/products', requireAdmin, requirePerm('products:write'), async (req, res) => {
+  const body = parse(ProductInput, req, res);
+  if (!body) return;
+  try {
+    // only the owner publishes; anyone else's new product waits for approval as a draft
+    const doc = canPublish(req) ? body : { ...body, published: false, review: pendingReview(req) };
+    const p = await ProductModel.create(doc);
+    await audit(req, 'product.create', 'product', String(p._id), `Created ${p.sku}${canPublish(req) ? '' : ' (waiting for approval)'}`, undefined, body);
+    res.status(201).json({ product: p });
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'SKU or slug already in use' });
+    throw e;
+  }
+});
+
+adminRouter.put('/admin/products/:id', requireAdmin, requirePerm('products:write'), async (req, res) => {
+  const body = parse(ProductInput, req, res);
+  if (!body) return;
+  const before = await ProductModel.findById(req.params.id).lean().catch(() => null);
+  if (!before) return res.status(404).json({ error: 'not found' });
+  const changes = priceDiff(before as never, body);
+  if (changes.length && !PERMISSIONS[req.admin!.role].includes('prices:write' as never)) {
+    return res.status(403).json({ error: 'you cannot change prices' });
+  }
+  try {
+    if (!canPublish(req)) {
+      if (before.published) {
+        // the live product stays as it is; the new version waits for the owner
+        const p = await ProductModel.findByIdAndUpdate(req.params.id, { pendingChanges: { ...body, published: true }, review: pendingReview(req) }, { new: true });
+        await audit(req, 'product.submit', 'product', req.params.id, `Submitted changes to ${body.sku} for approval`);
+        return res.json({ product: p, pending: true });
+      }
+      const p = await ProductModel.findByIdAndUpdate(req.params.id, { ...body, published: false, review: pendingReview(req), pendingChanges: null }, { new: true, runValidators: true });
+      await audit(req, 'product.submit', 'product', req.params.id, `Updated draft ${body.sku} (waiting for approval)`);
+      return res.json({ product: p, pending: true });
+    }
+    const p = await ProductModel.findByIdAndUpdate(req.params.id, { ...body, review: null, pendingChanges: null }, { new: true, runValidators: true });
+    await audit(req, 'product.update', 'product', req.params.id, `Updated ${body.sku}`);
+    for (const c of changes) {
+      await audit(req, 'price.change', 'product', req.params.id, `${c.sku}: ${c.from} → ${c.to} SAR`, { price: c.from }, { price: c.to });
+    }
+    res.json({ product: p });
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'SKU or slug already in use' });
+    throw e;
+  }
+});
+
+adminRouter.patch('/admin/products/:id/publish', requireAdmin, requirePerm('products:publish'), async (req, res) => {
+  const published = Boolean(req.body?.published);
+  const p = await ProductModel.findByIdAndUpdate(req.params.id, published ? { published, review: null } : { published }, { new: true }).catch(() => null);
+  if (!p) return res.status(404).json({ error: 'not found' });
+  await audit(req, published ? 'product.publish' : 'product.unpublish', 'product', req.params.id, `${published ? 'Published' : 'Unpublished'} ${p.sku}`);
+  res.json({ product: p });
+});
+
+adminRouter.delete('/admin/products/:id', requireAdmin, requirePerm('products:publish'), async (req, res) => {
+  const p = await ProductModel.findByIdAndDelete(req.params.id).lean().catch(() => null);
+  if (!p) return res.status(404).json({ error: 'not found' });
+  await audit(req, 'product.delete', 'product', req.params.id, `Deleted ${p.sku}`, p);
+  res.json({ ok: true });
+});
+
+// ---------- approvals (owner) ----------
+adminRouter.get('/admin/approvals', requireAdmin, requirePerm('products:publish'), async (_req, res) => {
+  const items = await ProductModel.find({ 'review.status': 'pending' }).sort({ 'review.submittedAt': 1 }).lean();
+  res.json({ items });
+});
+
+adminRouter.post('/admin/products/:id/approve', requireAdmin, requirePerm('products:publish'), async (req, res) => {
+  const p = await ProductModel.findById(req.params.id);
+  if (!p) return res.status(404).json({ error: 'not found' });
+  const next = p.pendingChanges ? ProductInput.safeParse(p.pendingChanges) : null;
+  if (next && !next.success) return res.status(400).json({ error: 'the submitted version is no longer valid', issues: next.error.flatten() });
+  const before = p.toObject();
+  const by = p.review?.submittedBy ?? '';
+  if (next?.success) p.set({ ...next.data, published: true });
+  else p.published = true;
+  p.set({ pendingChanges: null, review: { status: null, submittedBy: by, reviewedBy: req.admin!.name, reviewedAt: new Date(), note: '' } });
+  try {
+    await p.save();
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'SKU or slug already in use' });
+    throw e;
+  }
+  await audit(req, 'product.approve', 'product', String(p._id), `Approved ${p.sku} (by ${by || '—'})`);
+  for (const c of priceDiff(before as never, p.toObject() as never)) {
+    await audit(req, 'price.change', 'product', String(p._id), `${c.sku}: ${c.from} → ${c.to} SAR`, { price: c.from }, { price: c.to });
+  }
+  res.json({ product: p });
+});
+
+adminRouter.post('/admin/products/:id/reject', requireAdmin, requirePerm('products:publish'), async (req, res) => {
+  const note = String(req.body?.note ?? '').trim().slice(0, 500);
+  const p = await ProductModel.findByIdAndUpdate(
+    req.params.id,
+    { 'review.status': 'rejected', 'review.reviewedBy': req.admin!.name, 'review.reviewedAt': new Date(), 'review.note': note },
+    { new: true },
+  );
+  if (!p) return res.status(404).json({ error: 'not found' });
+  await audit(req, 'product.reject', 'product', String(p._id), `Sent back ${p.sku}${note ? `: ${note}` : ''}`);
+  res.json({ product: p });
+});
+
+adminRouter.post('/admin/uploads', requireAdmin, requirePerm('products:write'), upload.array('images', 12), (req, res) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  if (!files.length) return res.status(400).json({ error: 'JPEG, PNG or WebP up to 8 MB' });
+  res.json({ urls: files.map((f) => `/uploads/products/${f.filename}`) });
+});
+
+adminRouter.delete('/admin/uploads', requireAdmin, requirePerm('products:write'), async (req, res) => {
+  const url = String(req.body?.url ?? '');
+  const m = url.match(/^\/uploads\/products\/([\w.-]+)$/);
+  if (!m) return res.status(400).json({ error: 'bad url' });
+  const inUse = await ProductModel.exists({ $or: [{ images: url }, { 'variants.images': url }] });
+  if (!inUse) await unlink(resolve(productDir, m[1])).catch(() => undefined);
+  res.json({ ok: true });
+});
+
+// ---------- discounts ----------
+adminRouter.get('/admin/discounts', requireAdmin, requirePerm('discounts:write'), async (_req, res) => {
+  res.json({ items: await DiscountModel.find().sort({ createdAt: -1 }).lean() });
+});
+
+adminRouter.post('/admin/discounts', requireAdmin, requirePerm('discounts:write'), async (req, res) => {
+  const body = parse(DiscountInput, req, res);
+  if (!body) return;
+  try {
+    const d = await DiscountModel.create(body);
+    await audit(req, 'discount.create', 'discount', String(d._id), `Created discount “${d.name}”`, undefined, body);
+    res.status(201).json({ discount: d });
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'code already in use' });
+    throw e;
+  }
+});
+
+adminRouter.put('/admin/discounts/:id', requireAdmin, requirePerm('discounts:write'), async (req, res) => {
+  const body = parse(DiscountInput, req, res);
+  if (!body) return;
+  const before = await DiscountModel.findById(req.params.id).lean().catch(() => null);
+  if (!before) return res.status(404).json({ error: 'not found' });
+  const d = await DiscountModel.findByIdAndUpdate(req.params.id, { ...body, code: body.code ?? null }, { new: true });
+  await audit(req, 'discount.update', 'discount', req.params.id, `Updated discount “${body.name}”`, before, body);
+  res.json({ discount: d });
+});
+
+adminRouter.delete('/admin/discounts/:id', requireAdmin, requirePerm('discounts:write'), async (req, res) => {
+  const d = await DiscountModel.findByIdAndDelete(req.params.id).lean().catch(() => null);
+  if (!d) return res.status(404).json({ error: 'not found' });
+  await audit(req, 'discount.delete', 'discount', req.params.id, `Deleted discount “${d.name}”`, d);
+  res.json({ ok: true });
+});
+
+// ---------- admin users (owner only) ----------
+adminRouter.get('/admin/users', requireAdmin, requirePerm('users:manage'), async (_req, res) => {
+  res.json({ items: await AdminUserModel.find().sort({ createdAt: 1 }).lean() });
+});
+
+adminRouter.post('/admin/users', requireAdmin, requirePerm('users:manage'), async (req, res) => {
+  const body = parse(AdminUserInput, req, res);
+  if (!body) return;
+  try {
+    const u = await AdminUserModel.create({ ...body, passwordHash: await bcrypt.hash(body.password, 12) });
+    await audit(req, 'user.create', 'admin', String(u._id), `Added ${u.email} as ${u.role}`);
+    res.status(201).json({ user: { id: u._id, email: u.email, name: u.name, role: u.role, active: u.active } });
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'email already in use' });
+    throw e;
+  }
+});
+
+adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'), async (req, res) => {
+  if (req.params.id === req.admin!.id) return res.status(400).json({ error: 'you cannot change your own access' });
+  const update: Record<string, unknown> = {};
+  if (typeof req.body?.active === 'boolean') update.active = req.body.active;
+  if (typeof req.body?.name === 'string' && req.body.name.trim().length >= 1) update.name = req.body.name.trim().slice(0, 80);
+  if ((ROLES as readonly string[]).includes(req.body?.role)) update.role = req.body.role;
+  if (typeof req.body?.reportsTo === 'string') {
+    if (req.body.reportsTo === req.params.id) return res.status(400).json({ error: 'a person cannot report to themselves' });
+    update.reportsTo = /^[a-f0-9]{24}$/.test(req.body.reportsTo) ? req.body.reportsTo : null;
+  }
+  const u = await AdminUserModel.findByIdAndUpdate(req.params.id, update, { new: true }).lean().catch(() => null);
+  if (!u) return res.status(404).json({ error: 'not found' });
+  if (update.name) await OvertimeModel.updateMany({ managerId: req.params.id }, { managerName: update.name });
+  await audit(req, 'user.update', 'admin', req.params.id, `${u.email}: ${JSON.stringify(update)}`);
+  res.json({ user: u });
+});
+
+// ---------- Qoyod ----------
+adminRouter.post('/admin/qoyod/sync', requireAdmin, requirePerm('prices:write'), async (req, res) => {
+  try {
+    res.json(await syncFromQoyod(`Qoyod sync (${req.admin!.name})`));
+  } catch (e) {
+    res.status(502).json({ error: (e as Error).message });
+  }
+});
+
+// ---------- audit log ----------
+adminRouter.get('/admin/audit', requireAdmin, requirePerm('audit:read'), async (_req, res) => {
+  res.json({ items: await AuditModel.find().sort({ at: -1 }).limit(300).lean() });
+});

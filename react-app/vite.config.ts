@@ -25,8 +25,12 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '@shared': fileURLToPath(new URL('../server/src/contract.ts', import.meta.url)),
+      '@schemas': fileURLToPath(new URL('../server/src/store/schemas.ts', import.meta.url)),
     },
   },
-  server: { port: 5173, proxy: { '/api': 'http://localhost:8080' } },
+  server: {
+    port: 5173,
+    proxy: { '/api': 'http://localhost:8080', '/uploads': 'http://localhost:8080' },
+  },
   build: { outDir: 'dist', assetsDir: 'build', chunkSizeWarningLimit: 900 },
 });

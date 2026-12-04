@@ -12,6 +12,7 @@
     "build:web": "npm --workspace react-app run build",
     "build:api": "npm --workspace server run build",
     "start": "npm --workspace server run start",
-    "lint": "npm --workspace react-app run lint && npm --workspace server run lint"
+    "lint": "npm --workspace react-app run lint && npm --workspace server run lint",
+    "test": "npm --workspace server run test"
   }
 }

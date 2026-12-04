@@ -5,6 +5,15 @@ dist
 server/data
 server/logs
 .DS_Store
+server/uploads
 
 # internal planning docs — not published
 project-compass-spec.md
+server/seed/*.xlsx
+store-run.log
+import-run.log
+server/.products-imported
+TEST-ACCOUNTS.md
+
+# local working files
+Push to GitHub.command
