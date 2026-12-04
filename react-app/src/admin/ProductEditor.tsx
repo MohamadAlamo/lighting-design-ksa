@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BULBS, COLORS, FINISHES, MATERIALS, PRODUCT_TYPES, ProductInput, STOCK_MODES } from '@schemas';
+import { BULBS, COLORS, FINISHES, MATERIALS, PRICE_SOURCES, PRODUCT_TYPES, ProductInput, STOCK_MODES } from '@schemas';
+import { Link } from 'react-router-dom';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { Button, Field, Input, PageTitle, Panel, Select, Textarea, Toggle, flatIssues, useCan } from './ui';
@@ -31,14 +32,18 @@ interface Draft {
   published: boolean;
   featured: boolean;
   stockMode: string;
+  priceSource: string;
   needsInstallation: boolean;
+  addons: { bulbs: { enabled: boolean; price: N }; dimmer: { enabled: boolean; price: N } };
   variants: DVariant[];
 }
+interface Review { status?: 'pending' | 'rejected' | null; submittedBy?: string; submittedAt?: string; reviewedBy?: string; note?: string }
 
 const emptyVariant = (sku: string): DVariant => ({ sku, name: { en: '', ar: '' }, price: '', images: [], dims: {}, bulb: { voltage: '220' } });
 const blank: Draft = {
   sku: '', slug: '', name: { en: '', ar: '' }, description: { en: '', ar: '' }, type: 'wall', materials: [], images: [],
-  published: false, featured: false, stockMode: 'manual', needsInstallation: true, variants: [emptyVariant('')],
+  published: false, featured: false, stockMode: 'manual', priceSource: 'manual', needsInstallation: true,
+  addons: { bulbs: { enabled: false, price: '' }, dimmer: { enabled: false, price: '' } }, variants: [emptyVariant('')],
 };
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
 
@@ -63,16 +68,24 @@ export default function ProductEditor() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [review, setReview] = useState<Review | null>(null);
+  const [, setHasPending] = useState(false);
+  const publisher = can('products:publish');
   const slugTouched = useRef(!isNew);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isNew) return;
-    api<{ product: Draft }>(`/admin/products/${id}`).then((r) => {
-      setD({ ...blank, ...r.product, variants: r.product.variants.map((v) => ({ ...emptyVariant(''), ...v, dims: v.dims ?? {}, bulb: v.bulb ?? {} })) });
+    api<{ product: Draft & { review?: Review; pendingChanges?: Draft | null } }>(`/admin/products/${id}`).then((r) => {
+      // someone who cannot publish keeps working on their submitted version, not on the live one
+      const src = !publisher && r.product.pendingChanges ? { ...r.product, ...r.product.pendingChanges } : r.product;
+      const addons = { ...blank.addons, ...(src.addons ?? {}) };
+      setD({ ...blank, ...src, addons, variants: src.variants.map((v) => ({ ...emptyVariant(''), ...v, dims: v.dims ?? {}, bulb: v.bulb ?? {} })) });
+      setReview(r.product.review?.status ? r.product.review : null);
+      setHasPending(!!r.product.pendingChanges);
       setLoaded(true);
     });
-  }, [id, isNew]);
+  }, [id, isNew, publisher]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const setVar = (i: number, patch: Partial<DVariant>) => setD((x) => ({ ...x, variants: x.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
@@ -91,8 +104,15 @@ export default function ProductEditor() {
     setErrors({});
     setBusy(true);
     try {
-      const r = await api<{ product: { _id: string } }>(isNew ? '/admin/products' : `/admin/products/${id}`, { method: isNew ? 'POST' : 'PUT', json: parsed.data });
-      setMsg(t('admin.saved'));
+      const r = await api<{ product: { _id: string }; pending?: boolean }>(isNew ? '/admin/products' : `/admin/products/${id}`, { method: isNew ? 'POST' : 'PUT', json: parsed.data });
+      if (!publisher) {
+        setReview({ status: 'pending' });
+        setMsg(t('admin.sentForApproval'));
+      } else {
+        setReview(null);
+        setHasPending(false);
+        setMsg(t('admin.saved'));
+      }
       if (isNew) navigate(`/admin/products/${r.product._id}`, { replace: true });
     } catch (e) {
       const ae = e as ApiError;
@@ -137,8 +157,8 @@ export default function ProductEditor() {
         actions={
           ro ? null : (
             <div className="flex gap-3">
-              {!isNew ? <Button tone="danger" onClick={remove}>{t('admin.delete')}</Button> : null}
-              <Button onClick={save} disabled={busy}>{busy ? t('admin.saving') : t('admin.save')}</Button>
+              {!isNew && publisher ? <Button tone="danger" onClick={remove}>{t('admin.delete')}</Button> : null}
+              <Button onClick={save} disabled={busy}>{busy ? t('admin.saving') : publisher ? t('admin.save') : t('admin.submitForApproval')}</Button>
             </div>
           )
         }
@@ -146,6 +166,18 @@ export default function ProductEditor() {
         {isNew ? t('admin.newProduct') : d.name.en || d.sku}
       </PageTitle>
       {ro ? <p className="border border-[rgba(210,171,110,0.3)] bg-copper/10 px-4 py-3 text-[0.85rem] text-sand">{t('admin.readOnly')}</p> : null}
+      {review?.status === 'pending' ? (
+        <p className="border border-[rgba(210,171,110,0.45)] bg-gold/10 px-4 py-3 text-[0.85rem] text-sand">
+          {publisher ? t('admin.pendingOwner', { name: review.submittedBy ?? '' }) : t('admin.pendingEditor')}{' '}
+          {publisher ? <Link to="/admin/approvals" className="text-gold underline">{t('admin.approvals')}</Link> : null}
+        </p>
+      ) : null}
+      {review?.status === 'rejected' ? (
+        <p className="border border-[#c0614d]/60 bg-[#c0614d]/10 px-4 py-3 text-[0.85rem] text-[#f0b3a5]">
+          {t('admin.rejectedBanner', { name: review.reviewedBy ?? '' })}{review.note ? ` — “${review.note}”` : ''}
+        </p>
+      ) : null}
+            {!publisher && !ro ? <p className="text-[0.8rem] text-muted">{t('admin.editorHint')}</p> : null}
       {msg ? <p className={`text-[0.85rem] ${Object.keys(errors).length ? 'text-[#e08b77]' : 'text-gold'}`}>{msg}</p> : null}
 
       <fieldset disabled={ro} className="flex flex-col gap-6">
@@ -176,6 +208,11 @@ export default function ProductEditor() {
                 {STOCK_MODES.map((k) => opt(k, t(`admin.${k === 'manual' ? 'stockManual' : k === 'qoyod' ? 'stockQoyod' : 'stockOnOrder'}`)))}
               </Select>
             </Field>
+            <Field label={t('admin.priceSource')} hint={d.priceSource === 'qoyod' ? t('admin.priceQoyodHint') : undefined}>
+              <Select value={d.priceSource} onChange={(e) => set('priceSource', e.target.value)}>
+                {PRICE_SOURCES.map((k) => opt(k, t(k === 'manual' ? 'admin.priceManual' : 'admin.priceQoyod')))}
+              </Select>
+            </Field>
             <Field label={t('admin.descEn')}>
               <Textarea dir="ltr" value={d.description.en} onChange={(e) => set('description', { ...d.description, en: e.target.value })} />
             </Field>
@@ -198,9 +235,25 @@ export default function ProductEditor() {
             </div>
           </div>
           <div className="mt-6 flex flex-wrap gap-8">
-            <Toggle checked={d.published} onChange={(v) => set('published', v)} label={t('admin.published')} disabled={ro} />
+            <Toggle checked={d.published} onChange={(v) => set('published', v)} label={t('admin.published')} disabled={ro || !publisher} />
             <Toggle checked={d.featured} onChange={(v) => set('featured', v)} label={t('admin.featured')} disabled={ro} />
             <Toggle checked={d.needsInstallation} onChange={(v) => set('needsInstallation', v)} label={t('admin.needsInstallation')} disabled={ro} />
+          </div>
+        </Panel>
+
+        <Panel title={t('admin.addons')}>
+          <p className="mb-4 text-[0.8rem] text-muted">{t('admin.addonsHint')}</p>
+          <div className="grid gap-5 md:grid-cols-2">
+            {(['bulbs', 'dimmer'] as const).map((k) => (
+              <div key={k} className="flex flex-col gap-3 border border-[rgba(176,162,141,0.16)] p-4">
+                <Toggle checked={d.addons[k].enabled} onChange={(v) => set('addons', { ...d.addons, [k]: { ...d.addons[k], enabled: v } })} label={t(k === 'bulbs' ? 'admin.addonBulbs' : 'admin.addonDimmer')} disabled={ro} />
+                {d.addons[k].enabled ? (
+                  <Field label={t('admin.addonPrice')} error={err(`addons.${k}.price`)}>
+                    <Input dir="ltr" inputMode="decimal" value={d.addons[k].price ?? ''} onChange={(e) => set('addons', { ...d.addons, [k]: { ...d.addons[k], price: e.target.value } })} />
+                  </Field>
+                ) : null}
+              </div>
+            ))}
           </div>
         </Panel>
 

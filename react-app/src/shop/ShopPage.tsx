@@ -28,13 +28,13 @@ function Card({ card }: { card: ProductCard }) {
         ) : null}
         <Badge card={card} />
       </div>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <span className="block text-[0.68rem] uppercase tracking-[0.22em] text-copper">{label('type', card.type)}</span>
-          <span className="mt-1.5 block font-display text-[1.65rem] leading-[1.05] text-cream">{bi(card.name)}</span>
-          <span className="mt-1.5 block text-[0.82rem] text-muted">{card.materials.slice(0, 2).map((m) => label('material', m)).join(' · ')}</span>
+          <span className="block text-[0.6rem] uppercase tracking-[0.18em] text-copper sm:text-[0.68rem] sm:tracking-[0.22em]">{label('type', card.type)}</span>
+          <span className="mt-1.5 block font-display text-[1.15rem] leading-[1.1] sm:text-[1.65rem] sm:leading-[1.05] text-cream">{bi(card.name)}</span>
+          <span className="mt-1.5 hidden text-[0.82rem] text-muted sm:block">{card.materials.slice(0, 2).map((m) => label('material', m)).join(' · ')}</span>
         </div>
-        <span className="whitespace-nowrap text-end text-[0.95rem] text-gold">
+        <span className="whitespace-nowrap text-[0.88rem] text-gold sm:text-end sm:text-[0.95rem]">
           {card.compareAt ? <s className="me-2 text-muted">{money(card.compareAt)}</s> : null}
           {card.priceFrom > 0 ? money(card.priceFrom) : t('product.onRequest')}
         </span>
@@ -68,6 +68,7 @@ export default function ShopPage() {
   const [items, setItems] = useState<ProductCard[] | null>(null);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [error, setError] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
 
   const get = (k: string) => params.get(k) ?? '';
   const set = (k: string, v: string) => {
@@ -111,7 +112,7 @@ export default function ShopPage() {
         <p className="max-w-[30em] text-[0.95rem] leading-[1.8] text-muted">{t('shop.lead')}</p>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2.5 pb-4">
+      <div className="-mx-[clamp(1.25rem,4.5vw,3.5rem)] flex items-center gap-2.5 overflow-x-auto px-[clamp(1.25rem,4.5vw,3.5rem)] pb-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
         <button type="button" className={chip(!get('type'))} onClick={() => set('type', '')}>
           {t('shop.all')} · {facets?.total ?? '…'}
         </button>
@@ -122,7 +123,16 @@ export default function ShopPage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[rgba(176,162,141,0.14)] pb-6">
+      <button
+        type="button"
+        onClick={() => setShowFilters((v) => !v)}
+        aria-expanded={showFilters}
+        className="mb-4 flex w-full items-center justify-between border border-[rgba(176,162,141,0.3)] px-4 py-3 text-[0.8rem] uppercase tracking-[0.14em] text-cream sm:hidden"
+      >
+        <span>{t('shop.filters')}{['material', 'color', 'finish', 'sort'].some((k) => params.get(k)) ? ' •' : ''}</span>
+        <span className="text-gold">{showFilters ? '−' : '+'}</span>
+      </button>
+      <div className={`${showFilters ? 'grid' : 'hidden'} grid-cols-1 gap-3 border-b border-[rgba(176,162,141,0.14)] pb-6 sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-3`}>
         <Select label={t('shop.material')} value={get('material')} onChange={(v) => set('material', v)}>
           <option value="">{t('shop.any')}</option>
           {MATERIALS.filter((m) => facets?.materials[m]).map((m) => <option key={m} value={m}>{label('material', m)}</option>)}
@@ -161,7 +171,7 @@ export default function ShopPage() {
       ) : null}
 
       <p className="pb-6 pt-5 text-[0.8rem] text-muted">{items ? t('shop.count', { count: items.length }) : ' '}</p>
-      <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-3.5 gap-y-10 sm:gap-x-8 sm:gap-y-14 lg:grid-cols-3">
         {items
           ? items.map((c) => <Card key={c.slug} card={c} />)
           : Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[4/5] animate-pulse bg-ink2" />)}

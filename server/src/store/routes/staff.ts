@@ -1,0 +1,343 @@
+import { Router, type Request, type Response } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { storeConfig } from '../env.js';
+import { ZodError, type ZodTypeAny } from 'zod';
+import { AdminUserModel, OrderModel, OvertimeModel, WorkerModel } from '../models.js';
+import { OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type WorkerView } from '../schemas.js';
+import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
+import { audit } from '../audit.js';
+import { toView } from './orders.js';
+
+export const staffRouter = Router();
+
+function parse<S extends ZodTypeAny>(schema: S, req: Request, res: Response): S['_output'] | undefined {
+  try {
+    return schema.parse(req.body);
+  } catch (e) {
+    if (e instanceof ZodError) res.status(400).json({ error: 'invalid input', issues: e.flatten() });
+    else throw e;
+  }
+}
+const has = (req: Request, perm: string) => (PERMISSIONS[req.admin!.role] as readonly string[]).includes(perm);
+const isApprover = (req: Request) => has(req, 'overtime:approve');
+/** Logging overtime, or reading all of it (accountant). */
+const canSeeOvertime = (req: Request, res: Response, next: () => void) =>
+  has(req, 'overtime:submit') || has(req, 'overtime:read') ? next() : res.status(403).json({ error: 'not allowed' });
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The managers whose workers this person may see and log overtime for: themselves and everyone
+ * below them through "reports to" (e.g. Fikri → Ayman → Ayman's team). Approvers see everyone.
+ */
+async function teamScope(req: Request): Promise<Set<string> | null> {
+  if (isApprover(req) || has(req, 'overtime:read')) return null;
+  const users = await AdminUserModel.find({ active: true }, { reportsTo: 1 }).lean();
+  const below = new Map<string, string[]>();
+  for (const u of users) if (u.reportsTo) below.set(u.reportsTo, [...(below.get(u.reportsTo) ?? []), String(u._id)]);
+  const scope = new Set([req.admin!.id]);
+  const queue = [req.admin!.id];
+  while (queue.length) for (const id of below.get(queue.shift()!) ?? []) if (!scope.has(id)) (scope.add(id), queue.push(id));
+  return scope;
+}
+
+// ======================= overtime =======================
+async function managerNames(ids: string[]) {
+  const users = await AdminUserModel.find({ _id: { $in: [...new Set(ids)].filter((x) => /^[a-f0-9]{24}$/.test(x)) } }, { name: 1 }).lean();
+  return new Map(users.map((u) => [String(u._id), u.name]));
+}
+const workerView = (
+  w: { _id: unknown; name: string; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null },
+  names: Map<string, string>,
+): WorkerView => ({
+  id: String(w._id), name: w.name, employeeNo: w.employeeNo ?? '', managerId: w.managerId, managerName: names.get(w.managerId) ?? '—', active: w.active !== false,
+  phone: w.phone ?? undefined, canLogin: !!(w.phone && w.passwordHash),
+});
+const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+  id: String(o._id), workerId: o.workerId, workerName: o.workerName, employeeNo: o.employeeNo ?? '', managerId: o.managerId, managerName: o.managerName,
+  date: o.date, from: o.from, to: o.to, minutes: o.minutes, note: o.note ?? '', status: o.status,
+  reviewedBy: o.reviewedBy ?? undefined, reviewedAt: o.reviewedAt ? new Date(o.reviewedAt).toISOString() : undefined, reviewNote: o.reviewNote ?? undefined,
+  createdAt: new Date(o.createdAt).toISOString(),
+  paidAt: o.paidAt ? new Date(o.paidAt).toISOString() : undefined, paidBy: o.paidBy ?? undefined, loggedBy: o.loggedBy ?? undefined, loggedById: o.loggedById ?? undefined,
+});
+/** Minutes between two HH:mm times; an end earlier than the start means the shift ran past midnight. */
+export function minutesBetween(from: string, to: string) {
+  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const d = m(to) - m(from);
+  return d > 0 ? d : d + 24 * 60;
+}
+
+/** Managers who can be put in charge of workers (everyone who can submit overtime). */
+staffRouter.get('/admin/overtime/managers', requireAdmin, canSeeOvertime, async (_req, res) => {
+  const roles = Object.entries(PERMISSIONS).filter(([, p]) => (p as readonly string[]).includes('overtime:submit')).map(([r]) => r);
+  const users = await AdminUserModel.find({ role: { $in: roles }, active: true }, { name: 1, role: 1 }).sort({ name: 1 }).lean();
+  const scope = await teamScope(_req);
+  res.json({ items: users.filter((u) => !scope || scope.has(String(u._id))).map((u) => ({ id: String(u._id), name: u.name, role: u.role })) });
+});
+
+staffRouter.get('/admin/workers', requireAdmin, canSeeOvertime, async (req, res) => {
+  const scope = await teamScope(req);
+  const filter = scope ? { managerId: { $in: [...scope] } } : {};
+  const list = await WorkerModel.find(filter).select('+passwordHash').sort({ active: -1, name: 1 }).lean();
+  const names = await managerNames(list.map((w) => w.managerId));
+  res.json({ items: list.map((w) => workerView(w, names)) });
+});
+
+/** Only the owner creates and edits workers (users:manage). */
+staffRouter.post('/admin/workers', requireAdmin, requirePerm('users:manage'), async (req, res) => {
+  const body = parse(WorkerInput, req, res);
+  if (!body) return;
+  try {
+    const w = await WorkerModel.create({
+      name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, active: body.active, phone: body.phone,
+      passwordHash: body.password ? await bcrypt.hash(body.password, 10) : undefined,
+    });
+    await audit(req, 'worker.create', 'worker', String(w._id), `Added worker ${w.name}`);
+    res.status(201).json(workerView(w.toObject(), await managerNames([w.managerId])));
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return res.status(409).json({ error: 'this mobile number is already used by another worker' });
+    throw e;
+  }
+});
+
+staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'), async (req, res) => {
+  const body = parse(WorkerInput, req, res);
+  if (!body) return;
+  const w = await WorkerModel.findById(req.params.id).select('+passwordHash').catch(() => null);
+  if (!w) return res.status(404).json({ error: 'not found' });
+  w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, phone: body.phone ?? undefined });
+  if (body.password) w.passwordHash = await bcrypt.hash(body.password, 10);
+  try {
+    await w.save();
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return res.status(409).json({ error: 'this mobile number is already used by another worker' });
+    throw e;
+  }
+  // keep the overtime log readable: entries show the worker's current name and manager
+  const mgrName = (await managerNames([w.managerId])).get(w.managerId);
+  await OvertimeModel.updateMany({ workerId: String(w._id) }, { workerName: w.name, employeeNo: w.employeeNo ?? '', ...(mgrName ? { managerName: mgrName } : {}) });
+  await audit(req, 'worker.update', 'worker', String(w._id), `Updated worker ${w.name}${body.password ? ' (new password)' : ''}`);
+  res.json(workerView(w.toObject(), await managerNames([w.managerId])));
+});
+
+staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res) => {
+  const q: Record<string, unknown> = {};
+  const scope = await teamScope(req);
+  const pick = typeof req.query.manager === 'string' && req.query.manager ? req.query.manager : '';
+  if (scope) q.managerId = pick && scope.has(pick) ? pick : { $in: [...scope] };
+  else if (pick) q.managerId = pick;
+  if (typeof req.query.status === 'string' && req.query.status) q.status = req.query.status;
+  if (typeof req.query.worker === 'string' && req.query.worker) q.workerId = req.query.worker;
+  const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : '';
+  if (month) q.date = { $gte: `${month}-01`, $lte: `${month}-31` };
+  const list = await OvertimeModel.find(q).sort({ date: -1, createdAt: -1 }).limit(1000).lean();
+  res.json({ items: list.map(otView) });
+});
+
+staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit'), async (req, res) => {
+  const body = parse(OvertimeInput, req, res);
+  if (!body) return;
+  const workers = await WorkerModel.find({ _id: { $in: body.workerIds.filter((x) => /^[a-f0-9]{24}$/.test(x)) }, active: true }).lean();
+  const scope = await teamScope(req);
+  const allowed = workers.filter((w) => !scope || scope.has(w.managerId));
+  if (!allowed.length) return res.status(400).json({ error: 'no workers' });
+  const names = await managerNames(allowed.map((w) => w.managerId));
+  const minutes = minutesBetween(body.from, body.to);
+  if (minutes > 16 * 60) return res.status(400).json({ error: 'more than 16 hours' });
+  const docs = await OvertimeModel.insertMany(
+    allowed.map((w) => ({
+      workerId: String(w._id), workerName: w.name, employeeNo: w.employeeNo, managerId: w.managerId, managerName: names.get(w.managerId) ?? req.admin!.name,
+      date: body.date, from: body.from, to: body.to, minutes, note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id,
+    })),
+  );
+  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${minutes / 60}h on ${body.date} for ${allowed.map((w) => w.name).join(', ')}`);
+  res.status(201).json({ items: docs.map((d) => otView(d.toObject())) });
+});
+
+/** For transparency, anyone — owner included — can remove only the entries they logged themselves, while still pending. */
+staffRouter.delete('/admin/overtime/:id', requireAdmin, requirePerm('overtime:submit'), async (req, res) => {
+  const o = await OvertimeModel.findById(req.params.id).catch(() => null);
+  if (!o || o.loggedById !== req.admin!.id) return res.status(404).json({ error: 'not found' });
+  if (o.status !== 'pending') return res.status(400).json({ error: 'only pending entries can be removed' });
+  await o.deleteOne();
+  await audit(req, 'overtime.delete', 'overtime', String(o._id), `Removed ${o.workerName} ${o.date} ${o.from}–${o.to}`);
+  res.json({ ok: true });
+});
+
+staffRouter.post('/admin/overtime/review', requireAdmin, requirePerm('overtime:approve'), async (req, res) => {
+  const body = parse(OvertimeReviewInput, req, res);
+  if (!body) return;
+  const r = await OvertimeModel.updateMany(
+    { _id: { $in: body.ids }, status: 'pending' },
+    { status: body.status, reviewedBy: req.admin!.name, reviewedAt: new Date(), reviewNote: body.note },
+  );
+  await audit(req, `overtime.${body.status}`, 'overtime', '', `${body.status === 'approved' ? 'Approved' : 'Rejected'} ${r.modifiedCount} overtime entr${r.modifiedCount === 1 ? 'y' : 'ies'}`);
+  res.json({ updated: r.modifiedCount });
+});
+
+/** Accountant: mark approved hours as paid. */
+staffRouter.post('/admin/overtime/pay', requireAdmin, requirePerm('overtime:pay'), async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x: unknown) => typeof x === 'string' && /^[a-f0-9]{24}$/.test(x)).slice(0, 500) : [];
+  if (!ids.length) return res.status(400).json({ error: 'nothing selected' });
+  const r = await OvertimeModel.updateMany({ _id: { $in: ids }, status: 'approved', paidAt: null }, { paidAt: new Date(), paidBy: req.admin!.name });
+  await audit(req, 'overtime.paid', 'overtime', '', `Marked ${r.modifiedCount} approved overtime entr${r.modifiedCount === 1 ? 'y' : 'ies'} as paid`);
+  res.json({ updated: r.modifiedCount });
+});
+
+/** One month as Excel: every entry plus a totals sheet per worker. */
+staffRouter.get('/admin/overtime/export', requireAdmin, canSeeOvertime, async (req, res) => {
+  const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : riyadhDay(new Date()).slice(0, 7);
+  const scope = await teamScope(req);
+  const q: Record<string, unknown> = { date: { $gte: `${month}-01`, $lte: `${month}-31` }, status: { $ne: 'rejected' } };
+  if (scope) q.managerId = { $in: [...scope] };
+  const list = await OvertimeModel.find(q).sort({ workerName: 1, date: 1 }).lean();
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const head = (ws: import('exceljs').Worksheet) => {
+    ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2B241D' } };
+  };
+  const sum = wb.addWorksheet('المجموع | Totals', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+  sum.columns = [
+    { header: 'العامل | Worker', key: 'w', width: 22 }, { header: 'الرقم الوظيفي | No.', key: 'no', width: 14 },
+    { header: 'المسؤول | Manager', key: 'm', width: 18 }, { header: 'ساعات معتمدة | Approved h', key: 'a', width: 18 },
+    { header: 'بانتظار الموافقة | Pending h', key: 'p', width: 18 }, { header: 'مدفوع | Paid h', key: 'paid', width: 14 },
+  ];
+  head(sum);
+  const by = new Map<string, { w: string; no: string; m: string; a: number; p: number; paid: number }>();
+  for (const o of list) {
+    const e = by.get(o.workerId) ?? { w: o.workerName ?? '', no: o.employeeNo ?? '', m: o.managerName ?? '', a: 0, p: 0, paid: 0 };
+    const h = (o.minutes ?? 0) / 60;
+    if (o.status === 'approved') e.a += h; else e.p += h;
+    if (o.paidAt) e.paid += h;
+    by.set(o.workerId, e);
+  }
+  for (const e of by.values()) sum.addRow({ ...e, a: round2(e.a), p: round2(e.p), paid: round2(e.paid) });
+  const det = wb.addWorksheet('التفاصيل | Entries', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+  det.columns = [
+    { header: 'التاريخ | Date', key: 'd', width: 14 }, { header: 'العامل | Worker', key: 'w', width: 22 }, { header: 'من | From', key: 'f', width: 14 },
+    { header: 'إلى | To', key: 't', width: 14 }, { header: 'الساعات | Hours', key: 'h', width: 10 }, { header: 'الحالة | Status', key: 's', width: 14 },
+    { header: 'سجّلها | Logged by', key: 'lb', width: 16 }, { header: 'اعتمد | Approved by', key: 'by', width: 16 }, { header: 'مدفوع | Paid', key: 'paid', width: 14 }, { header: 'ملاحظة | Note', key: 'n', width: 30 },
+  ];
+  head(det);
+  for (const o of list) det.addRow({
+    d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : 'بانتظار الموافقة',
+    by: o.reviewedBy ?? '', paid: o.paidAt ? riyadhDay(new Date(o.paidAt)) : '', n: o.note ?? '',
+  });
+  await audit(req, 'overtime.export', 'overtime', '', `Exported overtime for ${month}`);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="overtime-${month}.xlsx"`);
+  res.send(Buffer.from(await wb.xlsx.writeBuffer()));
+});
+
+// ======================= worker sign-in: see your own overtime =======================
+const WORKER_COOKIE = 'ld_worker';
+function readWorker(req: Request): string | null {
+  const token = req.cookies?.[WORKER_COOKIE];
+  if (!token) return null;
+  try {
+    const p = jwt.verify(token, storeConfig.jwtSecret) as { sub: string; kind?: string };
+    return p.kind === 'worker' ? p.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+staffRouter.post('/worker/login', loginLimiter, async (req, res) => {
+  const body = parse(WorkerLoginInput, req, res);
+  if (!body) return;
+  const w = await WorkerModel.findOne({ phone: body.phone, active: true }).select('+passwordHash');
+  const ok = w?.passwordHash && (await bcrypt.compare(body.password, w.passwordHash));
+  if (!ok) return res.status(401).json({ error: 'wrong mobile number or password' });
+  resetLimiter(req);
+  const token = jwt.sign({ sub: String(w!._id), kind: 'worker' }, storeConfig.jwtSecret, { expiresIn: '60d' });
+  res.cookie(WORKER_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: storeConfig.isProd, maxAge: 60 * 864e5, path: '/' });
+  res.json({ name: w!.name });
+});
+
+staffRouter.post('/worker/logout', (_req, res) => {
+  res.clearCookie(WORKER_COOKIE, { path: '/' });
+  res.json({ ok: true });
+});
+
+staffRouter.get('/worker/me', async (req, res) => {
+  const id = readWorker(req);
+  const w = id ? await WorkerModel.findOne({ _id: id, active: true }).lean().catch(() => null) : null;
+  if (!w) return res.status(401).json({ error: 'not signed in' });
+  const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : riyadhDay(new Date()).slice(0, 7);
+  const items = await OvertimeModel.find({ workerId: String(w._id), date: { $gte: `${month}-01`, $lte: `${month}-31` } }).sort({ date: -1 }).lean();
+  res.json({ name: w.name, employeeNo: w.employeeNo ?? '', month, items: items.map(otView) });
+});
+
+// ======================= sales dashboard =======================
+/** 24h "HH:mm" → "6:00 م" style for the Excel sheet (staff read Arabic). */
+const ar12 = (hhmm?: string | null) => {
+  if (!hhmm) return '';
+  const h = Number(hhmm.slice(0, 2)), m = hhmm.slice(3, 5);
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'صباحاً' : 'مساءً'}`;
+};
+const riyadhDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(d); // YYYY-MM-DD
+
+staffRouter.get('/admin/dashboard', requireAdmin, requirePerm('dashboard:read'), async (_req, res) => {
+  const now = new Date();
+  const since = new Date(now.getTime() - 31 * 864e5);
+  const orders = await OrderModel.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean();
+  const live = orders.filter((o) => o.status !== 'cancelled');
+  const today = riyadhDay(now);
+  const yesterday = riyadhDay(new Date(now.getTime() - 864e5));
+  const month = today.slice(0, 7);
+  const sum = (list: typeof live) => {
+    const revenue = round2(list.reduce((s, o) => s + (o.total ?? 0), 0));
+    const vat = round2(list.reduce((s, o) => s + (o.vat ?? 0), 0));
+    return { orders: list.length, revenue, vat, net: round2(revenue - vat) };
+  };
+  const dayOf = (o: { createdAt?: Date }) => riyadhDay(new Date(o.createdAt!));
+  const t = sum(live.filter((o) => dayOf(o) === today));
+  const y = sum(live.filter((o) => dayOf(o) === yesterday));
+  const monthOrders = await OrderModel.find({ status: { $ne: 'cancelled' }, createdAt: { $gte: new Date(now.getTime() - 32 * 864e5) } }).lean();
+  const m = sum(monthOrders.filter((o) => dayOf(o).startsWith(month)));
+
+  const daily: DashboardView['daily'] = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = riyadhDay(new Date(now.getTime() - i * 864e5));
+    const s = sum(live.filter((o) => dayOf(o) === d));
+    daily.push({ date: d, orders: s.orders, revenue: s.revenue });
+  }
+
+  const top = new Map<string, { sku: string; name: { en: string; ar: string }; qty: number; revenue: number }>();
+  const branch = new Map<string, { key: string; orders: number; revenue: number }>();
+  const city = new Map<string, { city: string; orders: number; revenue: number }>();
+  for (const o of live) {
+    for (const l of o.lines ?? []) {
+      const k = l.sku ?? '';
+      const e = top.get(k) ?? { sku: k, name: { en: l.name?.en ?? k, ar: l.name?.ar ?? k }, qty: 0, revenue: 0 };
+      e.qty += l.qty ?? 0;
+      e.revenue = round2(e.revenue + (l.lineTotal ?? 0));
+      top.set(k, e);
+    }
+    const bk = o.servedBy ?? (o.fulfilment === 'pickup' ? o.showroom ?? '' : 'arranged');
+    const b = branch.get(bk) ?? { key: bk || 'arranged', orders: 0, revenue: 0 };
+    b.orders++; b.revenue = round2(b.revenue + (o.total ?? 0)); branch.set(bk, b);
+    const ck = o.fulfilment === 'pickup' ? `pickup:${o.showroom ?? ''}` : o.address?.city || '—';
+    const c = city.get(ck) ?? { city: ck, orders: 0, revenue: 0 };
+    c.orders++; c.revenue = round2(c.revenue + (o.total ?? 0)); city.set(ck, c);
+  }
+
+  const openStatuses = ['new', 'confirmed', 'preparing', 'out_for_delivery', 'ready_for_pickup'];
+  const counts = await OrderModel.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]);
+  const byStatus = Object.fromEntries(counts.map((c) => [c._id, c.n]));
+  const view: DashboardView = {
+    today: t,
+    yesterday: { orders: y.orders, revenue: y.revenue },
+    month: { ...m, avg: m.orders ? round2(m.revenue / m.orders) : 0 },
+    open: openStatuses.reduce((n, s) => n + (byStatus[s] ?? 0), 0),
+    newOrders: byStatus.new ?? 0,
+    byStatus,
+    daily,
+    topProducts: [...top.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+    byBranch: [...branch.values()].filter((b) => b.key in SHOWROOMS || b.key === 'arranged').sort((a, b) => b.revenue - a.revenue),
+    byCity: [...city.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+    recent: orders.slice(0, 8).map((o) => toView({ toObject: () => o })),
+  };
+  res.json(view);
+});

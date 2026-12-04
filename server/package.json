@@ -16,7 +16,9 @@
     "webhook:clear": "node dist/set-webhook.js clear",
     "import:excel": "tsx src/store/scripts/import-excel.ts",
     "qoyod:sync": "tsx src/store/scripts/qoyod-sync.ts",
-    "qoyod:probe": "tsx src/store/scripts/qoyod-probe.ts"
+    "qoyod:probe": "tsx src/store/scripts/qoyod-probe.ts",
+    "admin:list": "tsx src/store/scripts/list-admins.ts",
+    "admin:delete-all": "tsx src/store/scripts/delete-admins.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

@@ -12,7 +12,46 @@ export const COLORS = ['white', 'beige', 'grey', 'black', 'green', 'purple', 'ye
 export const FINISHES = ['aged_brass', 'polished_brass', 'brushed_brass', 'gold', 'matte_black', 'chrome', 'silver', 'none'] as const;
 export const BULBS = ['E27', 'E14', 'G9', 'GU10', 'LED', 'other'] as const;
 export const STOCK_MODES = ['manual', 'qoyod', 'on_order'] as const;
-export const ROLES = ['owner', 'manager', 'operations'] as const;
+export const ROLES = ['owner', 'general_manager', 'manager', 'data_entry', 'supervisor', 'operations', 'accountant'] as const;
+export const PRICE_SOURCES = ['manual', 'qoyod'] as const;
+export const REVIEW_STATUSES = ['pending', 'rejected'] as const;
+export const OVERTIME_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export const ORDER_STATUSES = ['new', 'confirmed', 'preparing', 'out_for_delivery', 'ready_for_pickup', 'completed', 'cancelled'] as const;
+export const FULFILMENT = ['delivery', 'pickup'] as const;
+/** The three showrooms customers can collect from. Keys are stored on orders and match the branch cards (/cards/branch/<key>/). */
+export const SHOWROOMS = {
+  'khobar-north': {
+    name: { en: 'Lighting Design — Main showroom, Al Khobar', ar: 'لايتنق ديزاين — المعرض الرئيسي، الخبر' },
+    address: { en: 'King Khalid Street, Intersection 16, Ash Shamaliyah, Al Khobar', ar: 'شارع الملك خالد، تقاطع 16، حي الشمالية، الخبر' },
+    directions: 'https://www.google.com/maps/dir/?api=1&destination=King%20Khalid%20Street%2C%20Ash%20Shamaliyah%2C%20Al%20Khobar%2C%20Saudi%20Arabia',
+  },
+  'khobar-gate': {
+    name: { en: 'Lighting Design + Al Bandariyah, Al Khobar', ar: 'لايتنق ديزاين + البندرية، الخبر' },
+    address: { en: 'King Faisal Ibn Abd Al Aziz Road, Al Bandariyah, Al Khobar 31952', ar: 'طريق الملك فيصل بن عبدالعزيز، حي البندرية، الخبر 31952' },
+    directions: 'https://www.google.com/maps/dir/?api=1&destination=King%20Faisal%20Ibn%20Abd%20Al%20Aziz%2C%20Al%20Bandariyah%2C%20Al%20Khobar%2031952%2C%20Saudi%20Arabia',
+  },
+  riyadh: {
+    name: { en: 'Lighting Design + Riyadh', ar: 'لايتنق ديزاين + الرياض' },
+    address: { en: 'Al Takhassusi Street, Riyadh', ar: 'شارع التخصصي، الرياض' },
+    directions: 'https://maps.app.goo.gl/t5qVH1Ysrp1WDvD39',
+  },
+} as const;
+export type ShowroomKey = keyof typeof SHOWROOMS;
+
+/**
+ * Cities the company van delivers to, and the showroom that serves each one.
+ * Any other city can still order: delivery is then "by arrangement" (shipping agreed with the customer).
+ */
+export const DELIVERY_CITIES = {
+  khobar: { name: { en: 'Al Khobar', ar: 'الخبر' }, showroom: 'khobar-north' },
+  dammam: { name: { en: 'Dammam', ar: 'الدمام' }, showroom: 'khobar-north' },
+  dhahran: { name: { en: 'Dhahran', ar: 'الظهران' }, showroom: 'khobar-north' },
+  riyadh: { name: { en: 'Riyadh', ar: 'الرياض' }, showroom: 'riyadh' },
+} as const satisfies Record<string, { name: { en: string; ar: string }; showroom: ShowroomKey }>;
+export type CityKey = keyof typeof DELIVERY_CITIES;
+export const CITY_KEYS = [...(Object.keys(DELIVERY_CITIES) as CityKey[]), 'other'] as const;
+export type DeliveryArea = 'local' | 'arranged';
+export const VAT_RATE = 0.15;
 
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 export type Material = (typeof MATERIALS)[number];
@@ -21,6 +60,8 @@ export type Finish = (typeof FINISHES)[number];
 export type Bulb = (typeof BULBS)[number];
 export type StockMode = (typeof STOCK_MODES)[number];
 export type Role = (typeof ROLES)[number];
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type Fulfilment = (typeof FULFILMENT)[number];
 
 type Bi = { en: string; ar: string };
 export const LABELS: {
@@ -99,9 +140,15 @@ export const LABELS: {
 
 // ---------- permissions ----------
 export const PERMISSIONS = {
-  owner: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'users:manage', 'audit:read'],
-  manager: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'audit:read'],
-  operations: ['products:read'],
+  // the owner is the only one who can publish products or approve product changes
+  owner: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'users:manage', 'audit:read'],
+  general_manager: ['products:read', 'orders:read', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'audit:read'],
+  manager: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'audit:read'],
+  data_entry: ['products:read', 'products:write', 'prices:write'],
+  supervisor: ['overtime:submit'],
+  operations: ['products:read', 'orders:read', 'orders:write', 'overtime:submit'],
+  // sees every approved hour, exports the month and marks it paid; cannot log or approve
+  accountant: ['overtime:read', 'overtime:pay'],
 } as const satisfies Record<Role, readonly string[]>;
 export type Permission = (typeof PERMISSIONS)[Role][number];
 export const can = (role: Role, perm: Permission) => (PERMISSIONS[role] as readonly string[]).includes(perm);
@@ -153,7 +200,15 @@ export const ProductInput = z
     published: z.boolean().default(false),
     featured: z.boolean().default(false),
     stockMode: z.enum(STOCK_MODES).default('manual'),
+    priceSource: z.enum(PRICE_SOURCES).default('manual'),
     needsInstallation: z.boolean().default(true),
+    /** Optional extras the customer can tick on the product page; price is added per piece (SAR incl. VAT). */
+    addons: z
+      .object({
+        bulbs: z.object({ enabled: z.boolean().default(false), price: z.coerce.number().nonnegative().max(100_000).default(0) }).default({}),
+        dimmer: z.object({ enabled: z.boolean().default(false), price: z.coerce.number().nonnegative().max(100_000).default(0) }).default({}),
+      })
+      .default({}),
     variants: z.array(VariantInput).min(1, 'at least one variant'),
   })
   .superRefine((p, ctx) => {
@@ -190,7 +245,134 @@ export const AdminUserInput = z.object({
   name: z.string().trim().min(1).max(80),
   role: z.enum(ROLES),
   password: z.string().min(10).max(200),
+  reportsTo: z.preprocess((v) => (v === '' ? undefined : v), z.string().max(40).optional()), // the manager above this person
 });
+
+// ---------- cart & checkout ----------
+export const CartLineInput = z.object({
+  sku: z.string().min(1).max(80),
+  qty: z.coerce.number().int().min(1).max(50),
+  bulbs: z.boolean().optional(),
+  dimmer: z.boolean().optional(),
+});
+export const QuoteInput = z.object({
+  lines: z.array(CartLineInput).max(40).default([]),
+  code: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().toUpperCase().max(24).optional()),
+});
+/** Saudi mobile: 05XXXXXXXX, 5XXXXXXXX, +9665XXXXXXXX or 009665XXXXXXXX → stored as +9665XXXXXXXX. */
+export const saPhone = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s-]/g, '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
+  .refine((v) => /^(?:\+966|00966|966|0)?5\d{8}$/.test(v), 'phone')
+  .transform((v) => `+966${v.slice(-9)}`);
+export const CheckoutInput = QuoteInput.extend({
+  lines: z.array(CartLineInput).min(1).max(40),
+  customer: z.object({
+    name: z.string().trim().min(2).max(80),
+    phone: saPhone,
+    email: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().toLowerCase().email().max(120).optional()),
+  }),
+  fulfilment: z.enum(FULFILMENT),
+  showroom: z.enum(Object.keys(SHOWROOMS) as [ShowroomKey, ...ShowroomKey[]]).optional(),
+  address: z
+    .object({
+      cityKey: z.enum(CITY_KEYS as unknown as [string, ...string[]]).optional(),
+      city: z.string().trim().max(60).default(''), // only typed by the customer when cityKey = other
+      district: z.string().trim().max(80).default(''),
+      street: z.string().trim().max(120).default(''),
+      building: z.string().trim().max(20).default(''),
+      shortAddress: z.preprocess((v) => (typeof v === 'string' ? v.replace(/\s/g, '').toUpperCase() : v), z.string().max(8).default('')),
+      mapUrl: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().url().max(500).optional()),
+    })
+    .default({}),
+  installation: z.boolean().default(false),
+  notes: z.string().trim().max(1000).default(''),
+  lang: z.enum(['en', 'ar']).default('en'),
+  agree: z.literal(true, { errorMap: () => ({ message: 'agree' }) }),
+}).superRefine((c, ctx) => {
+  if (c.fulfilment === 'pickup' && !c.showroom) ctx.addIssue({ code: 'custom', path: ['showroom'], message: 'required' });
+  if (c.fulfilment === 'delivery') {
+    if (!c.address.cityKey) ctx.addIssue({ code: 'custom', path: ['address', 'cityKey'], message: 'required' });
+    if (c.address.cityKey === 'other' && !c.address.city) ctx.addIssue({ code: 'custom', path: ['address', 'city'], message: 'required' });
+    for (const k of ['district', 'street'] as const)
+      if (!c.address[k]) ctx.addIssue({ code: 'custom', path: ['address', k], message: 'required' });
+    if (!c.address.shortAddress && !c.address.mapUrl)
+      ctx.addIssue({ code: 'custom', path: ['address', 'location'], message: 'short address or map location required' });
+    if (c.address.shortAddress && !/^[A-Z]{4}\d{4}$/.test(c.address.shortAddress))
+      ctx.addIssue({ code: 'custom', path: ['address', 'shortAddress'], message: 'shortAddress' });
+  }
+});
+export type CheckoutInput = z.infer<typeof CheckoutInput>;
+export const OtpRequestInput = z.object({ phone: saPhone });
+export const OtpVerifyInput = z.object({ phone: saPhone, code: z.string().trim().regex(/^\d{6}$/, 'code') });
+export const ProfileInput = z.object({
+  name: z.string().trim().max(80).default(''),
+  email: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().toLowerCase().email().max(120).optional()),
+});
+export interface CustomerMe {
+  phone: string;
+  name: string;
+  email: string;
+}
+export const OrderStatusInput = z.object({ status: z.enum(ORDER_STATUSES), note: z.string().trim().max(500).default('') });
+
+export interface QuoteLine {
+  /** sku plus chosen extras, e.g. "B6302|bulbs|dimmer" — one cart line per combination */
+  key: string;
+  sku: string;
+  bulbs?: boolean;
+  dimmer?: boolean;
+  /** extras per piece, already included in unitPrice */
+  addonsPrice?: number;
+  slug: string;
+  name: Bi;
+  variant: Bi;
+  color?: Color;
+  finish?: Finish;
+  image?: string;
+  unitPrice: number;
+  qty: number;
+  lineTotal: number;
+  needsInstallation: boolean;
+  /** null = fine; otherwise why it cannot be ordered as is */
+  issue: null | 'unavailable' | 'no_price' | 'not_enough';
+  maxQty?: number;
+}
+export interface Quote {
+  lines: QuoteLine[];
+  subtotal: number;
+  discount: number;
+  discountLabel?: string;
+  code?: string;
+  codeStatus?: 'applied' | 'invalid' | 'not_applicable';
+  total: number;
+  vat: number; // VAT included in total
+  needsInstallation: boolean;
+  ok: boolean;
+}
+export interface OrderView {
+  number: string;
+  status: OrderStatus;
+  createdAt: string;
+  customer: { name: string; phone: string; email?: string };
+  fulfilment: Fulfilment;
+  showroom?: ShowroomKey;
+  address?: { cityKey?: string; city: string; district: string; street: string; building: string; shortAddress: string; mapUrl?: string };
+  deliveryArea?: DeliveryArea;
+  servedBy?: ShowroomKey;
+  installation: boolean;
+  notes: string;
+  lines: QuoteLine[];
+  subtotal: number;
+  discount: number;
+  discountLabel?: string;
+  code?: string;
+  total: number;
+  vat: number;
+  payment: { status: 'pending' | 'paid' | 'refunded'; method: string };
+  history?: { status: OrderStatus; at: string; by?: string; note?: string }[];
+}
 
 // ---------- API response shapes ----------
 export interface ProductCard {
@@ -213,6 +395,53 @@ export interface Facets {
   finishes: Record<string, number>;
   total: number;
 }
+// ---------- overtime ----------
+export const WorkerInput = z.object({
+  name: z.string().trim().min(2).max(80),
+  employeeNo: z.string().trim().max(30).default(''),
+  managerId: z.string().max(40), // the supervisor who logs this worker's overtime
+  active: z.boolean().default(true),
+  /** Worker sign-in (to see their own overtime): mobile number + a password set by the owner. */
+  phone: z.preprocess((v) => (v === '' || v === null ? undefined : v), saPhone.optional()),
+  password: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(6).max(100).optional()), // empty = keep the current one
+});
+export const WorkerLoginInput = z.object({ phone: saPhone, password: z.string().min(1).max(100) });
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time');
+export const OvertimeInput = z.object({
+  workerIds: z.array(z.string().max(40)).min(1).max(50),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date'),
+  from: hhmm,
+  to: hhmm,
+  note: z.string().trim().max(300).default(''),
+});
+export const OvertimeReviewInput = z.object({
+  ids: z.array(z.string().max(40)).min(1).max(200),
+  status: z.enum(['approved', 'rejected']),
+  note: z.string().trim().max(300).default(''),
+});
+export interface WorkerView { id: string; name: string; employeeNo: string; managerId: string; managerName: string; active: boolean; phone?: string; canLogin: boolean }
+export interface OvertimeView {
+  id: string; workerId: string; workerName: string; employeeNo: string; managerId: string; managerName: string;
+  date: string; from: string; to: string; minutes: number; note: string;
+  status: (typeof OVERTIME_STATUSES)[number]; reviewedBy?: string; reviewedAt?: string; reviewNote?: string; createdAt: string;
+  paidAt?: string; paidBy?: string; loggedBy?: string; loggedById?: string;
+}
+
+// ---------- dashboard ----------
+export interface DashboardView {
+  today: { orders: number; revenue: number; net: number; vat: number };
+  yesterday: { orders: number; revenue: number };
+  month: { orders: number; revenue: number; net: number; vat: number; avg: number };
+  open: number; // orders not completed or cancelled
+  newOrders: number;
+  byStatus: Record<string, number>;
+  daily: { date: string; orders: number; revenue: number }[];
+  topProducts: { sku: string; name: { en: string; ar: string }; qty: number; revenue: number }[];
+  byBranch: { key: string; orders: number; revenue: number }[];
+  byCity: { city: string; orders: number; revenue: number }[];
+  recent: OrderView[];
+}
+
 export interface AdminMe {
   id: string;
   email: string;

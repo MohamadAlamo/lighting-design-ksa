@@ -7,25 +7,26 @@ import { shopApi, type StoreProduct, type StoreVariant } from './api';
 import { addToCart } from './cart';
 
 function Specs({ p, v }: { p: StoreProduct; v: StoreVariant }) {
-  const { t, label } = useLang();
+  const { t, label, lang } = useLang();
   const s = (k: string) => t(`product.spec.${k}`);
-  const cm = (n?: number) => (n ? `${n} cm` : '');
+  const u = (k: 'cm' | 'kg' | 'W' | 'K' | 'V') => (lang === 'ar' ? { cm: 'سم', kg: 'كجم', W: 'واط', K: 'كلفن', V: 'فولت' }[k] : k);
+  const cm = (n?: number) => (n ? `${n} ${u('cm')}` : '');
   const yn = (b?: boolean) => (b === undefined ? '' : b ? s('yes') : s('no'));
   const rows: [string, string | number | undefined][] = [
     [s('sku'), v.sku],
-    [s('material'), p.materials.map((m) => label('material', m)).join('، ')],
+    [s('material'), p.materials.map((m) => label('material', m)).join(lang === 'ar' ? '، ' : ', ')],
     [s('height'), v.dims.height === 'adjustable' ? s('adjustable') : cm(v.dims.height as number | undefined)],
     [s('width'), cm(v.dims.width)],
     [s('shade'), cm(v.dims.shade)],
     [s('canopy'), cm(v.dims.canopy)],
     [s('projection'), cm(v.dims.projection)],
     [s('cable'), cm(v.dims.cable)],
-    [s('weight'), v.dims.weight ? `${v.dims.weight} kg` : ''],
+    [s('weight'), v.dims.weight ? `${v.dims.weight} ${u('kg')}` : ''],
     [s('bulb'), v.bulb.type ? `${v.bulb.count && v.bulb.count > 1 ? `${v.bulb.count} × ` : ''}${label('bulb', v.bulb.type)}` : ''],
     [s('included'), yn(v.bulb.included)],
-    [s('watt'), v.bulb.watt ? `${v.bulb.watt} W` : ''],
-    [s('colorTemp'), v.bulb.colorTemp === 'tunable' ? s('tunable') : v.bulb.colorTemp ? `${v.bulb.colorTemp} K` : ''],
-    [s('voltage'), v.bulb.voltage ? `${v.bulb.voltage} V` : ''],
+    [s('watt'), v.bulb.watt ? `${v.bulb.watt} ${u('W')}` : ''],
+    [s('colorTemp'), v.bulb.colorTemp === 'tunable' ? s('tunable') : v.bulb.colorTemp ? `${v.bulb.colorTemp} ${u('K')}` : ''],
+    [s('voltage'), v.bulb.voltage ? `${v.bulb.voltage} ${u('V')}` : ''],
     [s('dimmable'), yn(v.bulb.dimmable)],
   ];
   return (
@@ -72,12 +73,16 @@ export default function ProductPage() {
   const [img, setImg] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [added, setAdded] = useState(false);
+  const [withBulbs, setWithBulbs] = useState(false);
+  const [withDimmer, setWithDimmer] = useState(false);
 
   useEffect(() => {
     setData(null);
     setMissing(false);
     setVi(0);
     setImg(0);
+    setWithBulbs(false);
+    setWithDimmer(false);
     shopApi.product(slug).then(setData).catch(() => setMissing(true));
   }, [slug]);
 
@@ -98,9 +103,14 @@ export default function ProductPage() {
   }
   if (!p || !v) return <div className="mx-auto my-24 h-[60vh] max-w-6xl animate-pulse bg-ink2" />;
 
-  const availability = p.stockMode === 'on_order' ? t('shop.onOrder') : (v.stock ?? 0) > 0 || p.stockMode === 'qoyod' ? t('shop.inStock') : t('shop.soldOut');
+  
   const onRequest = !(v.price > 0);
-  const soldOut = !onRequest && p.stockMode === 'manual' && !(v.stock && v.stock > 0);
+  const bulbsOpt = p.addons?.bulbs?.enabled ? p.addons.bulbs : null;
+  const dimmerOpt = p.addons?.dimmer?.enabled ? p.addons.dimmer : null;
+  const extra = (withBulbs && bulbsOpt ? bulbsOpt.price : 0) + (withDimmer && dimmerOpt ? dimmerOpt.price : 0);
+  const shown = Math.round((v.price + extra) * 100) / 100;
+  const soldOut = !onRequest && p.stockMode !== 'on_order' && !(p.stockMode === 'qoyod' && (v.stock === undefined || v.stock === null)) && !(v.stock && v.stock > 0);
+  const availability = p.stockMode === 'on_order' ? t('shop.onOrder') : soldOut ? t('shop.soldOut') : t('shop.inStock');
   const named = p.variants.some((x) => x.name.en || x.name.ar);
   const colors = [...new Set(p.variants.map((x) => x.color).filter(Boolean))];
   const finishes = [...new Set(p.variants.map((x) => x.finish).filter((f) => f && f !== 'none'))];
@@ -116,10 +126,10 @@ export default function ProductPage() {
 
   return (
     <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-10">
-      <Link to="/shop" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream">← {t('product.back')}</Link>
+      <Link to="/shop" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream"><span className="inline-block rtl:rotate-180">←</span> {t('product.back')}</Link>
 
       <div className="mt-8 grid gap-[clamp(2rem,5vw,4rem)] lg:grid-cols-[1.15fr_1fr]">
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3.5 lg:sticky lg:top-24 lg:self-start">
           <div className="relative aspect-square overflow-hidden bg-ink2">
             {images[img] ? <img src={images[img]} alt={bi(p.name)} className="h-full w-full object-cover" /> : null}
             <button type="button" onClick={() => setZoom(true)} aria-label={t('product.zoom')} className="absolute bottom-4 end-4 grid h-11 w-11 place-items-center rounded-full border border-[rgba(210,171,110,0.5)] bg-ink/70 text-cream">⤢</button>
@@ -142,12 +152,17 @@ export default function ProductPage() {
 
           <div>
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-[1.9rem] text-cream">{onRequest ? t('product.onRequest') : money(v.price)}</span>
+              <span className="text-[1.9rem] text-cream">{onRequest ? t('product.onRequest') : money(shown)}</span>
               {!onRequest && v.compareAtPrice ? <s className="text-[1rem] text-muted">{money(v.compareAtPrice)}</s> : null}
               {onRequest ? null : <span className="text-[0.8rem] text-muted">{t('product.inclVat')}</span>}
             </div>
+            {onRequest ? null : (
+              <p className="mt-1 text-[0.8rem] text-muted">
+                {t('product.priceBreakdown', { net: money(Math.round((shown / 1.15) * 100) / 100), vat: money(Math.round((shown - shown / 1.15) * 100) / 100) })}
+              </p>
+            )}
             {onRequest ? null : <p className="mt-1.5 text-[0.82rem] text-muted">
-              {t('product.bnpl', { amount: money(Math.ceil((v.price / 4) * 100) / 100) })} <span className="text-sand">Tabby</span> · <span className="text-sand">Tamara</span>
+              {t('product.bnpl', { amount: money(Math.ceil((shown / 4) * 100) / 100) })} <span className="text-sand">Tabby</span> · <span className="text-sand">Tamara</span>
             </p>}
           </div>
 
@@ -184,6 +199,28 @@ export default function ProductPage() {
             ) : null}
           </div>
 
+          {!onRequest && (bulbsOpt || dimmerOpt) ? (
+            <div>
+              <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.extras')}</span>
+              <div className="flex flex-col gap-2.5">
+                {([
+                  [bulbsOpt, withBulbs, setWithBulbs, 'product.withBulbs'],
+                  [dimmerOpt, withDimmer, setWithDimmer, 'product.withDimmer'],
+                ] as const).map(([opt, on, setOn, key]) =>
+                  opt ? (
+                    <label key={key} className={`flex cursor-pointer items-center justify-between gap-4 border px-4 py-3 transition-colors ${on ? 'border-gold bg-copper/15' : 'border-[rgba(176,162,141,0.3)] hover:border-copper'}`}>
+                      <span className="flex items-center gap-3">
+                        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-4 w-4 accent-[#b07a45]" />
+                        <span className="text-[0.92rem]">{t(key)}</span>
+                      </span>
+                      <span className="text-[0.88rem] text-gold">+{money(opt.price)}</span>
+                    </label>
+                  ) : null,
+                )}
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex gap-3.5 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-[1.1rem] py-4">
             <span className="text-[1.1rem] leading-[1.4] text-gold">✦</span>
             <span className="text-[0.88rem] leading-[1.7] text-sand">{p.needsInstallation ? t('product.install') : t('product.noInstall')}</span>
@@ -194,14 +231,19 @@ export default function ProductPage() {
               type="button"
               disabled={soldOut || onRequest}
               onClick={() => {
-                addToCart({ sku: v.sku, slug: p.slug });
+                addToCart({ sku: v.sku, slug: p.slug, bulbs: withBulbs && !!bulbsOpt, dimmer: withDimmer && !!dimmerOpt });
                 setAdded(true);
-                window.setTimeout(() => setAdded(false), 1800);
+                window.setTimeout(() => setAdded(false), 6000);
               }}
               className="min-w-[12rem] flex-1 bg-copper py-[1.1rem] text-[0.8rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
             >
               {soldOut ? t('shop.soldOut') : added ? t('product.added') : t('product.add')}
             </button>
+            {added ? (
+              <Link to="/shop/cart" className="border border-gold px-6 py-[1.1rem] text-[0.8rem] uppercase tracking-[0.14em] text-gold hover:bg-copper/15">
+                {t('cart.viewCart')} <span className="inline-block rtl:rotate-180">→</span>
+              </Link>
+            ) : null}
             <a href={whatsapp} target="_blank" rel="noopener" className="border border-[rgba(210,171,110,0.5)] px-6 py-[1.1rem] text-[0.8rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">
               {t('product.ask')}
             </a>

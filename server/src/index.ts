@@ -8,6 +8,9 @@ import { connectDb } from './store/db.js';
 import { storeConfig } from './store/env.js';
 import { catalogRouter } from './store/routes/catalog.js';
 import { adminRouter } from './store/routes/admin.js';
+import { ordersRouter } from './store/routes/orders.js';
+import { accountRouter } from './store/routes/account.js';
+import { staffRouter } from './store/routes/staff.js';
 import { scheduleQoyodSync } from './store/qoyod-sync.js';
 
 const app = express();
@@ -36,6 +39,9 @@ app.use('/api', telegramRouter);
 app.use('/api', installRouter);
 app.use('/api', catalogRouter);
 app.use('/api', adminRouter);
+app.use('/api', ordersRouter);
+app.use('/api', accountRouter);
+app.use('/api', staffRouter);
 
 app.use((_req, res) => res.status(404).json({ error: 'not found' }));
 

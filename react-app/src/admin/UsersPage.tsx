@@ -4,13 +4,13 @@ import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { Button, Field, Input, PageTitle, Panel, Select, useMe } from './ui';
 
-interface U { _id: string; email: string; name: string; role: Role; active: boolean; lastLoginAt?: string }
+interface U { _id: string; email: string; name: string; role: Role; active: boolean; lastLoginAt?: string; reportsTo?: string | null }
 
 export default function UsersPage() {
   const { t, lang } = useLang();
   const me = useMe();
   const [rows, setRows] = useState<U[]>([]);
-  const [form, setForm] = useState({ email: '', name: '', role: 'manager' as Role, password: '' });
+  const [form, setForm] = useState({ email: '', name: '', role: 'supervisor' as Role, password: '', reportsTo: '' });
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -27,13 +27,20 @@ export default function UsersPage() {
     try {
       await api('/admin/users', { method: 'POST', json: p.data });
       setOpen(false);
-      setForm({ email: '', name: '', role: 'manager', password: '' });
+      setForm({ email: '', name: '', role: 'supervisor', password: '', reportsTo: '' });
       setErrors({});
       void load();
     } catch (e) {
       setErrors({ email: (e as ApiError).message });
     }
   };
+  const people = rows.filter((x) => x.active);
+  const ReportsTo = ({ value, onChange, self }: { value: string; onChange: (v: string) => void; self?: string }) => (
+    <Select value={value} onChange={(e) => onChange(e.target.value)} className="max-w-[12rem]">
+      <option value="">{t('admin.reportsToNone')}</option>
+      {people.filter((x) => x._id !== self).map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}
+    </Select>
+  );
   const patch = async (u: U, body: Partial<U>) => {
     await api(`/admin/users/${u._id}`, { method: 'PATCH', json: body });
     void load();
@@ -46,13 +53,16 @@ export default function UsersPage() {
       {open ? (
         <div className="mb-6">
           <Panel actions={<div className="flex gap-3"><Button tone="ghost" onClick={() => setOpen(false)}>{t('admin.cancel')}</Button><Button onClick={add}>{t('admin.save')}</Button></div>}>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <Field label={t('admin.name')} error={errors.name}><Input value={form.name} error={errors.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label={t('admin.email')} error={errors.email}><Input dir="ltr" type="email" value={form.email} error={errors.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
               <Field label={t('admin.role')}>
                 <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
                   {ROLES.map((r) => <option key={r} value={r}>{t(`admin.roles.${r}`)}</option>)}
                 </Select>
+              </Field>
+              <Field label={t('admin.reportsTo')} hint={t('admin.reportsToHint')}>
+                <ReportsTo value={form.reportsTo} onChange={(v) => setForm({ ...form, reportsTo: v })} />
               </Field>
               <Field label={t('admin.password')} error={errors.password} hint="10+">
                 <Input dir="ltr" type="password" autoComplete="new-password" value={form.password} error={errors.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
@@ -73,6 +83,10 @@ export default function UsersPage() {
                     <Select value={u.role} disabled={self} onChange={(e) => void patch(u, { role: e.target.value as Role })} className="max-w-[11rem]">
                       {ROLES.map((r) => <option key={r} value={r}>{t(`admin.roles.${r}`)}</option>)}
                     </Select>
+                  </td>
+                  <td className="p-3">
+                    <span className="mb-1 block text-[0.68rem] uppercase tracking-[0.12em] text-muted">{t('admin.reportsTo')}</span>
+                    <ReportsTo value={u.reportsTo ?? ''} self={u._id} onChange={(v) => void patch(u, { reportsTo: v })} />
                   </td>
                   <td className="p-3 text-muted">{t('admin.lastLogin')}: {fmt(u.lastLoginAt)}</td>
                   <td className="p-3 text-end">

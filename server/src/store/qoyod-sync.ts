@@ -2,7 +2,8 @@ import { ProductModel, AuditModel } from './models.js';
 import { fetchItem, qoyodConfigured } from './qoyod.js';
 
 /**
- * Pulls price and stock from Qoyod for every product whose source is Qoyod (stockMode = 'qoyod').
+ * Pulls stock from Qoyod for products whose stock comes from Qoyod (stockMode = 'qoyod'), and the selling price
+ * only for products whose price source is Qoyod (priceSource = 'qoyod'). Prices are entered by hand by default.
  * Qoyod's selling price is taken as VAT-inclusive unless QOYOD_PRICES_INCLUDE_VAT=false (then 15% is added).
  * A price of 0 or 1 in Qoyod means "not entered" and is ignored. Every price change is written to the activity log.
  */
@@ -10,14 +11,17 @@ export async function syncFromQoyod(actor = 'Qoyod sync') {
   if (!qoyodConfigured()) throw new Error('QOYOD_API_KEY is not set in server/.env');
   const addVat = process.env.QOYOD_PRICES_INCLUDE_VAT === 'false';
   const report = { products: 0, items: 0, priceChanges: 0, stockChanges: 0, missing: [] as string[], unpriced: [] as string[] };
-  for (const p of await ProductModel.find({ stockMode: 'qoyod' })) {
+  for (const p of await ProductModel.find({ $or: [{ stockMode: 'qoyod' }, { priceSource: 'qoyod' }] })) {
+    const takeStock = p.stockMode === 'qoyod';
+    const takePrice = p.priceSource === 'qoyod';
     report.products++;
     let changed = false;
     for (const v of p.variants) {
       report.items++;
       const q = await fetchItem(v.sku).catch(() => null);
       if (!q) { report.missing.push(v.sku); continue; }
-      if (q.quantity !== undefined && q.quantity !== v.stock) { v.stock = Math.max(0, Math.floor(q.quantity)); report.stockChanges++; changed = true; }
+      if (takeStock && q.quantity !== undefined && q.quantity !== v.stock) { v.stock = Math.max(0, Math.floor(q.quantity)); report.stockChanges++; changed = true; }
+      if (!takePrice) continue;
       if (q.price === undefined || q.price <= 1) { report.unpriced.push(v.sku); continue; }
       const price = Math.round((addVat ? q.price * 1.15 : q.price) * 100) / 100;
       if (price !== v.price) {

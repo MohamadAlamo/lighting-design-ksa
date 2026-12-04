@@ -70,3 +70,36 @@ export function loginLimiter(req: Request, res: Response, next: NextFunction) {
   next();
 }
 export const resetLimiter = (req: Request) => attempts.delete(req.ip ?? 'unknown');
+
+// ---------- customers (mobile + OTP) ----------
+export const CUSTOMER_COOKIE = 'ld_customer';
+const CUSTOMER_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+declare module 'express-serve-static-core' {
+  interface Request {
+    customer?: { id: string; phone: string };
+  }
+}
+
+export function issueCustomerSession(res: Response, c: { id: string; phone: string }) {
+  const token = jwt.sign({ sub: c.id, phone: c.phone, kind: 'customer' }, storeConfig.jwtSecret, { expiresIn: '30d' });
+  res.cookie(CUSTOMER_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: storeConfig.isProd, maxAge: CUSTOMER_MAX_AGE_MS, path: '/' });
+}
+export const clearCustomerSession = (res: Response) => res.clearCookie(CUSTOMER_COOKIE, { path: '/' });
+
+/** Reads the customer cookie if present; never blocks the request. */
+export function readCustomer(req: Request, _res: Response, next: NextFunction) {
+  const token = req.cookies?.[CUSTOMER_COOKIE];
+  if (token) {
+    try {
+      const p = jwt.verify(token, storeConfig.jwtSecret) as { sub: string; phone: string; kind?: string };
+      if (p.kind === 'customer') req.customer = { id: p.sub, phone: p.phone };
+    } catch {
+      /* expired or tampered: treat as signed out */
+    }
+  }
+  next();
+}
+export function requireCustomer(req: Request, res: Response, next: NextFunction) {
+  readCustomer(req, res, () => (req.customer ? next() : res.status(401).json({ error: 'not signed in' })));
+}
