@@ -100,7 +100,8 @@ export default function ProductEditor() {
   const save = async () => {
     setMsg('');
     // the sale runs until the end of the chosen day, Saudi time
-    const sale = { percent: d.discount.percent, endsAt: d.discount.endsAt ? `${d.discount.endsAt}T23:59:59+03:00` : '' };
+    const onSale = Number(d.discount.percent) > 0;
+    const sale = { percent: d.discount.percent, endsAt: onSale && d.discount.endsAt ? `${d.discount.endsAt}T23:59:59+03:00` : '' };
     const parsed = ProductInput.safeParse(clean({ ...d, discount: sale }));
     if (!parsed.success) {
       const map: Record<string, string> = {};
@@ -113,15 +114,11 @@ export default function ProductEditor() {
     setBusy(true);
     try {
       const r = await api<{ product: { _id: string }; pending?: boolean }>(isNew ? '/admin/products' : `/admin/products/${id}`, { method: isNew ? 'POST' : 'PUT', json: parsed.data });
-      if (!publisher) {
-        setReview({ status: 'pending' });
-        setMsg(t('admin.sentForApproval'));
-      } else {
-        setReview(null);
-        setHasPending(false);
-        setMsg(t('admin.saved'));
-      }
-      if (isNew) navigate(`/admin/products/${r.product._id}`, { replace: true });
+      void r;
+      // back to the list, which says what happened and marks the product just saved
+      const name = d.name.ar || d.name.en || d.sku;
+      navigate('/admin/products', { state: { flash: t(publisher ? 'admin.savedProduct' : 'admin.sentProduct', { name }), savedId: isNew ? r.product._id : id } });
+      return;
     } catch (e) {
       const ae = e as ApiError;
       setErrors(flatIssues(ae.issues));
