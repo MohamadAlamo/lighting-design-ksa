@@ -7,7 +7,7 @@ import { AdminUserModel, OrderModel, OvertimeModel, SettingModel, WorkerModel } 
 import { DEFAULT_SHIFT_SETTINGS, WORK_PLACE_NAMES, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '../schemas.js';
 import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit } from '../audit.js';
-import { dayOff, minutesBetween, removalCheck, splitOvertime, stretchesOverlap, teamBelow } from '../overtime-rules.js';
+import { branchManagerOf, dayOff, minutesBetween, removalCheck, reviewStep, splitOvertime, stretchesOverlap, teamBelow } from '../overtime-rules.js';
 import { toView } from './orders.js';
 
 export const staffRouter = Router();
@@ -57,6 +57,8 @@ const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-li
   createdAt: new Date(o.createdAt).toISOString(),
   paidAt: o.paidAt ? new Date(o.paidAt).toISOString() : undefined, paidBy: o.paidBy ?? undefined, loggedBy: o.loggedBy ?? undefined, loggedById: o.loggedById ?? undefined,
   workedMinutes: o.workedMinutes ?? undefined, before: o.before ?? undefined, after: o.after ?? undefined, gap: o.gap ?? undefined,
+  branchManagerId: o.branchManagerId ?? undefined, branchManagerName: o.branchManagerName ?? undefined,
+  managerOkBy: o.managerOkBy ?? undefined, managerOkAt: o.managerOkAt ? new Date(o.managerOkAt).toISOString() : undefined,
   offDay: o.offDay ?? undefined, holiday: o.holiday ?? undefined, place: o.place ?? undefined, placeOther: o.placeOther ?? undefined, shift: o.shift ?? undefined,
 });
 
@@ -178,12 +180,25 @@ staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit')
   const none = rows.filter((r) => r.split.overtime <= 0);
   if (none.length === rows.length) return res.status(400).json({ error: 'no overtime in this time: it is all within normal working hours' });
   const names = await managerNames(allowed.map((w) => w.managerId));
+  // two-step approval: the branch manager first, then Anas or the owner. A branch manager's own entries
+  // (and the owner's warehouse workers, who have no branch manager) go straight to the final step.
+  const staff = await AdminUserModel.find({ active: true }, { reportsTo: 1, role: 1, name: 1 }).lean();
+  const people = staff.map((u) => ({ id: String(u._id), reportsTo: u.reportsTo, final: (PERMISSIONS[u.role as keyof typeof PERMISSIONS] as readonly string[]).includes('overtime:approve') }));
+  const staffName = new Map(staff.map((u) => [String(u._id), u.name]));
+  const firstStep = (managerId: string) => {
+    const bm = branchManagerOf(managerId, people);
+    if (!bm) return { status: 'manager_ok' as const };
+    const base = { branchManagerId: bm, branchManagerName: staffName.get(bm) };
+    return bm === req.admin!.id
+      ? { ...base, status: 'manager_ok' as const, managerOkBy: req.admin!.name, managerOkAt: new Date() }
+      : { ...base, status: 'pending' as const };
+  };
   const docs = await OvertimeModel.insertMany(
     rows.filter((r) => r.split.overtime > 0).map(({ w, shift, split }) => ({
       workerId: String(w._id), workerName: w.name, employeeNo: w.employeeNo, managerId: w.managerId, managerName: names.get(w.managerId) ?? req.admin!.name,
       date: body.date, from: body.from, to: body.to, minutes: split.overtime, workedMinutes: split.worked,
       before: split.before, after: split.after, gap: split.gap, offDay: split.offDay, holiday: off.holiday, shift, place: body.place, placeOther: body.place === 'other' ? body.placeOther : undefined,
-      note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id,
+      note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id, ...firstStep(w.managerId),
     })),
   );
   await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${body.from}–${body.to} on ${body.date} at ${body.place === 'other' ? body.placeOther : WORK_PLACE_NAMES[body.place].en} for ${docs.map((d) => `${d.workerName} (${round2((d.minutes ?? 0) / 60)}h)`).join(', ')}`);
@@ -195,21 +210,35 @@ staffRouter.delete('/admin/overtime/:id', requireAdmin, requirePerm('overtime:su
   const o = await OvertimeModel.findById(req.params.id).catch(() => null);
   const check = removalCheck(o, req.admin!.id);
   if (!o || check === 'not_found') return res.status(404).json({ error: 'not found' });
-  if (check === 'not_pending') return res.status(400).json({ error: 'only pending entries can be removed' });
+  if (check === 'not_pending') return res.status(400).json({ error: 'only entries not yet approved can be removed' });
   await o.deleteOne();
   await audit(req, 'overtime.delete', 'overtime', String(o._id), `Removed ${o.workerName} ${o.date} ${o.from}–${o.to}`);
   res.json({ ok: true });
 });
 
-staffRouter.post('/admin/overtime/review', requireAdmin, requirePerm('overtime:approve'), async (req, res) => {
+/**
+ * Two steps, in order: the branch manager (Fikri, Mahmoud, Saad…) approves his teams' hours, then Anas or the
+ * owner gives the final approval. Each entry is checked on its own; entries this person cannot act on are skipped.
+ */
+staffRouter.post('/admin/overtime/review', requireAdmin, async (req, res) => {
+  if (!has(req, 'overtime:submit') && !has(req, 'overtime:approve')) return res.status(403).json({ error: 'forbidden' });
   const body = parse(OvertimeReviewInput, req, res);
   if (!body) return;
-  const r = await OvertimeModel.updateMany(
-    { _id: { $in: body.ids }, status: 'pending' },
-    { status: body.status, reviewedBy: req.admin!.name, reviewedAt: new Date(), reviewNote: body.note },
-  );
-  await audit(req, `overtime.${body.status}`, 'overtime', '', `${body.status === 'approved' ? 'Approved' : 'Rejected'} ${r.modifiedCount} overtime entr${r.modifiedCount === 1 ? 'y' : 'ies'}`);
-  res.json({ updated: r.modifiedCount });
+  const list = await OvertimeModel.find({ _id: { $in: body.ids.filter((x) => /^[a-f0-9]{24}$/.test(x)) } });
+  const final = has(req, 'overtime:approve');
+  let updated = 0;
+  for (const o of list) {
+    const step = reviewStep(o, req.admin!.id, final);
+    if (!step) continue;
+    if (body.status === 'rejected') o.set({ status: 'rejected', reviewedBy: req.admin!.name, reviewedAt: new Date(), reviewNote: body.note });
+    else if (step === 'manager') o.set({ status: 'manager_ok', managerOkBy: req.admin!.name, managerOkAt: new Date(), ...(body.note ? { reviewNote: body.note } : {}) });
+    else o.set({ status: 'approved', reviewedBy: req.admin!.name, reviewedAt: new Date(), ...(body.note ? { reviewNote: body.note } : {}) });
+    await o.save();
+    updated++;
+  }
+  const what = body.status === 'rejected' ? 'Rejected' : final ? 'Approved' : 'Approved (branch manager)';
+  await audit(req, `overtime.${body.status}`, 'overtime', '', `${what} ${updated} overtime entr${updated === 1 ? 'y' : 'ies'}`);
+  res.json({ updated, skipped: list.length - updated });
 });
 
 /** Accountant: mark approved hours as paid. */
@@ -259,7 +288,7 @@ staffRouter.get('/admin/overtime/export', requireAdmin, canSeeOvertime, async (r
   ];
   head(det);
   for (const o of list) det.addRow({
-    d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : 'بانتظار الموافقة',
+    d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : o.status === 'manager_ok' ? `وافق ${o.managerOkBy ?? 'المدير'} — بانتظار الاعتماد` : `بانتظار ${o.branchManagerName ?? 'المدير'}`,
     wk: o.workedMinutes ? round2(o.workedMinutes / 60) : '', day: o.holiday ? `عطلة: ${o.holiday}` : o.offDay ? 'يوم عطلة' : 'يوم عمل',
     pl: o.place === 'other' ? o.placeOther ?? '' : o.place && o.place in WORK_PLACE_NAMES ? WORK_PLACE_NAMES[o.place as WorkPlace].ar : '',
     by: o.reviewedBy ?? '', paid: o.paidAt ? riyadhDay(new Date(o.paidAt)) : '', n: o.note ?? '',

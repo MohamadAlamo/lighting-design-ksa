@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayOff, minutesBetween, removalCheck, splitOvertime, stretchesOverlap, teamBelow } from '../src/store/overtime-rules.js';
+import { branchManagerOf, dayOff, minutesBetween, removalCheck, reviewStep, splitOvertime, stretchesOverlap, teamBelow } from '../src/store/overtime-rules.js';
 import { DEFAULT_SHIFT_SETTINGS, can } from '../src/store/schemas.js';
 import { time12 } from '../../react-app/src/admin/time.js';
 
@@ -27,11 +27,42 @@ test('a loop in "reports to" does not hang', () => {
   assert.deepEqual([...teamBelow(users, 'a')].sort(), ['a', 'b']);
 });
 
-test('only the person who logged an entry can remove it, and only while pending', () => {
+test('only the person who logged an entry can remove it, and only before the final approval', () => {
   assert.equal(removalCheck({ loggedById: 'ayman', status: 'pending' }, 'ayman'), 'ok');
+  assert.equal(removalCheck({ loggedById: 'ayman', status: 'manager_ok' }, 'ayman'), 'ok');
   assert.equal(removalCheck({ loggedById: 'ayman', status: 'pending' }, 'owner'), 'not_found');
   assert.equal(removalCheck({ loggedById: 'ayman', status: 'approved' }, 'ayman'), 'not_pending');
+  assert.equal(removalCheck({ loggedById: 'ayman', status: 'rejected' }, 'ayman'), 'not_pending');
   assert.equal(removalCheck(null, 'ayman'), 'not_found');
+});
+
+// the company as set up: Anas and the owner give the final approval
+const people = [
+  { id: 'mohamad', final: true }, { id: 'anas', final: true },
+  { id: 'fikri', reportsTo: 'anas', final: false }, { id: 'ayman', reportsTo: 'fikri', final: false },
+  { id: 'mahmoud', reportsTo: 'anas', final: false }, { id: 'basel', reportsTo: 'mahmoud', final: false },
+  { id: 'saad', reportsTo: 'anas', final: false },
+];
+
+test('the branch manager approves first: Fikri for Ayman’s crew, Mahmoud for Basel’s, Saad for his own', () => {
+  assert.equal(branchManagerOf('ayman', people), 'fikri');
+  assert.equal(branchManagerOf('fikri', people), 'fikri'); // Shakeel, Fikri's own worker
+  assert.equal(branchManagerOf('basel', people), 'mahmoud');
+  assert.equal(branchManagerOf('mahmoud', people), 'mahmoud');
+  assert.equal(branchManagerOf('saad', people), 'saad');
+  assert.equal(branchManagerOf('mohamad', people), null); // the owner's warehouse workers: final approval only
+});
+
+test('approval goes in order: branch manager, then Anas or the owner', () => {
+  const e = { status: 'pending', branchManagerId: 'fikri' };
+  assert.equal(reviewStep(e, 'fikri', false), 'manager');
+  assert.equal(reviewStep(e, 'mahmoud', false), null);
+  assert.equal(reviewStep(e, 'anas', true), null); // not before Fikri
+  const ok = { status: 'manager_ok', branchManagerId: 'fikri' };
+  assert.equal(reviewStep(ok, 'fikri', false), null);
+  assert.equal(reviewStep(ok, 'anas', true), 'final');
+  assert.equal(reviewStep(ok, 'mohamad', true), 'final');
+  assert.equal(reviewStep({ status: 'approved' }, 'mohamad', true), null);
 });
 
 test('permissions', () => {

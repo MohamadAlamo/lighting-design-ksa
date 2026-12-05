@@ -119,6 +119,7 @@ function HoursSettings({ settings, canEdit, onSaved }: { settings: ShiftSettings
 }
 const tone: Record<string, string> = {
   pending: 'bg-gold text-ink',
+  manager_ok: 'bg-[#6f4525] text-cream',
   approved: 'bg-[#3f5b45] text-cream',
   rejected: 'border border-[#c0614d]/60 text-[#e08b77]',
 };
@@ -337,7 +338,7 @@ export default function OvertimePage() {
   const [managers, setManagers] = useState<{ id: string; name: string }[]>([]);
   const [items, setItems] = useState<OvertimeView[] | null>(null);
   const [month, setMonth] = useState(riyadhToday().slice(0, 7));
-  const [status, setStatus] = useState(approver ? 'pending' : payer ? 'approved' : '');
+  const [status, setStatus] = useState(approver ? 'manager_ok' : payer ? 'approved' : '');
   const [manager, setManager] = useState('');
   const [sel, setSel] = useState<string[]>([]);
   const [reviewNote, setReviewNote] = useState('');
@@ -381,7 +382,13 @@ export default function OvertimePage() {
     await api(`/admin/overtime/${id}`, { method: 'DELETE' });
     void loadItems();
   };
-  const pendingIds = (items ?? []).filter((o) => o.status === 'pending').map((o) => o.id);
+  // in order: the branch manager approves first, then Anas or the owner
+  const canAct = (o: OvertimeView) => (o.status === 'pending' && !!o.branchManagerId && o.branchManagerId === me.id) || (o.status === 'manager_ok' && approver);
+  const pendingIds = (items ?? []).filter(canAct).map((o) => o.id);
+  const stage = (o: OvertimeView) =>
+    o.status === 'pending' ? t('admin.otWaitingFor', { name: o.branchManagerName ?? t('admin.otManager') })
+    : o.status === 'manager_ok' ? (o.managerOkBy ? t('admin.otManagerOkBy', { name: o.managerOkBy }) : t('admin.otWaitingFinal'))
+    : o.reviewedBy ? `${o.reviewedBy}${o.reviewNote ? ` — ${o.reviewNote}` : ''}` : '';
   const [paying, setPaying] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const payWorker = async (name: string, ids: string[], minutes: number) => {
@@ -426,7 +433,7 @@ export default function OvertimePage() {
           <Field label={t('order.status')}>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">{t('admin.allOrders')}</option>
-              {(['pending', 'approved', 'rejected'] as const).map((s) => <option key={s} value={s}>{t(`admin.ot_${s}`)}</option>)}
+              {(['pending', 'manager_ok', 'approved', 'rejected'] as const).map((s) => <option key={s} value={s}>{t(`admin.ot_${s}`)}</option>)}
             </Select>
           </Field>
           {managers.length > 1 ? (
@@ -439,7 +446,7 @@ export default function OvertimePage() {
           ) : null}
         </div>
 
-        {approver && pendingIds.length ? (
+        {pendingIds.length ? (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-3">
             <button type="button" className="text-[0.8rem] text-gold" onClick={() => setSel(sel.length === pendingIds.length ? [] : pendingIds)}>
               {sel.length === pendingIds.length ? t('admin.otNone') : t('admin.otSelectPending', { count: pendingIds.length })}
@@ -509,7 +516,7 @@ export default function OvertimePage() {
           <table className="w-full min-w-[760px] text-[0.85rem]">
             <thead>
               <tr className="text-[0.7rem] uppercase tracking-[0.12em] text-muted">
-                {approver ? <th className="w-8 p-2" /> : null}
+                {pendingIds.length ? <th className="w-8 p-2" /> : null}
                 <th className="p-2 text-start font-normal">{t('admin.date')}</th>
                 <th className="p-2 text-start font-normal">{t('admin.otWorker')}</th>
                 <th className="p-2 text-start font-normal">{t('admin.otTime')}</th>
@@ -523,9 +530,9 @@ export default function OvertimePage() {
             <tbody>
               {(items ?? []).map((o) => (
                 <tr key={o.id} className="border-t border-[rgba(176,162,141,0.1)] align-top">
-                  {approver ? (
+                  {pendingIds.length ? (
                     <td className="p-2">
-                      {o.status === 'pending' ? (
+                      {canAct(o) ? (
                         <input type="checkbox" className="accent-[#b07a45]" checked={sel.includes(o.id)} onChange={(e) => setSel(e.target.checked ? [...sel, o.id] : sel.filter((x) => x !== o.id))} />
                       ) : null}
                     </td>
@@ -542,11 +549,11 @@ export default function OvertimePage() {
                   <td className="p-2 text-muted">{o.loggedBy ?? '—'}</td>
                   <td className="p-2">
                     <span className={`rounded-full px-2.5 py-0.5 text-[0.68rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
-                    {o.reviewedBy ? <span className="block text-[0.7rem] text-muted">{o.reviewedBy}{o.reviewNote ? ` — ${o.reviewNote}` : ''}</span> : null}
+                    {stage(o) ? <span className="block text-[0.7rem] text-muted">{stage(o)}</span> : null}
                     {o.paidAt ? <span className="mt-1 block text-[0.7rem] text-[#9cc5a4]">✓ {t('admin.otPaid')} · {o.paidBy}</span> : null}
                   </td>
                   <td className="p-2 text-end">
-                    {o.status === 'pending' && o.loggedById === me.id ? <button type="button" className="text-[0.75rem] text-[#e08b77]" onClick={() => void remove(o.id)}>{t('admin.remove')}</button> : null}
+                    {(o.status === 'pending' || o.status === 'manager_ok') && o.loggedById === me.id ? <button type="button" className="text-[0.75rem] text-[#e08b77]" onClick={() => void remove(o.id)}>{t('admin.remove')}</button> : null}
                   </td>
                 </tr>
               ))}

@@ -15,7 +15,8 @@ export const STOCK_MODES = ['manual', 'qoyod', 'on_order'] as const;
 export const ROLES = ['owner', 'general_manager', 'manager', 'data_entry', 'supervisor', 'operations', 'accountant'] as const;
 export const PRICE_SOURCES = ['manual', 'qoyod'] as const;
 export const REVIEW_STATUSES = ['pending', 'rejected'] as const;
-export const OVERTIME_STATUSES = ['pending', 'approved', 'rejected'] as const;
+/** pending → (branch manager) manager_ok → (Anas or the owner) approved; either step can reject. */
+export const OVERTIME_STATUSES = ['pending', 'manager_ok', 'approved', 'rejected'] as const;
 export const ORDER_STATUSES = ['new', 'confirmed', 'preparing', 'out_for_delivery', 'ready_for_pickup', 'completed', 'cancelled'] as const;
 export const FULFILMENT = ['delivery', 'pickup'] as const;
 /** The three showrooms customers can collect from. Keys are stored on orders and match the branch cards (/cards/branch/<key>/). */
@@ -528,6 +529,7 @@ export interface OvertimeView {
   workedMinutes?: number; before?: number; after?: number; gap?: number; offDay?: boolean; holiday?: string;
   place?: WorkPlace; placeOther?: string; shift?: ShiftType; note: string;
   status: (typeof OVERTIME_STATUSES)[number]; reviewedBy?: string; reviewedAt?: string; reviewNote?: string; createdAt: string;
+  branchManagerId?: string; branchManagerName?: string; managerOkBy?: string; managerOkAt?: string;
   paidAt?: string; paidBy?: string; loggedBy?: string; loggedById?: string;
 }
 
