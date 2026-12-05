@@ -534,6 +534,10 @@ export interface DashboardView {
   today: { orders: number; revenue: number; net: number; vat: number };
   yesterday: { orders: number; revenue: number };
   month: { orders: number; revenue: number; net: number; vat: number; avg: number };
+  /** the last `days` days (7, 30 or 90), today included; daily, top products, branches and cities cover the same days */
+  period: { days: number; orders: number; revenue: number; net: number; vat: number; avg: number };
+  /** the same number of days just before it, for the comparison */
+  previous: { orders: number; revenue: number };
   open: number; // orders not completed or cancelled
   newOrders: number;
   byStatus: Record<string, number>;

@@ -205,3 +205,4 @@ export function OrderDetail() {
     </>
   );
 }
+export { Badge as StatusBadge };
