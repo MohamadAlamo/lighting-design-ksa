@@ -23,7 +23,7 @@ function Orders() {
     return (
       <div className="border border-[rgba(176,162,141,0.16)] px-6 py-12 text-center">
         <p className="mb-6 font-display text-[1.3rem] italic text-muted">{t('account.noOrders')}</p>
-        <Link to="/shop" className="inline-block bg-copper px-8 py-3.5 text-[0.76rem] uppercase tracking-[0.2em] text-ink hover:bg-gold">{t('cart.browse')}</Link>
+        <Link to="/shop" className="ld-btn ld-btn-primary px-8 text-[0.76rem] uppercase tracking-[0.2em]">{t('cart.browse')}</Link>
       </div>
     );
   }
@@ -88,7 +88,7 @@ function Profile() {
         <span className="text-[0.72rem] uppercase tracking-[0.14em] text-muted">{t('account.email')}</span>
         <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} type="email" dir="ltr" autoComplete="email" />
       </label>
-      <button type="button" onClick={() => void save()} className="border border-[rgba(210,171,110,0.45)] py-3 text-[0.74rem] uppercase tracking-[0.16em] hover:bg-copper/15">{t('account.save')}</button>
+      <button type="button" onClick={() => void save()} className="ld-btn ld-btn-outline text-[0.74rem] uppercase tracking-[0.16em]">{t('account.save')}</button>
       {msg ? <p className="text-[0.8rem] text-gold">{msg}</p> : null}
       <button type="button" onClick={() => void signOut()} className="mt-2 text-start text-[0.78rem] uppercase tracking-[0.16em] text-muted hover:text-cream">{t('account.signOut')}</button>
     </aside>

@@ -205,7 +205,7 @@ export default function GalleryPage() {
             <button
               type="button"
               onClick={() => setPage((p) => p + 1)}
-              className="border border-copper bg-copper/10 px-[2.2rem] py-[1rem] font-sans text-[0.76rem] uppercase tracking-[0.2em] text-cream transition-[background,letter-spacing] duration-[450ms] hover:bg-copper/25 hover:tracking-[0.24em]"
+              className="rounded-full border border-copper bg-copper/10 px-[2.2rem] py-[1rem] font-sans text-[0.76rem] uppercase tracking-[0.2em] text-cream transition-[background,letter-spacing] duration-[450ms] hover:bg-copper/25 hover:tracking-[0.24em]"
             >
               Load more — {filtered.length - shown.length} left
             </button>
