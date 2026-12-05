@@ -113,7 +113,9 @@ export default function TeamPage() {
                 <li key={o.id} className="flex items-center justify-between gap-3 rounded-[14px] border border-[rgba(176,162,141,0.14)] px-4 py-3">
                   <span>
                     <span className="block text-[0.92rem]">{fmtDate(o.date)}</span>
-                    <span className="text-[0.8rem] text-muted">{time12(o.from, lang)} – {time12(o.to, lang)} · {t('team.hoursN', { h: hours(o.minutes) })}</span>
+                    <span className="text-[0.8rem] text-muted">{time12(o.from, lang)} – {time12(o.to, lang)}</span>
+                    <span className="block text-[0.85rem] text-gold">{t('admin.otOvertime')}: {t('team.hoursN', { h: hours(o.minutes) })}</span>
+                    {o.holiday ? <span className="block text-[0.72rem] text-sand">{t('admin.otHoliday', { name: o.holiday })}</span> : o.offDay ? <span className="block text-[0.72rem] text-sand">{t('admin.otDayOff')}</span> : null}
                     {o.loggedBy ? <span className="block text-[0.72rem] text-muted">{t('admin.otLoggedBy', { name: o.loggedBy })}</span> : null}
                     {o.status === 'rejected' && o.reviewNote ? <span className="block text-[0.75rem] text-[#e08b77]">{o.reviewNote}</span> : null}
                   </span>

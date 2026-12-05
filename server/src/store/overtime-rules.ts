@@ -1,6 +1,8 @@
 /**
  * Overtime rules with no database or HTTP in them, so they can be tested on their own.
+ * The hour-splitting rules live in schemas.ts so the admin page can show the same numbers before saving.
  */
+export { dayOff, splitOvertime, stretchesOverlap } from './schemas.js';
 
 /** Minutes between two HH:mm times; an end earlier than the start means the shift ran past midnight. */
 export function minutesBetween(from: string, to: string) {

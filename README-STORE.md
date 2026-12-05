@@ -29,9 +29,13 @@ team, an overtime system for the workers, and stock linked to Qoyod.
   come from Qoyod by item number.
 - **Only the owner publishes.** Changes by data entry or managers wait in «الموافقات» until the
   owner approves them.
-- **Overtime**: managers log hours for the workers in their team (and every team below them),
-  the owner or the general manager approves, and the accountant marks each worker as paid.
-  An entry can be removed only by the person who logged it, and only while pending.
+- **Overtime**: managers log when the work actually started and ended; the system works out the
+  overtime from the worker's normal hours (installation 9–7; showroom and warehouse 9–12 and 4–10).
+  Every hour on the weekly day off (Friday) and on public holidays is overtime. The owner edits the
+  hours, the day off and the holidays. A crew working in another branch can be logged by that
+  branch's manager. The same worker cannot be logged twice for the same time. The owner or the
+  general manager approves, and the accountant marks each worker as paid. An entry can be removed
+  only by the person who logged it, and only while pending.
 
 ## Roles
 
@@ -87,7 +91,7 @@ Tests live in `server/test/` and use Node's built-in test runner — no database
 
 - New `JWT_SECRET` and every other secret, generated on the server.
 - `OTP_DEMO=false` once an SMS provider is connected.
-- Remove the test accounts, test orders and test overtime entries.
+- Remove the test accounts and test orders; `npm --workspace server run overtime:clear` wipes test overtime.
 - Daily MongoDB backup, plus `server/uploads/`.
 - HTTPS, and DNS from the current domain host to the server (keep the e-mail MX records).
 

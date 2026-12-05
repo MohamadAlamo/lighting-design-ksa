@@ -3,11 +3,11 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { storeConfig } from '../env.js';
 import { ZodError, type ZodTypeAny } from 'zod';
-import { AdminUserModel, OrderModel, OvertimeModel, WorkerModel } from '../models.js';
-import { OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type WorkerView } from '../schemas.js';
+import { AdminUserModel, OrderModel, OvertimeModel, SettingModel, WorkerModel } from '../models.js';
+import { BRANCH_NAMES, DEFAULT_SHIFT_SETTINGS, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkerView } from '../schemas.js';
 import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit } from '../audit.js';
-import { minutesBetween, removalCheck, teamBelow } from '../overtime-rules.js';
+import { dayOff, minutesBetween, removalCheck, splitOvertime, stretchesOverlap, teamBelow } from '../overtime-rules.js';
 import { toView } from './orders.js';
 
 export const staffRouter = Router();
@@ -43,11 +43,12 @@ async function managerNames(ids: string[]) {
   return new Map(users.map((u) => [String(u._id), u.name]));
 }
 const workerView = (
-  w: { _id: unknown; name: string; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null },
+  w: { _id: unknown; name: string; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null; shift?: string | null; branch?: string | null },
   names: Map<string, string>,
 ): WorkerView => ({
   id: String(w._id), name: w.name, employeeNo: w.employeeNo ?? '', managerId: w.managerId, managerName: names.get(w.managerId) ?? '—', active: w.active !== false,
   phone: w.phone ?? undefined, canLogin: !!(w.phone && w.passwordHash),
+  shift: (w.shift ?? 'installation') as ShiftType, branch: (w.branch ?? '') as ShowroomKey | '',
 });
 const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
   id: String(o._id), workerId: o.workerId, workerName: o.workerName, employeeNo: o.employeeNo ?? '', managerId: o.managerId, managerName: o.managerName,
@@ -55,8 +56,31 @@ const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-li
   reviewedBy: o.reviewedBy ?? undefined, reviewedAt: o.reviewedAt ? new Date(o.reviewedAt).toISOString() : undefined, reviewNote: o.reviewNote ?? undefined,
   createdAt: new Date(o.createdAt).toISOString(),
   paidAt: o.paidAt ? new Date(o.paidAt).toISOString() : undefined, paidBy: o.paidBy ?? undefined, loggedBy: o.loggedBy ?? undefined, loggedById: o.loggedById ?? undefined,
+  workedMinutes: o.workedMinutes ?? undefined, before: o.before ?? undefined, after: o.after ?? undefined, gap: o.gap ?? undefined,
+  offDay: o.offDay ?? undefined, holiday: o.holiday ?? undefined, place: o.place ?? undefined, shift: o.shift ?? undefined,
 });
+
+// ----- working hours used to work out overtime -----
+async function shiftSettings(): Promise<ShiftSettings> {
+  const doc = await SettingModel.findOne({ key: 'shifts' }).lean();
+  const parsed = ShiftSettingsInput.safeParse(doc?.value);
+  return parsed.success ? parsed.data : DEFAULT_SHIFT_SETTINGS;
+}
 export { minutesBetween };
+
+staffRouter.get('/admin/overtime/settings', requireAdmin, canSeeOvertime, async (_req, res) => {
+  res.json(await shiftSettings());
+});
+
+/** Only the owner sets the working hours, the weekly day off and the public holidays. */
+staffRouter.put('/admin/overtime/settings', requireAdmin, requirePerm('users:manage'), async (req, res) => {
+  const body = parse(ShiftSettingsInput, req, res);
+  if (!body) return;
+  body.holidays.sort((a, b) => a.date.localeCompare(b.date));
+  await SettingModel.updateOne({ key: 'shifts' }, { value: body }, { upsert: true });
+  await audit(req, 'overtime.settings', 'setting', 'shifts', 'Updated working hours and days off for overtime');
+  res.json(body);
+});
 
 /** Managers who can be put in charge of workers (everyone who can submit overtime). */
 staffRouter.get('/admin/overtime/managers', requireAdmin, canSeeOvertime, async (_req, res) => {
@@ -67,8 +91,10 @@ staffRouter.get('/admin/overtime/managers', requireAdmin, canSeeOvertime, async 
 });
 
 staffRouter.get('/admin/workers', requireAdmin, canSeeOvertime, async (req, res) => {
-  const scope = await teamScope(req);
-  const filter = scope ? { managerId: { $in: [...scope] } } : {};
+  // ?all=1: every active worker, so a branch manager can log hours for a crew that came from another branch
+  const all = req.query.all === '1' && has(req, 'overtime:submit');
+  const scope = all ? null : await teamScope(req);
+  const filter = all ? { active: true } : scope ? { managerId: { $in: [...scope] } } : {};
   const list = await WorkerModel.find(filter).select('+passwordHash').sort({ active: -1, name: 1 }).lean();
   const names = await managerNames(list.map((w) => w.managerId));
   res.json({ items: list.map((w) => workerView(w, names)) });
@@ -80,7 +106,7 @@ staffRouter.post('/admin/workers', requireAdmin, requirePerm('users:manage'), as
   if (!body) return;
   try {
     const w = await WorkerModel.create({
-      name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, active: body.active, phone: body.phone,
+      name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, shift: body.shift, branch: body.branch, active: body.active, phone: body.phone,
       passwordHash: body.password ? await bcrypt.hash(body.password, 10) : undefined,
     });
     await audit(req, 'worker.create', 'worker', String(w._id), `Added worker ${w.name}`);
@@ -96,7 +122,7 @@ staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'),
   if (!body) return;
   const w = await WorkerModel.findById(req.params.id).select('+passwordHash').catch(() => null);
   if (!w) return res.status(404).json({ error: 'not found' });
-  w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, phone: body.phone ?? undefined });
+  w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, shift: body.shift, branch: body.branch, phone: body.phone ?? undefined });
   if (body.password) w.passwordHash = await bcrypt.hash(body.password, 10);
   try {
     await w.save();
@@ -115,8 +141,11 @@ staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res
   const q: Record<string, unknown> = {};
   const scope = await teamScope(req);
   const pick = typeof req.query.manager === 'string' && req.query.manager ? req.query.manager : '';
-  if (scope) q.managerId = pick && scope.has(pick) ? pick : { $in: [...scope] };
-  else if (pick) q.managerId = pick;
+  // a manager sees their teams' hours, plus hours they logged for crews from other branches
+  if (scope) {
+    if (pick && scope.has(pick)) q.managerId = pick;
+    else q.$or = [{ managerId: { $in: [...scope] } }, { loggedById: req.admin!.id }];
+  } else if (pick) q.managerId = pick;
   if (typeof req.query.status === 'string' && req.query.status) q.status = req.query.status;
   if (typeof req.query.worker === 'string' && req.query.worker) q.workerId = req.query.worker;
   const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : '';
@@ -128,21 +157,37 @@ staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res
 staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit'), async (req, res) => {
   const body = parse(OvertimeInput, req, res);
   if (!body) return;
-  const workers = await WorkerModel.find({ _id: { $in: body.workerIds.filter((x) => /^[a-f0-9]{24}$/.test(x)) }, active: true }).lean();
-  const scope = await teamScope(req);
-  const allowed = workers.filter((w) => !scope || scope.has(w.managerId));
+  // Any manager may log any active worker: crews travel between branches, and the manager where they
+  // worked that day logs them. The entry stays in the worker's own team and names who logged it.
+  const allowed = await WorkerModel.find({ _id: { $in: body.workerIds.filter((x) => /^[a-f0-9]{24}$/.test(x)) }, active: true }).lean();
   if (!allowed.length) return res.status(400).json({ error: 'no workers' });
+  if (minutesBetween(body.from, body.to) > 18 * 60) return res.status(400).json({ error: 'more than 18 hours' });
+  const settings = await shiftSettings();
+  const off = dayOff(body.date, settings);
+
+  // the same worker cannot be paid twice for the same time
+  const prev = new Date(Date.parse(`${body.date}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+  const existing = await OvertimeModel.find({ workerId: { $in: allowed.map((w) => String(w._id)) }, date: { $in: [prev, body.date] }, status: { $ne: 'rejected' } }).lean();
+  const clash = allowed.filter((w) => existing.some((o) => o.workerId === String(w._id) && o.from && o.to && stretchesOverlap(o as { date: string; from: string; to: string }, body)));
+  if (clash.length) return res.status(409).json({ error: `already logged for this time: ${clash.map((w) => w.name).join(', ')}`, workers: clash.map((w) => w.name) });
+
+  const rows = allowed.map((w) => {
+    const shift = (w.shift ?? 'installation') as ShiftType;
+    return { w, shift, split: splitOvertime(body.from, body.to, settings.shifts[shift], off.off) };
+  });
+  const none = rows.filter((r) => r.split.overtime <= 0);
+  if (none.length === rows.length) return res.status(400).json({ error: 'no overtime in this time: it is all within normal working hours' });
   const names = await managerNames(allowed.map((w) => w.managerId));
-  const minutes = minutesBetween(body.from, body.to);
-  if (minutes > 16 * 60) return res.status(400).json({ error: 'more than 16 hours' });
   const docs = await OvertimeModel.insertMany(
-    allowed.map((w) => ({
+    rows.filter((r) => r.split.overtime > 0).map(({ w, shift, split }) => ({
       workerId: String(w._id), workerName: w.name, employeeNo: w.employeeNo, managerId: w.managerId, managerName: names.get(w.managerId) ?? req.admin!.name,
-      date: body.date, from: body.from, to: body.to, minutes, note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id,
+      date: body.date, from: body.from, to: body.to, minutes: split.overtime, workedMinutes: split.worked,
+      before: split.before, after: split.after, gap: split.gap, offDay: split.offDay, holiday: off.holiday, shift, place: body.place,
+      note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id,
     })),
   );
-  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${minutes / 60}h on ${body.date} for ${allowed.map((w) => w.name).join(', ')}`);
-  res.status(201).json({ items: docs.map((d) => otView(d.toObject())) });
+  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${body.from}–${body.to} on ${body.date} at ${BRANCH_NAMES[body.place].en} for ${docs.map((d) => `${d.workerName} (${round2((d.minutes ?? 0) / 60)}h)`).join(', ')}`);
+  res.status(201).json({ items: docs.map((d) => otView(d.toObject())), skipped: none.map((r) => r.w.name) });
 });
 
 /** For transparency, anyone — owner included — can remove only the entries they logged themselves, while still pending. */
@@ -208,12 +253,15 @@ staffRouter.get('/admin/overtime/export', requireAdmin, canSeeOvertime, async (r
   const det = wb.addWorksheet('التفاصيل | Entries', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
   det.columns = [
     { header: 'التاريخ | Date', key: 'd', width: 14 }, { header: 'العامل | Worker', key: 'w', width: 22 }, { header: 'من | From', key: 'f', width: 14 },
-    { header: 'إلى | To', key: 't', width: 14 }, { header: 'الساعات | Hours', key: 'h', width: 10 }, { header: 'الحالة | Status', key: 's', width: 14 },
+    { header: 'إلى | To', key: 't', width: 14 }, { header: 'ساعات العمل | Worked h', key: 'wk', width: 14 }, { header: 'الإضافي | Overtime h', key: 'h', width: 14 },
+    { header: 'نوع اليوم | Day', key: 'day', width: 16 }, { header: 'مكان العمل | Place', key: 'pl', width: 18 }, { header: 'الحالة | Status', key: 's', width: 14 },
     { header: 'سجّلها | Logged by', key: 'lb', width: 16 }, { header: 'اعتمد | Approved by', key: 'by', width: 16 }, { header: 'مدفوع | Paid', key: 'paid', width: 14 }, { header: 'ملاحظة | Note', key: 'n', width: 30 },
   ];
   head(det);
   for (const o of list) det.addRow({
     d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : 'بانتظار الموافقة',
+    wk: o.workedMinutes ? round2(o.workedMinutes / 60) : '', day: o.holiday ? `عطلة: ${o.holiday}` : o.offDay ? 'يوم عطلة' : 'يوم عمل',
+    pl: o.place && o.place in BRANCH_NAMES ? BRANCH_NAMES[o.place as ShowroomKey].ar : '',
     by: o.reviewedBy ?? '', paid: o.paidAt ? riyadhDay(new Date(o.paidAt)) : '', n: o.note ?? '',
   });
   await audit(req, 'overtime.export', 'overtime', '', `Exported overtime for ${month}`);
