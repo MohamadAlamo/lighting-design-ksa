@@ -66,7 +66,7 @@ export default function TeamPage() {
         {me === undefined ? <div className="h-40 animate-pulse bg-ink2" /> : null}
 
         {me === null ? (
-          <form onSubmit={login} className="flex flex-col gap-5 border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-7">
+          <form onSubmit={login} className="flex flex-col gap-5 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-7">
             <h1 className="font-display text-[2rem] font-light">{t('team.title')}</h1>
             <p className="text-[0.88rem] leading-[1.7] text-sand">{t('team.lead')}</p>
             <label className="flex flex-col gap-1.5">
@@ -85,7 +85,7 @@ export default function TeamPage() {
               </span>
             </label>
             {error ? <p className="text-[0.82rem] text-[#e08b77]">{error}</p> : null}
-            <button type="submit" disabled={busy} className="bg-copper py-3.5 text-[0.78rem] uppercase tracking-[0.2em] text-ink hover:bg-gold disabled:opacity-50">{t('admin.signIn')}</button>
+            <button type="submit" disabled={busy} className="ld-btn ld-btn-primary text-[0.78rem] uppercase tracking-[0.2em] disabled:opacity-50">{t('admin.signIn')}</button>
           </form>
         ) : null}
 
@@ -99,25 +99,25 @@ export default function TeamPage() {
               <input type="month" dir="ltr" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} className="border border-[rgba(176,162,141,0.28)] bg-inkDeep px-3 py-2 text-[0.9rem] text-cream" />
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-4">
+              <div className="rounded-[20px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-4">
                 <span className="block text-[0.7rem] uppercase tracking-[0.14em] text-muted">{t('team.approved')}</span>
                 <span className="mt-1 block text-[1.8rem] font-light text-gold">{hours(approved)}</span>
               </div>
-              <div className="border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-4">
+              <div className="rounded-[20px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-4">
                 <span className="block text-[0.7rem] uppercase tracking-[0.14em] text-muted">{t('team.pending')}</span>
                 <span className="mt-1 block text-[1.8rem] font-light">{hours(pending)}</span>
               </div>
             </div>
             <ul className="mt-6 flex flex-col gap-2">
               {me.items.map((o) => (
-                <li key={o.id} className="flex items-center justify-between gap-3 border border-[rgba(176,162,141,0.14)] px-4 py-3">
+                <li key={o.id} className="flex items-center justify-between gap-3 rounded-[14px] border border-[rgba(176,162,141,0.14)] px-4 py-3">
                   <span>
                     <span className="block text-[0.92rem]">{fmtDate(o.date)}</span>
                     <span className="text-[0.8rem] text-muted">{time12(o.from, lang)} – {time12(o.to, lang)} · {t('team.hoursN', { h: hours(o.minutes) })}</span>
                     {o.loggedBy ? <span className="block text-[0.72rem] text-muted">{t('admin.otLoggedBy', { name: o.loggedBy })}</span> : null}
                     {o.status === 'rejected' && o.reviewNote ? <span className="block text-[0.75rem] text-[#e08b77]">{o.reviewNote}</span> : null}
                   </span>
-                  <span className={`whitespace-nowrap px-2 py-0.5 text-[0.7rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
+                  <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.7rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
                 </li>
               ))}
             </ul>

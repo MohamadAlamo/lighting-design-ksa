@@ -44,7 +44,7 @@ function Orders() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-[0.85rem] tracking-[0.12em] text-copper" dir="ltr">{o.number}</span>
-                  <span className={`px-2 py-0.5 text-[0.68rem] uppercase tracking-[0.1em] ${statusTone[o.status] ?? 'bg-copper/25 text-cream'}`}>{t(`order.statuses.${o.status}`)}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[0.68rem] uppercase tracking-[0.1em] ${statusTone[o.status] ?? 'bg-copper/25 text-cream'}`}>{t(`order.statuses.${o.status}`)}</span>
                 </div>
                 <p className="mt-1 truncate font-display text-[1.15rem]">{o.lines.map((l) => bi(l.name)).join('، ')}</p>
                 <p className="text-[0.78rem] text-muted">

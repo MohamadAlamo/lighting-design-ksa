@@ -63,9 +63,15 @@
 .ld-btn-outline:hover:not(:disabled) {
   background: rgba(210, 171, 110, 0.1);
 }
+.ld-btn-sm {
+  min-height: 40px;
+}
 .ld-store[dir='rtl'] .ld-btn {
   text-transform: none;
   font-size: 1rem;
+}
+.ld-store[dir='rtl'] .ld-btn-sm {
+  font-size: 0.875rem;
 }
 
 /* Fields: soft corners and a gentle focus glow */

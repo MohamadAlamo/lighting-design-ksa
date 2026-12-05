@@ -33,7 +33,7 @@ export const Select = ({ error, className = '', ...p }: SelectHTMLAttributes<HTM
 
 export function Button({ tone = 'primary', className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'ghost' | 'danger' }) {
   const tones = {
-    primary: 'bg-copper text-ink hover:bg-gold',
+    primary: 'ld-btn-primary',
     ghost: 'border border-[rgba(210,171,110,0.45)] text-cream hover:bg-copper/15',
     danger: 'border border-[#c0614d]/60 text-[#e08b77] hover:bg-[#c0614d]/15',
   };
@@ -41,7 +41,7 @@ export function Button({ tone = 'primary', className = '', ...p }: ButtonHTMLAtt
     <button
       type="button"
       {...p}
-      className={`px-5 py-2.5 text-[0.74rem] uppercase tracking-[0.16em] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]} ${className}`}
+      className={`ld-btn ld-btn-sm px-5 text-[0.74rem] uppercase tracking-[0.16em] disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]} ${className}`}
     />
   );
 }
@@ -55,7 +55,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-copper' : 'bg-[rgba(176,162,141,0.25)]'}`}
+        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-gold' : 'bg-[rgba(176,162,141,0.25)]'}`}
       >
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-cream transition-all ${checked ? 'start-[22px]' : 'start-0.5'}`} />
       </button>
@@ -66,7 +66,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 
 export function Panel({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-5 sm:p-6">
+    <section className="rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-5 sm:p-6">
       {title || actions ? (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           {title ? <h2 className="font-display text-[1.45rem]">{title}</h2> : <span />}

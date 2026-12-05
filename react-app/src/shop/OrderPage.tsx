@@ -82,7 +82,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
           <ul className="border-t border-[rgba(176,162,141,0.14)]">
             {o.lines.map((l) => (
               <li key={l.key ?? l.sku} className="flex items-center gap-4 border-b border-[rgba(176,162,141,0.14)] py-4">
-                <span className="h-16 w-14 shrink-0 overflow-hidden bg-ink2">{l.image ? <img src={l.image} alt="" className="h-full w-full object-cover" /> : null}</span>
+                <span className="h-16 w-14 shrink-0 overflow-hidden rounded-[12px] bg-ink2">{l.image ? <img src={l.image} alt="" className="h-full w-full object-cover" /> : null}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-display text-[1.2rem]">{bi(l.name)}</span>
                   <span className="text-[0.78rem] text-muted">{[bi(l.variant), `× ${l.qty}`].filter(Boolean).join(' · ')}</span>
