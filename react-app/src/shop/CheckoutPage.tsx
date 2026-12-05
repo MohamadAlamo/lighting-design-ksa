@@ -261,7 +261,7 @@ export default function CheckoutPage() {
                       locate();
                     }}
                     disabled={locating === 'busy'}
-                    className="mt-1 flex items-center justify-center gap-2 border border-[rgba(210,171,110,0.45)] py-2.5 text-[0.76rem] uppercase tracking-[0.12em] text-cream hover:bg-copper/15 disabled:opacity-50"
+                    className="ld-btn ld-btn-outline mt-1 text-[0.76rem] uppercase tracking-[0.12em] disabled:opacity-50"
                   >
                     <span aria-hidden>📍</span> {locating === 'busy' ? t('checkout.locating') : t('checkout.locate')}
                   </button>
@@ -273,7 +273,7 @@ export default function CheckoutPage() {
           </Section>
 
           <Section n={3} title={t('checkout.payment')}>
-            <div className="flex gap-3.5 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-[1.1rem] py-4">
+            <div className="flex gap-3.5 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-[1.1rem] py-4">
               <span className="text-[1.1rem] leading-[1.4] text-gold">✦</span>
               <span className="text-[0.88rem] leading-[1.75] text-sand">{t('checkout.paymentNote')}</span>
             </div>
@@ -292,7 +292,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={busy || !quote?.ok}
-            className="mt-3 bg-copper py-4 text-[0.8rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
+            className="ld-btn ld-btn-primary mt-3 text-[0.8rem] uppercase tracking-[0.2em] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? t('checkout.placing') : t('checkout.place')}
           </button>

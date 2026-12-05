@@ -125,7 +125,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
       </div>
 
       {o.status !== 'cancelled' && o.lines.some((l) => l.needsInstallation) ? (
-        <section className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-5">
+        <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-5">
           <div className="max-w-[34em]">
             <h2 className="font-display text-[1.4rem] font-light">{t('order.installTitle')}</h2>
             <p className="mt-1 text-[0.88rem] leading-[1.7] text-sand">{t('order.installText')}</p>
@@ -134,14 +134,14 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
             href={`${CONTACT.whatsapp.split('?')[0]}?text=${encodeURIComponent(t('order.installMsg', { number: o.number }))}`}
             target="_blank"
             rel="noopener"
-            className="bg-copper px-6 py-3.5 text-[0.76rem] uppercase tracking-[0.16em] text-ink hover:bg-gold"
+            className="ld-btn ld-btn-primary px-6 text-[0.76rem] uppercase tracking-[0.16em]"
           >
             {t('order.installCta')}
           </a>
         </section>
       ) : null}
 
-      <Link to="/shop" className="mt-12 inline-block border border-[rgba(210,171,110,0.5)] px-8 py-3.5 text-[0.76rem] uppercase tracking-[0.18em] hover:bg-copper/15">{t('cart.continue')}</Link>
+      <Link to="/shop" className="ld-btn ld-btn-outline mt-12 px-8 text-[0.76rem] uppercase tracking-[0.18em]">{t('cart.continue')}</Link>
     </div>
   );
 }

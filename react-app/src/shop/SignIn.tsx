@@ -67,7 +67,7 @@ export default function SignIn({ onDone }: { onDone?: () => void }) {
     }
   };
 
-  const btn = 'bg-copper py-3.5 text-[0.78rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40';
+  const btn = 'ld-btn ld-btn-primary text-[0.78rem] uppercase tracking-[0.2em] disabled:cursor-not-allowed disabled:opacity-40';
 
   if (step === 'phone') {
     return (

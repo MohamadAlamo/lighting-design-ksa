@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import Footer from '@/components/Footer';
 import Floaters from '@/components/Floaters';
@@ -8,8 +8,20 @@ import { useCustomer } from './account';
 import './shop.css';
 
 export default function ShopLayout() {
-  const { t, dir, toggle } = useLang();
+  const { t, dir, lang, toggle } = useLang();
   const count = useCartCount();
+  // the badge pops whenever the number of pieces goes up
+  const [bump, setBump] = useState(false);
+  const last = useRef(count);
+  useEffect(() => {
+    if (count > last.current) {
+      setBump(true);
+      const id = window.setTimeout(() => setBump(false), 460);
+      last.current = count;
+      return () => window.clearTimeout(id);
+    }
+    last.current = count;
+  }, [count]);
   const me = useCustomer();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
@@ -31,18 +43,27 @@ export default function ShopLayout() {
             <Link to="/#projects" className={link}>{t('nav.projects')}</Link>
             <Link to="/#visit" className={link}>{t('nav.showrooms')}</Link>
           </nav>
-          <div className="flex shrink-0 items-center gap-3 text-[0.8rem] text-muted sm:gap-5 sm:text-[0.85rem]">
-            <button type="button" onClick={toggle} className="transition-colors hover:text-cream">{t('nav.lang')}</button>
-            <Link to="/shop/account" className="hidden max-w-[9rem] truncate hover:text-cream sm:inline">{me?.name ? me.name.split(' ')[0] : t('nav.account')}</Link>
-            <Link to="/shop/cart" className="whitespace-nowrap text-cream hover:text-gold">
-              {t('nav.cart')} <span className="text-gold">({count})</span>
+          <div className="flex shrink-0 items-center gap-1 text-muted sm:gap-2">
+            <button type="button" onClick={toggle} aria-label={t('nav.lang')} title={t('nav.lang')} className="flex h-11 items-center gap-1.5 px-1.5 transition-colors hover:text-cream">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>
+              <span className="text-[0.75rem]" dir={lang === 'ar' ? 'ltr' : 'rtl'}>{lang === 'ar' ? 'EN' : 'ع'}</span>
+            </button>
+            <Link to="/shop/account" aria-label={me?.name ?? t('nav.account')} title={me?.name ?? t('nav.account')} className="relative hidden h-11 w-11 place-items-center transition-colors hover:text-cream sm:grid">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+              {me ? <span aria-hidden="true" className="absolute bottom-2.5 end-2.5 h-2 w-2 rounded-full bg-gold" /> : null}
+            </Link>
+            <Link to="/shop/cart" aria-label={`${t('nav.cart')} (${count})`} title={t('nav.cart')} className="relative grid h-11 w-11 place-items-center text-cream transition-colors hover:text-gold">
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+              {count > 0 ? (
+                <span className={`absolute end-0.5 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold px-1 text-[0.68rem] font-semibold text-ink ${bump ? 'ld-bump' : ''}`}>{count}</span>
+              ) : null}
             </Link>
             <button
               type="button"
               aria-label={t('nav.menu')}
               aria-expanded={open}
               onClick={() => setOpen(true)}
-              className="flex h-10 w-10 flex-col items-center justify-center gap-[5px] border border-[rgba(176,162,141,0.35)] md:hidden"
+              className="flex h-11 w-11 flex-col items-center justify-center gap-[5px] text-cream md:hidden"
             >
               <span className="h-px w-4 bg-cream" />
               <span className="h-px w-4 bg-cream" />
