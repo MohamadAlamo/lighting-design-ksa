@@ -170,7 +170,6 @@ export const VariantInput = z.object({
   color: z.enum(COLORS).optional(),
   finish: z.enum(FINISHES).optional(),
   price: z.coerce.number().nonnegative().max(1_000_000), // 0 = price not set yet (shown as «price on request»)
-  compareAtPrice: optNum,
   stock: optNum,
   images: z.array(z.string()).default([]),
   dims: z
@@ -210,6 +209,13 @@ export const ProductInput = z
         dimmer: z.object({ enabled: z.boolean().default(false), price: z.coerce.number().nonnegative().max(100_000).default(0) }).default({}),
       })
       .default({}),
+    /** Sale on this piece: a percentage off every size and colour, optionally until a date. 0 = no sale. */
+    discount: z
+      .object({
+        percent: z.preprocess((v) => (v === '' || v === null || v === undefined ? 0 : v), z.coerce.number().int().min(0).max(90)),
+        endsAt: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.date().optional()),
+      })
+      .default({ percent: 0 }),
     variants: z.array(VariantInput).min(1, 'at least one variant'),
   })
   .superRefine((p, ctx) => {
@@ -222,22 +228,14 @@ export const ProductInput = z
 export type ProductInput = z.infer<typeof ProductInput>;
 export type VariantInput = z.infer<typeof VariantInput>;
 
-export const DiscountInput = z
-  .object({
-    name: z.string().trim().min(1).max(80),
-    code: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,24}$/).optional()),
-    kind: z.enum(['percent', 'fixed']),
-    value: z.coerce.number().positive(),
-    scope: z.enum(['all', 'type', 'product']),
-    targets: z.array(z.string()).default([]),
-    startsAt: z.coerce.date().optional(),
-    endsAt: z.coerce.date().optional(),
-    usageLimit: optNum,
-    active: z.boolean().default(true),
-  })
-  .refine((d) => d.kind !== 'percent' || d.value <= 90, { path: ['value'], message: 'max 90%' })
-  .refine((d) => d.scope === 'all' || d.targets.length > 0, { path: ['targets'], message: 'pick at least one' })
-  .refine((d) => !d.startsAt || !d.endsAt || d.endsAt > d.startsAt, { path: ['endsAt'], message: 'must be after start' });
+/** A discount code the customer types at checkout: a percentage off the order, optionally until a date. */
+export const DiscountInput = z.object({
+  name: z.string().trim().min(1).max(80),
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,24}$/),
+  value: z.coerce.number().int().min(1).max(90),
+  endsAt: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.date().optional()),
+  active: z.boolean().default(true),
+});
 export type DiscountInput = z.infer<typeof DiscountInput>;
 
 export const LoginInput = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(8).max(200) });
@@ -326,6 +324,10 @@ export interface QuoteLine {
   finish?: Finish;
   image?: string;
   unitPrice: number;
+  /** the price per piece before the product's sale (shown crossed out) */
+  wasUnitPrice?: number;
+  /** the product's sale, in percent */
+  discountPct?: number;
   qty: number;
   lineTotal: number;
   needsInstallation: boolean;
@@ -376,8 +378,9 @@ export interface ProductCard {
   type: ProductType;
   materials: Material[];
   image?: string;
-  priceFrom: number;
-  compareAt?: number;
+  priceFrom: number; // after the sale, if any
+  compareAt?: number; // the price before the sale
+  discountPct?: number;
   colors: Color[];
   availability: 'in_stock' | 'on_order' | 'sold_out';
   isNew: boolean;
@@ -577,3 +580,14 @@ export const AdminUserUpdate = z
   })
   .partial();
 export type AdminUserUpdate = z.infer<typeof AdminUserUpdate>;
+
+// ---------- product sale ----------
+/** The sale percentage that applies right now (0 when there is none or it has ended). */
+export function liveSalePercent(d?: { percent?: number | null; endsAt?: Date | string | null } | null, now = new Date()): number {
+  const pct = Math.round(Number(d?.percent ?? 0));
+  if (!(pct > 0)) return 0;
+  if (d?.endsAt && new Date(d.endsAt).getTime() <= now.getTime()) return 0;
+  return Math.min(pct, 90);
+}
+/** A piece's price after the sale, rounded to the riyal. The shop, the cart and checkout all use this. */
+export const salePrice = (price: number, pct: number) => (pct > 0 ? Math.round(price * (1 - pct / 100)) : price);

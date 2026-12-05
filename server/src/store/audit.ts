@@ -33,3 +33,12 @@ export function priceDiff(
     .filter((v) => old.has(v.sku) && old.get(v.sku) !== v.price)
     .map((v) => ({ sku: v.sku, from: old.get(v.sku)!, to: v.price }));
 }
+
+type Sale = { percent?: number | null; endsAt?: Date | string | null } | null | undefined;
+const saleText = (d: Sale) => (d && Number(d.percent) > 0 ? `${d.percent}%${d.endsAt ? ` until ${new Date(d.endsAt).toISOString().slice(0, 10)}` : ''}` : 'no sale');
+/** "10% → 20% until 2026-12-31", or null when the product's sale did not change. */
+export function saleDiff(before: { discount?: Sale } | null, after: { discount?: Sale }): string | null {
+  const a = saleText(before?.discount);
+  const b = saleText(after.discount);
+  return a === b ? null : `${a} → ${b}`;
+}

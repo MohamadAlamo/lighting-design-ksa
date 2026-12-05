@@ -44,7 +44,10 @@ export default function CartPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                       <Link to={`/shop/${line.slug}`} className="font-display text-[1.25rem] leading-[1.15] sm:text-[1.5rem]">{q ? bi(q.name) : '…'}</Link>
-                      <span className="text-[1rem] text-cream">{q && !q.issue ? money(q.lineTotal) : ''}</span>
+                      <span className="text-end text-[1rem] text-cream">
+                        {q && !q.issue ? money(q.lineTotal) : ''}
+                        {q && !q.issue && q.wasUnitPrice ? <span className="mt-0.5 flex items-center justify-end gap-2 text-[0.78rem]"><s className="text-muted">{money(q.wasUnitPrice * q.qty)}</s><span className="ld-sale">−{q.discountPct}%</span></span> : null}
+                      </span>
                     </div>
                     <span className="text-[0.8rem] text-muted">
                       {[q && bi(q.variant), q?.color && label('color', q.color), q?.finish && q.finish !== 'none' && label('finish', q.finish)].filter(Boolean).join(' · ')}

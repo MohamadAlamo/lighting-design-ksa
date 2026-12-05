@@ -11,7 +11,8 @@ const lean = (rows: () => unknown[]) => ({ lean: async () => rows() }) as never;
 beforeEach(() => {
   mock.restoreAll();
   mock.method(ProductModel, 'find', () => lean(() => products));
-  mock.method(DiscountModel, 'find', () => lean(() => discounts));
+  // a code is looked up by its text; the filter's other conditions are the database's job
+  mock.method(DiscountModel, 'findOne', (f: { code: string }) => ({ lean: async () => discounts.find((d) => d.code === f.code) ?? null }) as never);
   products = [product()];
   discounts = [];
 });
@@ -69,16 +70,42 @@ test('unpublished, unknown and unpriced pieces cannot be bought', async () => {
   assert.equal((await priceCart([{ sku: 'LD-1', qty: 1 }])).lines[0].issue, 'no_price');
 });
 
-test('discounts do not stack: the bigger of automatic and code wins', async () => {
-  discounts = [
-    { _id: 'd1', name: 'Auto 10%', kind: 'percent', value: 10, scope: 'all', targets: [] },
-    { _id: 'd2', name: 'Code 300', code: 'SAVE300', kind: 'fixed', value: 300, scope: 'all', targets: [] },
-  ];
-  const auto = await priceCart([{ sku: 'LD-1', qty: 2 }]);
-  assert.equal(auto.discount, 200);
-  const withCode = await priceCart([{ sku: 'LD-1', qty: 2 }], 'SAVE300');
-  assert.equal(withCode.discount, 300);
-  assert.equal(withCode.total, 1700);
+test('a product sale lowers the piece price (not the extras) and shows the old price', async () => {
+  products = [product({ discount: { percent: 20 } })];
+  const q = await priceCart([{ sku: 'LD-1', qty: 2, bulbs: true }]);
+  const l = q.lines[0];
+  assert.equal(l.unitPrice, 850); // 1000 − 20% + 50 bulbs
+  assert.equal(l.wasUnitPrice, 1050);
+  assert.equal(l.discountPct, 20);
+  assert.equal(q.subtotal, 1700);
+  assert.equal(q.discount, 0);
+});
+
+test('an ended sale no longer applies', async () => {
+  products = [product({ discount: { percent: 20, endsAt: new Date(Date.now() - 60_000) } })];
+  const q = await priceCart([{ sku: 'LD-1', qty: 1 }]);
+  assert.equal(q.lines[0].unitPrice, 1000);
+  assert.equal(q.lines[0].wasUnitPrice, undefined);
+});
+
+test('a code and a sale never stack: each piece gets the better of the two', async () => {
+  discounts = [{ _id: 'd1', name: 'Ramadan', code: 'RAMADAN', value: 15 }];
+  // no sale: the code takes 15%
+  let q = await priceCart([{ sku: 'LD-1', qty: 2 }], 'RAMADAN');
+  assert.equal(q.codeStatus, 'applied');
+  assert.equal(q.discount, 300);
+  assert.equal(q.total, 1700);
+  // a 10% sale: the code only tops it up to 15%
+  products = [product({ discount: { percent: 10 } })];
+  q = await priceCart([{ sku: 'LD-1', qty: 2 }], 'RAMADAN');
+  assert.equal(q.subtotal, 1800);
+  assert.equal(q.discount, 100);
+  assert.equal(q.total, 1700);
+  // a 20% sale is already better: the code adds nothing
+  products = [product({ discount: { percent: 20 } })];
+  q = await priceCart([{ sku: 'LD-1', qty: 2 }], 'RAMADAN');
+  assert.equal(q.codeStatus, 'not_applicable');
+  assert.equal(q.total, 1600);
   assert.equal((await priceCart([{ sku: 'LD-1', qty: 1 }], 'WRONG')).codeStatus, 'invalid');
 });
 

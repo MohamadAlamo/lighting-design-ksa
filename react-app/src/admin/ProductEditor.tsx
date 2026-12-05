@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BULBS, COLORS, FINISHES, MATERIALS, PRICE_SOURCES, PRODUCT_TYPES, ProductInput, STOCK_MODES } from '@schemas';
+import { BULBS, COLORS, FINISHES, MATERIALS, PRICE_SOURCES, PRODUCT_TYPES, ProductInput, STOCK_MODES, salePrice } from '@schemas';
 import { Link } from 'react-router-dom';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
@@ -15,7 +15,6 @@ interface DVariant {
   color?: string;
   finish?: string;
   price: N;
-  compareAtPrice?: N;
   stock?: N;
   images: string[];
   dims: Partial<Record<Dim, N | 'adjustable'>>;
@@ -35,6 +34,8 @@ interface Draft {
   priceSource: string;
   needsInstallation: boolean;
   addons: { bulbs: { enabled: boolean; price: N }; dimmer: { enabled: boolean; price: N } };
+  /** sale: percent off every option; endsAt is a day (YYYY-MM-DD, Saudi time), '' = no end */
+  discount: { percent: N; endsAt: string };
   variants: DVariant[];
 }
 interface Review { status?: 'pending' | 'rejected' | null; submittedBy?: string; submittedAt?: string; reviewedBy?: string; note?: string }
@@ -43,8 +44,11 @@ const emptyVariant = (sku: string): DVariant => ({ sku, name: { en: '', ar: '' }
 const blank: Draft = {
   sku: '', slug: '', name: { en: '', ar: '' }, description: { en: '', ar: '' }, type: 'wall', materials: [], images: [],
   published: false, featured: false, stockMode: 'manual', priceSource: 'manual', needsInstallation: true,
-  addons: { bulbs: { enabled: false, price: '' }, dimmer: { enabled: false, price: '' } }, variants: [emptyVariant('')],
+  addons: { bulbs: { enabled: false, price: '' }, dimmer: { enabled: false, price: '' } }, discount: { percent: '', endsAt: '' }, variants: [emptyVariant('')],
 };
+/** A stored end time → the day it falls on in Saudi Arabia, for the date field. */
+const saudiDay = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' }) : '');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' });
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
 
 /** '' → undefined everywhere, so optional numbers don't fail coercion. */
@@ -80,7 +84,9 @@ export default function ProductEditor() {
       // someone who cannot publish keeps working on their submitted version, not on the live one
       const src = !publisher && r.product.pendingChanges ? { ...r.product, ...r.product.pendingChanges } : r.product;
       const addons = { ...blank.addons, ...(src.addons ?? {}) };
-      setD({ ...blank, ...src, addons, variants: src.variants.map((v) => ({ ...emptyVariant(''), ...v, dims: v.dims ?? {}, bulb: v.bulb ?? {} })) });
+      const sale = (src as { discount?: { percent?: number; endsAt?: string | null } }).discount;
+      const discount = { percent: sale?.percent ? sale.percent : '', endsAt: sale?.percent ? saudiDay(sale.endsAt) : '' };
+      setD({ ...blank, ...src, addons, discount, variants: src.variants.map((v) => ({ ...emptyVariant(''), ...v, dims: v.dims ?? {}, bulb: v.bulb ?? {} })) });
       setReview(r.product.review?.status ? r.product.review : null);
       setHasPending(!!r.product.pendingChanges);
       setLoaded(true);
@@ -93,7 +99,9 @@ export default function ProductEditor() {
 
   const save = async () => {
     setMsg('');
-    const parsed = ProductInput.safeParse(clean(d));
+    // the sale runs until the end of the chosen day, Saudi time
+    const sale = { percent: d.discount.percent, endsAt: d.discount.endsAt ? `${d.discount.endsAt}T23:59:59+03:00` : '' };
+    const parsed = ProductInput.safeParse(clean({ ...d, discount: sale }));
     if (!parsed.success) {
       const map: Record<string, string> = {};
       parsed.error.issues.forEach((i) => (map[i.path.join('.')] ||= i.message));
@@ -257,6 +265,34 @@ export default function ProductEditor() {
           </div>
         </Panel>
 
+        <Panel title={t('admin.sale')}>
+          <p className="mb-4 text-[0.8rem] text-muted">{t('admin.saleHint')}</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label={t('admin.salePercent')} error={err('discount.percent')}>
+              <Input dir="ltr" type="number" min="0" max="90" step="1" inputMode="numeric" placeholder="0" value={d.discount.percent ?? ''} disabled={ro} error={err('discount.percent')}
+                onChange={(e) => set('discount', { ...d.discount, percent: e.target.value })} />
+            </Field>
+            <Field label={t('admin.saleEnds')} hint={t('admin.saleEndsHint')} error={err('discount.endsAt')}>
+              <Input dir="ltr" type="date" min={today()} value={d.discount.endsAt} disabled={ro || !(Number(d.discount.percent) > 0)}
+                onChange={(e) => set('discount', { ...d.discount, endsAt: e.target.value })} />
+            </Field>
+            {(() => {
+              const pct = Math.round(Number(d.discount.percent) || 0);
+              const prices = d.variants.map((v) => Number(v.price)).filter((x) => x > 0);
+              if (!(pct > 0 && pct <= 90) || !prices.length) return null;
+              const from = Math.min(...prices);
+              const ended = !!d.discount.endsAt && d.discount.endsAt < today();
+              return (
+                <div className="flex flex-col justify-center rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-[rgba(179,120,74,0.07)] px-4 py-3 text-[0.85rem]">
+                  <span className="text-muted">{t('admin.salePreview')}</span>
+                  <span className="text-cream"><s className="me-2 text-muted">{from}</s>{salePrice(from, pct)} <span className="ld-sale ms-1">−{pct}%</span></span>
+                  {ended ? <span className="mt-1 text-[0.75rem] text-[#e08b77]">{t('admin.saleEnded')}</span> : null}
+                </div>
+              );
+            })()}
+          </div>
+        </Panel>
+
         <Panel
           title={t('admin.images')}
           actions={ro ? null : (
@@ -300,7 +336,6 @@ export default function ProductEditor() {
                     <Field label={`${t('admin.variantName')} (EN)`}><Input dir="ltr" value={v.name.en} onChange={(ev) => setVar(i, { name: { ...v.name, en: ev.target.value } })} /></Field>
                     <Field label={`${t('admin.variantName')} (AR)`}><Input dir="rtl" value={v.name.ar} onChange={(ev) => setVar(i, { name: { ...v.name, ar: ev.target.value } })} /></Field>
                     <Field label={t('admin.price')} error={e('price')}><Input type="number" min="0" step="0.01" value={v.price ?? ''} error={e('price')} onChange={(ev) => setVar(i, { price: ev.target.value })} /></Field>
-                    <Field label={t('admin.compareAt')}><Input type="number" min="0" step="0.01" value={v.compareAtPrice ?? ''} onChange={(ev) => setVar(i, { compareAtPrice: ev.target.value })} /></Field>
                     <Field label={t('admin.stock')}><Input type="number" min="0" value={v.stock ?? ''} disabled={d.stockMode !== 'manual'} onChange={(ev) => setVar(i, { stock: ev.target.value })} /></Field>
                     <Field label={t('admin.color')}>
                       <Select value={v.color ?? ''} onChange={(ev) => setVar(i, { color: ev.target.value || undefined })}>
