@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { liveSalePercent, salePrice } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, type StoreProduct } from '@/shop/api';
@@ -11,7 +11,15 @@ export default function ProductsPage() {
   const { t, bi, label, money, lang } = useLang();
   const can = useCan();
   const location = useLocation();
-  const flash = (location.state as { flash?: string; savedId?: string } | null) ?? null;
+  const navigate = useNavigate();
+  const [flash, setFlash] = useState((location.state as { flash?: string; savedId?: string } | null) ?? null);
+  // the "saved" note and the highlight go away after 5 seconds (and don't come back on refresh)
+  useEffect(() => {
+    if (!flash) return;
+    navigate('.', { replace: true, state: null });
+    const id = window.setTimeout(() => setFlash(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [flash, navigate]);
   const [onSaleOnly, setOnSaleOnly] = useState(false);
   const endDay = (iso: string) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Riyadh' });
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -56,7 +64,7 @@ export default function ProductsPage() {
       >
         {t('admin.products')}
       </PageTitle>
-      {flash?.flash ? <p className="mb-4 rounded-2xl border border-[rgba(210,171,110,0.3)] bg-[rgba(179,120,74,0.07)] px-4 py-3 text-[0.86rem] text-cream">{flash.flash}</p> : null}
+      {flash?.flash ? <p role="status" className="mb-4 rounded-2xl border border-[rgba(210,171,110,0.3)] bg-[rgba(179,120,74,0.07)] px-4 py-3 text-[0.86rem] text-cream">{flash.flash}</p> : null}
       {syncMsg ? <p className="mb-4 text-[0.85rem] text-gold">{syncMsg}</p> : null}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="w-full max-w-md">
