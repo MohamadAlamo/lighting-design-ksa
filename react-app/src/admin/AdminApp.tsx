@@ -80,6 +80,7 @@ function Shell() {
   const home = can('dashboard:read') ? 'dashboard' : can('orders:read') ? 'orders' : can('products:read') ? 'products' : 'overtime';
   const logout = async () => {
     await api('/admin/auth/logout', { method: 'POST' });
+    staffFlag(false);
     navigate(0);
   };
   const item = ({ isActive }: { isActive: boolean }) =>
@@ -104,7 +105,7 @@ function Shell() {
         <div className="hidden flex-col gap-2 px-5 pt-8 text-[0.8rem] text-muted md:flex">
           <MeLine />
           <button type="button" onClick={toggle} className="text-start hover:text-cream">{t('nav.lang')}</button>
-          {can('products:read') ? <Link to="/shop" className="hover:text-cream">{t('admin.viewShop')} ↗</Link> : null}
+          {can('products:read') ? <a href="/shop" target="_blank" rel="noopener" className="hover:text-cream">{t('admin.viewShop')} ↗</a> : null}
           <button type="button" onClick={logout} className="text-start hover:text-cream">{t('admin.signOut')}</button>
         </div>
       </aside>
@@ -154,9 +155,23 @@ function MeLine() {
   );
 }
 
+/** Lets the shop show a "back to the admin panel" bar to staff who are signed in (no extra request for customers). */
+export const STAFF_FLAG = 'ld-staff';
+function staffFlag(on: boolean) {
+  try {
+    if (on) localStorage.setItem(STAFF_FLAG, '1');
+    else localStorage.removeItem(STAFF_FLAG);
+  } catch {
+    /* private mode: the bar just doesn't show */
+  }
+}
+
 export default function AdminApp() {
   const [me, setMe] = useState<AdminMe | null | undefined>(undefined);
-  const load = () => api<AdminMe>('/admin/auth/me').then(setMe).catch(() => setMe(null));
+  const load = () =>
+    api<AdminMe>('/admin/auth/me')
+      .then((m) => { staffFlag(true); setMe(m); })
+      .catch(() => { staffFlag(false); setMe(null); });
   useEffect(() => {
     void load();
   }, []);

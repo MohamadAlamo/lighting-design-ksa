@@ -26,10 +26,20 @@ export default function ShopLayout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
+  // set by the admin panel while a staff member is signed in on this browser
+  const [staff] = useState(() => {
+    try { return localStorage.getItem('ld-staff') === '1'; } catch { return false; }
+  });
   const link = 'text-[0.74rem] uppercase tracking-[0.2em] text-muted transition-colors hover:text-cream';
 
   return (
     <div dir={dir} className="ld-store min-h-screen bg-ink text-cream">
+      {staff ? (
+        <div className="flex items-center justify-center gap-3 bg-copper/20 px-4 py-1.5 text-[0.78rem] text-sand">
+          <span>{t('nav.staffView')}</span>
+          <a href="/admin" className="rounded-full border border-[rgba(210,171,110,0.5)] px-3 py-0.5 text-cream transition-colors hover:bg-copper/30">{t('nav.backToAdmin')}</a>
+        </div>
+      ) : null}
       <header className="sticky top-0 z-40 border-b border-[rgba(176,162,141,0.14)] bg-ink/90 backdrop-blur-md">
         <div className="flex items-center justify-between gap-3 px-[clamp(1.25rem,4.5vw,3.5rem)] py-4 sm:gap-6 sm:py-5">
           <Link to="/" className="whitespace-nowrap font-display text-[0.92rem] font-medium tracking-[0.14em] text-cream sm:text-[1.1rem] sm:tracking-[0.22em]" dir="ltr">

@@ -3,7 +3,7 @@ import { initReactI18next, useTranslation } from 'react-i18next';
 import { LABELS } from '@schemas';
 
 const en = {
-  nav: { collections: 'Collections', shop: 'Shop', projects: 'Projects', showrooms: 'Showrooms', account: 'Account', cart: 'Cart', lang: 'العربية', menu: 'Menu', close: 'Close' },
+  nav: { collections: 'Collections', shop: 'Shop', projects: 'Projects', showrooms: 'Showrooms', account: 'Account', cart: 'Cart', lang: 'العربية', menu: 'Menu', close: 'Close', staffView: 'You are viewing the shop as staff', backToAdmin: 'Back to the admin panel' },
   shop: {
     eyebrow: 'The shop',
     title: 'Ready to light',
@@ -593,7 +593,7 @@ const en = {
 
 type Dict = typeof en;
 const ar: Dict = {
-  nav: { collections: 'المجموعات', shop: 'المتجر', projects: 'المشاريع', showrooms: 'المعارض', account: 'حسابي', cart: 'السلة', lang: 'English', menu: 'القائمة', close: 'إغلاق' },
+  nav: { collections: 'المجموعات', shop: 'المتجر', projects: 'المشاريع', showrooms: 'المعارض', account: 'حسابي', cart: 'السلة', lang: 'English', menu: 'القائمة', close: 'إغلاق', staffView: 'أنت تتصفح المتجر كموظف', backToAdmin: 'العودة إلى لوحة الإدارة' },
   shop: {
     eyebrow: 'المتجر',
     title: 'جاهزة للإضاءة',
