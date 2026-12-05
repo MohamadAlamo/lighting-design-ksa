@@ -37,7 +37,7 @@ function Login({ onDone }: { onDone: () => void }) {
   };
   return (
     <div dir={dir} className="ld-store grid min-h-screen place-items-center bg-ink px-5 text-cream">
-      <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5 border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-8">
+      <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-8">
         <div className="flex items-center justify-between">
           <span className="font-display text-[1.05rem] tracking-[0.22em]" dir="ltr">LIGHTING DESIGN</span>
           <button type="button" onClick={toggle} className="text-[0.8rem] text-muted hover:text-cream">{t('nav.lang')}</button>

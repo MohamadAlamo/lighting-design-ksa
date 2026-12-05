@@ -130,7 +130,7 @@ adminRouter.put('/admin/products/:id', requireAdmin, requirePerm('products:write
     const p = await ProductModel.findByIdAndUpdate(req.params.id, { ...body, review: null, pendingChanges: null }, { new: true, runValidators: true });
     await audit(req, 'product.update', 'product', req.params.id, `Updated ${body.sku}`);
     for (const c of changes) {
-      await audit(req, 'price.change', 'product', req.params.id, `${c.sku}: ${c.from} → ${c.to} SAR`, { price: c.from }, { price: c.to });
+      await audit(req, 'price.change', 'product', req.params.id, `${c.sku}: \u20C1 ${c.from} → \u20C1 ${c.to}`, { price: c.from }, { price: c.to });
     }
     res.json({ product: p });
   } catch (e) {
@@ -178,7 +178,7 @@ adminRouter.post('/admin/products/:id/approve', requireAdmin, requirePerm('produ
   }
   await audit(req, 'product.approve', 'product', String(p._id), `Approved ${p.sku} (by ${by || '—'})`);
   for (const c of priceDiff(before as never, p.toObject() as never)) {
-    await audit(req, 'price.change', 'product', String(p._id), `${c.sku}: ${c.from} → ${c.to} SAR`, { price: c.from }, { price: c.to });
+    await audit(req, 'price.change', 'product', String(p._id), `${c.sku}: \u20C1 ${c.from} → \u20C1 ${c.to}`, { price: c.from }, { price: c.to });
   }
   res.json({ product: p });
 });

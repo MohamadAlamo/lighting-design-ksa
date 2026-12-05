@@ -15,7 +15,7 @@ export default function Floaters() {
   }, []);
 
   return (
-    <div className="pointer-events-none fixed bottom-[clamp(1rem,3vw,2rem)] right-[clamp(1rem,3vw,2rem)] z-[60] flex items-center gap-3">
+    <div className="ld-floaters pointer-events-none fixed bottom-[clamp(1rem,3vw,2rem)] right-[clamp(1rem,3vw,2rem)] z-[60] flex items-center gap-3">
       <button
         type="button"
         aria-label="Back to top"

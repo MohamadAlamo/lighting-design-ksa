@@ -163,7 +163,7 @@ export default function ShopPage() {
         <div className="py-20 text-center">
           <p className="mb-6 font-display text-[1.5rem] italic text-muted">{t('shop.empty')}</p>
           {filtered ? (
-            <button type="button" onClick={() => setParams({}, { replace: true })} className="rounded-full border border-[rgba(210,171,110,0.45)] px-8 py-3 text-[0.74rem] uppercase tracking-[0.18em] hover:bg-copper/20">
+            <button type="button" onClick={() => setParams({}, { replace: true })} className="ld-btn ld-btn-outline px-8 text-[0.74rem] uppercase tracking-[0.18em]">
               {t('shop.clear')}
             </button>
           ) : null}

@@ -67,7 +67,7 @@ export default function SignIn({ onDone }: { onDone?: () => void }) {
     }
   };
 
-  const btn = 'bg-copper py-3.5 text-[0.78rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40';
+  const btn = 'ld-btn ld-btn-primary text-[0.78rem] uppercase tracking-[0.2em] disabled:cursor-not-allowed disabled:opacity-40';
 
   if (step === 'phone') {
     return (
@@ -90,7 +90,7 @@ export default function SignIn({ onDone }: { onDone?: () => void }) {
         <button type="button" onClick={() => setStep('phone')} className="text-gold underline-offset-4 hover:underline">{t('account.changePhone')}</button>
       </p>
       {demoCode ? (
-        <p className="border border-[rgba(210,171,110,0.35)] bg-copper/10 px-4 py-3 text-[0.85rem] leading-[1.7] text-sand">
+        <p className="rounded-[18px] border border-[rgba(210,171,110,0.35)] bg-copper/10 px-5 py-3.5 text-[0.85rem] leading-[1.7] text-sand">
           {t('account.demoNote')}
           <span className="ms-1 font-mono text-[1.05rem] tracking-[0.3em] text-gold" dir="ltr">{demoCode}</span>
         </p>
