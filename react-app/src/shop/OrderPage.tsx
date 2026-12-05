@@ -61,7 +61,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
         ) : null
       ) : null}
 
-      <section className="mt-10 border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-6">
+      <section className="mt-10 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-6">
         <h2 className="mb-5 text-[0.72rem] uppercase tracking-[0.2em] text-muted">{t('order.status')}</h2>
         {o.status === 'cancelled' ? (
           <p className="text-[#e08b77]">{t('order.statuses.cancelled')}</p>

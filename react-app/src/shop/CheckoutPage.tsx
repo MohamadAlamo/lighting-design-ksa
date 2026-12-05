@@ -164,19 +164,19 @@ export default function CheckoutPage() {
 
   const arranged = f.fulfilment === 'delivery' && f.cityKey === 'other';
   const option = (on: boolean) =>
-    `flex flex-1 cursor-pointer flex-col gap-1 border px-4 py-3.5 text-start transition-colors ${on ? 'border-gold bg-copper/15' : 'border-[rgba(176,162,141,0.28)] hover:border-copper'}`;
+    `ld-opt flex flex-1 cursor-pointer flex-col gap-1 border-[1.5px] px-5 py-4 text-start ${on ? 'border-gold bg-gold/[0.08]' : 'border-[rgba(176,162,141,0.28)] hover:border-copper'}`;
 
   return (
     <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
       <Link to="/shop/cart" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream"><span className="inline-block rtl:rotate-180">←</span> {t('checkout.back')}</Link>
       <h1 className="mb-8 mt-5 font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light leading-none">{t('checkout.title')}</h1>
       {me === null ? (
-        <p className="mb-6 border border-[rgba(176,162,141,0.2)] px-4 py-3 text-[0.86rem] text-sand">
+        <p className="mb-6 rounded-[18px] border border-[rgba(176,162,141,0.2)] px-5 py-3.5 text-[0.86rem] text-sand">
           {t('account.checkoutPrompt')}{' '}
           <Link to="/shop/account?next=/shop/checkout" className="text-gold underline-offset-4 hover:underline">{t('account.signInLink')}</Link>
         </p>
       ) : null}
-      {banner ? <p role="alert" className="mb-6 border border-[#c0614d]/60 bg-[#c0614d]/10 px-4 py-3 text-[0.88rem] text-[#f0b3a5]">{banner}</p> : null}
+      {banner ? <p role="alert" className="mb-6 rounded-[18px] border border-[#c0614d]/60 bg-[#c0614d]/10 px-4 py-3 text-[0.88rem] text-[#f0b3a5]">{banner}</p> : null}
 
       <form onSubmit={submit} noValidate className="grid items-start gap-10 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-9">
@@ -237,7 +237,7 @@ export default function CheckoutPage() {
                   </F>
                 ) : null}
                 {arranged ? (
-                  <p className="border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-4 py-3 text-[0.84rem] leading-[1.75] text-sand sm:col-span-2">{t('checkout.arrangedNote')}</p>
+                  <p className="rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-5 py-3.5 text-[0.84rem] leading-[1.75] text-sand sm:col-span-2">{t('checkout.arrangedNote')}</p>
                 ) : null}
                 <F label={t('checkout.district')} error={errors.district}>
                   <input className={inputCls(errors.district)} value={f.district} onChange={(e) => set('district', e.target.value)} autoComplete="address-level3" />
@@ -285,7 +285,7 @@ export default function CheckoutPage() {
 
         <Summary quote={quote} compactLines arranged={arranged}>
           <label className="mt-4 flex cursor-pointer items-start gap-3 text-[0.82rem] leading-[1.6] text-sand">
-            <input type="checkbox" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#b07a45]" />
+            <input type="checkbox" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#d2ab6e]" />
             <span>{t('checkout.agree')}</span>
           </label>
           {errors.agree ? <span className="text-[0.76rem] text-[#e08b77]">{errors.agree}</span> : null}
