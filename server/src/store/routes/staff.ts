@@ -62,6 +62,25 @@ const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-li
   offDay: o.offDay ?? undefined, holiday: o.holiday ?? undefined, place: o.place ?? undefined, placeOther: o.placeOther ?? undefined, shift: o.shift ?? undefined,
 });
 
+// ----- who approves first: the branch manager above the worker's manager -----
+async function approvalPeople() {
+  const staff = await AdminUserModel.find({ active: true }, { reportsTo: 1, role: 1, name: 1 }).lean();
+  const people = staff.map((u) => ({ id: String(u._id), reportsTo: u.reportsTo, final: (PERMISSIONS[u.role as keyof typeof PERMISSIONS] as readonly string[]).includes('overtime:approve') }));
+  return { people, name: new Map(staff.map((u) => [String(u._id), u.name])) };
+}
+/** Entries logged before the two-step approval existed have no branch manager yet: fill it in. */
+async function backfillBranchManagers() {
+  const old = await OvertimeModel.find({ status: 'pending', branchManagerId: { $exists: false } });
+  if (!old.length) return;
+  const { people, name } = await approvalPeople();
+  for (const o of old) {
+    const bm = branchManagerOf(o.managerId, people);
+    if (bm) o.set({ branchManagerId: bm, branchManagerName: name.get(bm) });
+    else o.set({ status: 'manager_ok', branchManagerId: '' });
+    await o.save();
+  }
+}
+
 // ----- working hours used to work out overtime -----
 async function shiftSettings(): Promise<ShiftSettings> {
   const doc = await SettingModel.findOne({ key: 'shifts' }).lean();
@@ -140,6 +159,7 @@ staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'),
 });
 
 staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res) => {
+  await backfillBranchManagers();
   const q: Record<string, unknown> = {};
   const scope = await teamScope(req);
   const pick = typeof req.query.manager === 'string' && req.query.manager ? req.query.manager : '';
@@ -153,6 +173,15 @@ staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res
   const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : '';
   if (month) q.date = { $gte: `${month}-01`, $lte: `${month}-31` };
   const list = await OvertimeModel.find(q).sort({ date: -1, createdAt: -1 }).limit(1000).lean();
+  res.json({ items: list.map(otView) });
+});
+
+/** Everything waiting for this person's approval, whatever the month: the branch manager's step or the final one. */
+staffRouter.get('/admin/overtime/awaiting', requireAdmin, canSeeOvertime, async (req, res) => {
+  await backfillBranchManagers();
+  const or: Record<string, unknown>[] = [{ status: 'pending', branchManagerId: req.admin!.id }];
+  if (has(req, 'overtime:approve')) or.push({ status: 'manager_ok' });
+  const list = await OvertimeModel.find({ $or: or }).sort({ date: -1, createdAt: -1 }).limit(500).lean();
   res.json({ items: list.map(otView) });
 });
 
@@ -182,9 +211,7 @@ staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit')
   const names = await managerNames(allowed.map((w) => w.managerId));
   // two-step approval: the branch manager first, then Anas or the owner. A branch manager's own entries
   // (and the owner's warehouse workers, who have no branch manager) go straight to the final step.
-  const staff = await AdminUserModel.find({ active: true }, { reportsTo: 1, role: 1, name: 1 }).lean();
-  const people = staff.map((u) => ({ id: String(u._id), reportsTo: u.reportsTo, final: (PERMISSIONS[u.role as keyof typeof PERMISSIONS] as readonly string[]).includes('overtime:approve') }));
-  const staffName = new Map(staff.map((u) => [String(u._id), u.name]));
+  const { people, name: staffName } = await approvalPeople();
   const firstStep = (managerId: string) => {
     const bm = branchManagerOf(managerId, people);
     if (!bm) return { status: 'manager_ok' as const };

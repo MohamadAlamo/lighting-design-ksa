@@ -337,6 +337,9 @@ export default function OvertimePage() {
   const [settings, setSettings] = useState<ShiftSettings | null>(null);
   const [managers, setManagers] = useState<{ id: string; name: string }[]>([]);
   const [items, setItems] = useState<OvertimeView[] | null>(null);
+  // everything waiting for my approval, whatever the month (a day logged late can be in last month)
+  const [awaiting, setAwaiting] = useState<OvertimeView[]>([]);
+  const [awaitingOnly, setAwaitingOnly] = useState(false);
   const [month, setMonth] = useState(riyadhToday().slice(0, 7));
   const [status, setStatus] = useState(approver ? 'manager_ok' : payer ? 'approved' : '');
   const [manager, setManager] = useState('');
@@ -344,11 +347,16 @@ export default function OvertimePage() {
   const [reviewNote, setReviewNote] = useState('');
 
   const loadWorkers = () => api<{ items: WorkerView[] }>('/admin/workers').then((r) => setWorkers(r.items));
-  const loadItems = () =>
-    api<{ items: OvertimeView[] }>(`/admin/overtime?month=${month}&status=${status}&manager=${manager}`).then((r) => {
+  const loadItems = () => {
+    void api<{ items: OvertimeView[] }>('/admin/overtime/awaiting').then((r) => {
+      setAwaiting(r.items);
+      if (!r.items.length) setAwaitingOnly(false);
+    });
+    return api<{ items: OvertimeView[] }>(`/admin/overtime?month=${month}&status=${status}&manager=${manager}`).then((r) => {
       setItems(r.items);
       setSel([]);
     });
+  };
   useEffect(() => {
     void loadWorkers();
     void api<{ items: { id: string; name: string }[] }>('/admin/overtime/managers').then((r) => setManagers(r.items));
@@ -359,9 +367,10 @@ export default function OvertimePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, status, manager]);
 
+  const shown = awaitingOnly ? awaiting : items;
   const totals = useMemo(() => {
     const m = new Map<string, { name: string; minutes: number; approved: number }>();
-    for (const o of items ?? []) {
+    for (const o of shown ?? []) {
       if (o.status === 'rejected') continue;
       const e = m.get(o.workerId) ?? { name: o.workerName, minutes: 0, approved: 0 };
       e.minutes += o.minutes;
@@ -369,7 +378,7 @@ export default function OvertimePage() {
       m.set(o.workerId, e);
     }
     return [...m.values()].sort((a, b) => b.minutes - a.minutes);
-  }, [items]);
+  }, [shown]);
 
   const review = async (s: 'approved' | 'rejected') => {
     if (!sel.length) return;
@@ -384,7 +393,7 @@ export default function OvertimePage() {
   };
   // in order: the branch manager approves first, then Anas or the owner
   const canAct = (o: OvertimeView) => (o.status === 'pending' && !!o.branchManagerId && o.branchManagerId === me.id) || (o.status === 'manager_ok' && approver);
-  const pendingIds = (items ?? []).filter(canAct).map((o) => o.id);
+  const pendingIds = (shown ?? []).filter(canAct).map((o) => o.id);
   const stage = (o: OvertimeView) =>
     o.status === 'pending' ? t('admin.otWaitingFor', { name: o.branchManagerName ?? t('admin.otManager') })
     : o.status === 'manager_ok' ? (o.managerOkBy ? t('admin.otManagerOkBy', { name: o.managerOkBy }) : t('admin.otWaitingFinal'))
@@ -446,6 +455,14 @@ export default function OvertimePage() {
           ) : null}
         </div>
 
+        {awaiting.length ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-gold/60 bg-gold/[0.1] px-4 py-3">
+            <span className="text-[0.9rem] text-cream">{t('admin.otAwaitingYou', { count: awaiting.length })}</span>
+            <button type="button" className="text-[0.82rem] text-gold" onClick={() => { setAwaitingOnly(!awaitingOnly); setSel([]); }}>
+              {awaitingOnly ? t('admin.otShowMonth') : t('admin.otShowAwaiting')}
+            </button>
+          </div>
+        ) : null}
         {pendingIds.length ? (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-3">
             <button type="button" className="text-[0.8rem] text-gold" onClick={() => setSel(sel.length === pendingIds.length ? [] : pendingIds)}>
@@ -528,7 +545,7 @@ export default function OvertimePage() {
               </tr>
             </thead>
             <tbody>
-              {(items ?? []).map((o) => (
+              {(shown ?? []).map((o) => (
                 <tr key={o.id} className="border-t border-[rgba(176,162,141,0.1)] align-top">
                   {pendingIds.length ? (
                     <td className="p-2">
@@ -559,7 +576,7 @@ export default function OvertimePage() {
               ))}
             </tbody>
           </table>
-          {items && !items.length ? <p className="py-6 text-center text-muted">{t('admin.otEmpty')}</p> : null}
+          {shown && !shown.length ? <p className="py-6 text-center text-muted">{t('admin.otEmpty')}</p> : null}
         </div>
 
         {totals.length ? (
