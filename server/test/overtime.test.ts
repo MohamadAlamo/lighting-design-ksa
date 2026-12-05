@@ -68,6 +68,8 @@ test('approval goes in order: branch manager, then Anas or the owner', () => {
 test('permissions', () => {
   assert.ok(can('owner', 'products:publish'));
   for (const r of ['general_manager', 'manager', 'data_entry'] as const) assert.ok(!can(r, 'products:publish'), r);
+  // the store manager sees neither overtime nor the activity log
+  for (const p of ['overtime:submit', 'overtime:read', 'overtime:approve', 'audit:read'] as const) assert.ok(!can('manager', p), p);
   assert.ok(can('accountant', 'overtime:pay'));
   assert.ok(!can('owner', 'overtime:pay'));
   assert.ok(!can('accountant', 'overtime:submit'));
