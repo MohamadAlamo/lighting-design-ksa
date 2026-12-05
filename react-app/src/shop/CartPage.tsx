@@ -81,7 +81,7 @@ export default function CartPage() {
           >
             <label className="text-[0.7rem] uppercase tracking-[0.16em] text-muted" htmlFor="code">{t('cart.code')}</label>
             <div className="flex gap-2">
-              <input id="code" value={draft} onChange={(e) => setDraft(e.target.value.toUpperCase())} dir="ltr" className="min-w-0 flex-1 rounded-full border border-[rgba(176,162,141,0.28)] bg-inkDeep px-4 py-2.5 text-[0.88rem] uppercase text-cream outline-none focus:border-gold" />
+              <input id="code" value={draft} onChange={(e) => setDraft(e.target.value.toUpperCase())} dir="ltr" className="min-w-0 flex-1 border border-[rgba(176,162,141,0.28)] bg-inkDeep px-4 py-2.5 text-[0.88rem] uppercase text-cream outline-none focus:border-gold" />
               <button type="submit" className="ld-btn ld-btn-outline px-5 text-[0.72rem] uppercase tracking-[0.14em]">{t('cart.apply')}</button>
             </div>
             {code && codeMsg ? <span className={`text-[0.78rem] ${quote?.codeStatus === 'applied' ? 'text-gold' : 'text-[#e08b77]'}`}>{codeMsg}</span> : null}

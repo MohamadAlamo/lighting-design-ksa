@@ -24,15 +24,15 @@ export default function Summary({ quote, children, compactLines = false, arrange
     </div>
   );
   return (
-    <aside className="flex flex-col gap-2 border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-6 lg:sticky lg:top-24">
+    <aside className="flex flex-col gap-2 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-6 sm:p-7 lg:sticky lg:top-24">
       <h2 className="mb-2 font-display text-[1.6rem] font-light">{t('cart.summary')}</h2>
       {compactLines && quote ? (
         <ul className="mb-3 flex flex-col gap-3 border-b border-[rgba(176,162,141,0.14)] pb-4">
           {quote.lines.filter((l) => !l.issue).map((l) => (
             <li key={l.key} className="flex items-center gap-3">
-              <span className="relative h-14 w-14 shrink-0 overflow-hidden bg-ink">
+              <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-ink">
                 {l.image ? <img src={l.image} alt="" className="h-full w-full object-cover" /> : null}
-                <span className="absolute -end-0 -top-0 grid h-5 min-w-5 place-items-center bg-copper px-1 text-[0.68rem] text-ink">{l.qty}</span>
+                <span className="absolute end-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.68rem] font-semibold text-ink">{l.qty}</span>
               </span>
               <span className="min-w-0 flex-1 text-[0.85rem] leading-[1.4]">
                 {bi(l.name)}

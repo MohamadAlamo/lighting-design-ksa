@@ -68,6 +68,20 @@
   font-size: 1rem;
 }
 
+/* Fields: soft corners and a gentle focus glow */
+.ld-store input:not([type='checkbox']):not([type='radio']),
+.ld-store select,
+.ld-store textarea {
+  border-radius: 12px;
+}
+.ld-store input:not([type='checkbox']):not([type='radio']):focus-visible,
+.ld-store select:focus-visible,
+.ld-store textarea:focus-visible {
+  outline: none;
+  border-color: #d2ab6e;
+  box-shadow: 0 0 0 3px rgba(210, 171, 110, 0.28);
+}
+
 /* Product options: big rounded cards */
 .ld-opt {
   border-radius: 18px;
