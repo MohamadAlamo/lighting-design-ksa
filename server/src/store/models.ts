@@ -94,7 +94,10 @@ const AdminUserSchema = new Schema(
     name: { type: String, required: true },
     role: { type: String, enum: ROLES, required: true },
     reportsTo: { type: String, default: null }, // the manager above (overtime: a manager sees their own team and every team under it)
+    phone: { type: String, default: null }, // +9665XXXXXXXX
+    branch: { type: String, default: null }, // showroom key, for reference only
     passwordHash: { type: String, required: true, select: false },
+    sessionVersion: { type: Number, default: 0 }, // bumped on a new email or password: older sessions stop working
     active: { type: Boolean, default: true },
     lastLoginAt: Date,
   },
