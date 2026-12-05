@@ -171,11 +171,11 @@ staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res
   if (typeof req.query.status === 'string' && req.query.status) q.status = req.query.status;
   if (typeof req.query.worker === 'string' && req.query.worker) q.workerId = req.query.worker;
   const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : '';
-  // payment filter for the accountant: "unpaid" means every approved hour not paid yet, from any month
+  // payment filter for the accountant, within the chosen month
   const paid = req.query.paid === 'unpaid' || req.query.paid === 'paid' ? req.query.paid : '';
   if (paid === 'unpaid') Object.assign(q, { status: 'approved', paidAt: null });
   else if (paid === 'paid') Object.assign(q, { status: 'approved', paidAt: { $ne: null } });
-  if (month && paid !== 'unpaid') q.date = { $gte: `${month}-01`, $lte: `${month}-31` };
+  if (month) q.date = { $gte: `${month}-01`, $lte: `${month}-31` };
   const list = await OvertimeModel.find(q).sort({ date: -1, createdAt: -1 }).limit(1000).lean();
   res.json({ items: list.map(otView) });
 });

@@ -439,7 +439,7 @@ export default function OvertimePage() {
         }
       >
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label={t('admin.otMonth')}><Input type="month" dir="ltr" value={month} disabled={paid === 'unpaid'} onChange={(e) => setMonth(e.target.value)} /></Field>
+          <Field label={t('admin.otMonth')}><Input type="month" dir="ltr" value={month} onChange={(e) => setMonth(e.target.value)} /></Field>
           <Field label={t('order.status')}>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">{t('admin.allOrders')}</option>
@@ -450,7 +450,7 @@ export default function OvertimePage() {
             <Field label={t('admin.otPayment')}>
               <Select value={paid} onChange={(e) => setPaid(e.target.value as typeof paid)}>
                 <option value="">{t('admin.allOrders')}</option>
-                <option value="unpaid">{t('admin.otUnpaidAll')}</option>
+                <option value="unpaid">{t('admin.otNotPaid')}</option>
                 <option value="paid">{t('admin.otPaid')}</option>
               </Select>
             </Field>
