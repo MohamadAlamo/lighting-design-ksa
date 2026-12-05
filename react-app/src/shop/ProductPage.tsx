@@ -12,22 +12,25 @@ function Specs({ p, v }: { p: StoreProduct; v: StoreVariant }) {
   const u = (k: 'cm' | 'kg' | 'W' | 'K' | 'V') => (lang === 'ar' ? { cm: 'سم', kg: 'كجم', W: 'واط', K: 'كلفن', V: 'فولت' }[k] : k);
   const cm = (n?: number) => (n ? `${n} ${u('cm')}` : '');
   const yn = (b?: boolean) => (b === undefined ? '' : b ? s('yes') : s('no'));
+  // décor pieces and vases come without bulb or size details: read them as empty
+  const b: Partial<StoreVariant['bulb']> = v.bulb ?? {};
+  const d: Partial<StoreVariant['dims']> = v.dims ?? {};
   const rows: [string, string | number | undefined][] = [
     [s('sku'), v.sku],
     [s('material'), p.materials.map((m) => label('material', m)).join(lang === 'ar' ? '، ' : ', ')],
-    [s('height'), v.dims.height === 'adjustable' ? s('adjustable') : cm(v.dims.height as number | undefined)],
-    [s('width'), cm(v.dims.width)],
-    [s('shade'), cm(v.dims.shade)],
-    [s('canopy'), cm(v.dims.canopy)],
-    [s('projection'), cm(v.dims.projection)],
-    [s('cable'), cm(v.dims.cable)],
-    [s('weight'), v.dims.weight ? `${v.dims.weight} ${u('kg')}` : ''],
-    [s('bulb'), v.bulb.type ? `${v.bulb.count && v.bulb.count > 1 ? `${v.bulb.count} × ` : ''}${label('bulb', v.bulb.type)}` : ''],
-    [s('included'), yn(v.bulb.included)],
-    [s('watt'), v.bulb.watt ? `${v.bulb.watt} ${u('W')}` : ''],
-    [s('colorTemp'), v.bulb.colorTemp === 'tunable' ? s('tunable') : v.bulb.colorTemp ? `${v.bulb.colorTemp} ${u('K')}` : ''],
-    [s('voltage'), v.bulb.voltage ? `${v.bulb.voltage} ${u('V')}` : ''],
-    [s('dimmable'), yn(v.bulb.dimmable)],
+    [s('height'), d.height === 'adjustable' ? s('adjustable') : cm(d.height as number | undefined)],
+    [s('width'), cm(d.width)],
+    [s('shade'), cm(d.shade)],
+    [s('canopy'), cm(d.canopy)],
+    [s('projection'), cm(d.projection)],
+    [s('cable'), cm(d.cable)],
+    [s('weight'), d.weight ? `${d.weight} ${u('kg')}` : ''],
+    [s('bulb'), b.type ? `${b.count && b.count > 1 ? `${b.count} × ` : ''}${label('bulb', b.type)}` : ''],
+    [s('included'), yn(b.included)],
+    [s('watt'), b.watt ? `${b.watt} ${u('W')}` : ''],
+    [s('colorTemp'), b.colorTemp === 'tunable' ? s('tunable') : b.colorTemp ? `${b.colorTemp} ${u('K')}` : ''],
+    [s('voltage'), b.voltage ? `${b.voltage} ${u('V')}` : ''],
+    [s('dimmable'), yn(b.dimmable)],
   ];
   return (
     <div>
@@ -86,7 +89,7 @@ export default function ProductPage() {
     shopApi.product(slug).then(setData).catch(() => setMissing(true));
   }, [slug]);
 
-  // on phones the price bar is fixed at the bottom: lift the floating buttons above it
+  // on phones the price bar is fixed at the bottom: the floating buttons step aside
   useEffect(() => {
     document.body.classList.add('ld-buybar');
     return () => document.body.classList.remove('ld-buybar');

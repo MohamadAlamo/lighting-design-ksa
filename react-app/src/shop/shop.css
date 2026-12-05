@@ -87,10 +87,11 @@
   animation: ld-bump 0.45s cubic-bezier(0.4, 0, 0.6, 1);
 }
 
-/* Phone: the price bar sits at the bottom, so the floating buttons move up */
+/* Phone product page: the price bar takes the bottom edge, and the page has its own
+   WhatsApp button, so the floating buttons step aside instead of covering the options */
 @media (max-width: 1023px) {
   body.ld-buybar .ld-floaters {
-    bottom: 104px;
+    display: none;
   }
 }
 
