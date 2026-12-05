@@ -38,7 +38,7 @@ export default function CartPage() {
               const max = Math.min(MAX_QTY, q?.maxQty ?? MAX_QTY);
               return (
                 <li key={k} className="flex gap-4 border-b border-[rgba(176,162,141,0.14)] py-6 sm:gap-6">
-                  <Link to={`/shop/${line.slug}`} className="h-28 w-24 shrink-0 overflow-hidden bg-ink2 sm:h-36 sm:w-32">
+                  <Link to={`/shop/${line.slug}`} className="h-28 w-24 shrink-0 overflow-hidden rounded-[16px] bg-ink2 sm:h-36 sm:w-32">
                     {q?.image ? <img src={q.image} alt="" className="h-full w-full object-cover" /> : null}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -54,10 +54,10 @@ export default function CartPage() {
                     {q && !q.issue && q.qty > 1 ? <span className="text-[0.78rem] text-muted">{t('cart.each', { price: money(q.unitPrice) })}</span> : null}
                     {q?.issue ? <span className="text-[0.82rem] text-[#e08b77]">{t(`cart.issues.${q.issue}`, { max: q.maxQty ?? 0 })}</span> : null}
                     <div className="mt-auto flex items-center gap-5 pt-2">
-                      <div className="flex items-center border border-[rgba(176,162,141,0.3)]" aria-label={t('cart.qty')}>
-                        <button type="button" onClick={() => setQty(k, line.qty - 1)} disabled={line.qty <= 1} className="h-9 w-9 text-cream disabled:opacity-30" aria-label="−">−</button>
+                      <div className="flex items-center rounded-full border border-[rgba(176,162,141,0.3)] px-1" aria-label={t('cart.qty')}>
+                        <button type="button" onClick={() => setQty(k, line.qty - 1)} disabled={line.qty <= 1} className="h-10 w-10 rounded-full text-cream transition-colors hover:bg-copper/15 disabled:opacity-30" aria-label="−">−</button>
                         <span className="w-8 text-center text-[0.9rem]">{line.qty}</span>
-                        <button type="button" onClick={() => setQty(k, line.qty + 1)} disabled={line.qty >= max} className="h-9 w-9 text-cream disabled:opacity-30" aria-label="+">+</button>
+                        <button type="button" onClick={() => setQty(k, line.qty + 1)} disabled={line.qty >= max} className="h-10 w-10 rounded-full text-cream transition-colors hover:bg-copper/15 disabled:opacity-30" aria-label="+">+</button>
                       </div>
                       <button type="button" onClick={() => removeLine(k)} className="text-[0.75rem] uppercase tracking-[0.16em] text-muted underline-offset-4 hover:text-cream hover:underline">
                         {t('cart.remove')}

@@ -7,7 +7,7 @@ import { PageTitle, Panel } from './ui';
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-5">
+    <div className="rounded-[20px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-5">
       <span className="block text-[0.7rem] uppercase tracking-[0.16em] text-muted">{label}</span>
       <span className="mt-2 block font-sans text-[1.7rem] font-light leading-none text-cream">{value}</span>
       {sub ? <span className="mt-2 block text-[0.78rem] text-muted">{sub}</span> : null}
@@ -59,7 +59,7 @@ function DailyChart({ data }: { data: DashboardView['daily'] }) {
             })}
           </svg>
           {h ? (
-            <div className="pointer-events-none absolute top-0 border border-[rgba(176,162,141,0.25)] bg-ink px-3 py-2 text-[0.78rem] shadow-lg" style={{ left: `min(calc(${((pad + (hover! + 0.5) * bw) / W) * 100}% + 8px), calc(100% - 150px))` }}>
+            <div className="pointer-events-none absolute top-0 rounded-[10px] border border-[rgba(176,162,141,0.25)] bg-ink px-3 py-2 text-[0.78rem] shadow-lg" style={{ left: `min(calc(${((pad + (hover! + 0.5) * bw) / W) * 100}% + 8px), calc(100% - 150px))` }}>
               <span className="block text-muted">{fmtDay(h.date)}</span>
               <span className="block text-cream">{money(h.revenue)}</span>
               <span className="block text-muted">{t('admin.dbOrdersN', { count: h.orders })}</span>

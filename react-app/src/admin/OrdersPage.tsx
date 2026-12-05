@@ -17,7 +17,7 @@ const tone: Record<OrderStatus, string> = {
 };
 function Badge({ s }: { s: OrderStatus }) {
   const { t } = useLang();
-  return <span className={`whitespace-nowrap px-2 py-0.5 text-[0.7rem] uppercase tracking-[0.1em] ${tone[s]}`}>{t(`order.statuses.${s}`)}</span>;
+  return <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.7rem] uppercase tracking-[0.1em] ${tone[s]}`}>{t(`order.statuses.${s}`)}</span>;
 }
 const when = (iso: string, lang: string) =>
   new Date(iso).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -38,7 +38,7 @@ export function OrdersList() {
     return () => window.clearTimeout(id);
   }, [status, q]);
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
-  const chip = (on: boolean) => `whitespace-nowrap border px-3 py-1.5 text-[0.75rem] ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted hover:text-cream'}`;
+  const chip = (on: boolean) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[0.75rem] ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted hover:text-cream'}`;
 
   return (
     <>

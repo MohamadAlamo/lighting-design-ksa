@@ -44,7 +44,7 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
     <Panel title={t('admin.otWorkers')} actions={canEdit ? <Button tone="ghost" onClick={() => setEdit(empty)}>{t('admin.otAddWorker')}</Button> : null}>
       {!canEdit ? <p className="mb-3 text-[0.8rem] text-muted">{t('admin.otOwnerAdds')}</p> : null}
       {edit ? (
-        <div className="mb-5 grid gap-3 border border-[rgba(176,162,141,0.16)] p-4 md:grid-cols-3">
+        <div className="mb-5 grid gap-3 rounded-[18px] border border-[rgba(176,162,141,0.16)] p-4 md:grid-cols-3">
           <Field label={t('admin.name')}><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
           <Field label={t('admin.otEmployeeNo')}><Input dir="ltr" value={edit.employeeNo} onChange={(e) => setEdit({ ...edit, employeeNo: e.target.value })} /></Field>
           <Field label={t('admin.otManager')}>
@@ -72,7 +72,7 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
             <span className="mb-2 block text-[0.7rem] uppercase tracking-[0.14em] text-copper">{mgr}</span>
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((w) => (
-                <li key={w.id} className={`flex items-center justify-between gap-3 border border-[rgba(176,162,141,0.14)] px-3 py-2 ${w.active ? '' : 'opacity-50'}`}>
+                <li key={w.id} className={`flex items-center justify-between gap-3 rounded-[12px] border border-[rgba(176,162,141,0.14)] px-3.5 py-2 ${w.active ? '' : 'opacity-50'}`}>
                   <span className="min-w-0">
                     <span className="block truncate">{w.name}</span>
                     <span className="text-[0.72rem] text-muted">
@@ -147,7 +147,7 @@ function LogForm({ workers, onDone }: { workers: WorkerView[]; onDone: () => voi
             const on = picked.includes(w.id);
             return (
               <button key={w.id} type="button" onClick={() => setPicked(on ? picked.filter((x) => x !== w.id) : [...picked, w.id])}
-                className={`border px-3 py-1.5 text-[0.82rem] ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted hover:text-cream'}`}>
+                className={`rounded-full border px-3.5 py-1.5 text-[0.82rem] ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted hover:text-cream'}`}>
                 {on ? '✓ ' : ''}{w.name}
               </button>
             );
@@ -252,7 +252,7 @@ export default function OvertimePage() {
       <Panel
         title={t('admin.otEntries')}
         actions={
-          <a href={`/api/admin/overtime/export?month=${month}`} download className="border border-[rgba(210,171,110,0.45)] px-4 py-2 text-[0.72rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">
+          <a href={`/api/admin/overtime/export?month=${month}`} download className="ld-btn ld-btn-sm border border-[rgba(210,171,110,0.45)] px-4 text-[0.72rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">
             {t('admin.otExport')}
           </a>
         }
@@ -276,7 +276,7 @@ export default function OvertimePage() {
         </div>
 
         {approver && pendingIds.length ? (
-          <div className="mb-4 flex flex-wrap items-center gap-3 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-3">
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-3">
             <button type="button" className="text-[0.8rem] text-gold" onClick={() => setSel(sel.length === pendingIds.length ? [] : pendingIds)}>
               {sel.length === pendingIds.length ? t('admin.otNone') : t('admin.otSelectPending', { count: pendingIds.length })}
             </button>
@@ -316,7 +316,7 @@ export default function OvertimePage() {
                               <td className="whitespace-nowrap px-3 py-2">{time12(o.from, lang)} – {time12(o.to, lang)}{o.loggedBy ? <span className="block text-[0.7rem] text-muted">{t('admin.otLoggedBy', { name: o.loggedBy })}</span> : null}</td>
                               <td className="px-3 py-2 text-gold">{t('team.hoursN', { h: hours(o.minutes) })}</td>
                               <td className="py-2 pe-3">
-                                <span className={`px-2 py-0.5 text-[0.66rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
+                                <span className={`rounded-full px-2.5 py-0.5 text-[0.66rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
                                 {o.note ? <span className="block text-[0.72rem] text-sand">“{o.note}”</span> : null}
                               </td>
                               <td className="py-2 text-end text-[0.72rem]">
@@ -373,7 +373,7 @@ export default function OvertimePage() {
                   {managers.length > 1 ? <td className="p-2 text-muted">{o.managerName}</td> : null}
                   <td className="p-2 text-muted">{o.loggedBy ?? '—'}</td>
                   <td className="p-2">
-                    <span className={`px-2 py-0.5 text-[0.68rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[0.68rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
                     {o.reviewedBy ? <span className="block text-[0.7rem] text-muted">{o.reviewedBy}{o.reviewNote ? ` — ${o.reviewNote}` : ''}</span> : null}
                     {o.paidAt ? <span className="mt-1 block text-[0.7rem] text-[#9cc5a4]">✓ {t('admin.otPaid')} · {o.paidBy}</span> : null}
                   </td>
@@ -392,7 +392,7 @@ export default function OvertimePage() {
             <h3 className="mb-3 text-[0.72rem] uppercase tracking-[0.16em] text-muted">{t('admin.otTotals')}</h3>
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {totals.map((x) => (
-                <li key={x.name} className="flex justify-between border border-[rgba(176,162,141,0.12)] px-3 py-2 text-[0.85rem]">
+                <li key={x.name} className="flex justify-between rounded-[12px] border border-[rgba(176,162,141,0.12)] px-3.5 py-2 text-[0.85rem]">
                   <span>{x.name}</span>
                   <span><span className="text-gold">{hours(x.minutes)}</span> <span className="text-[0.72rem] text-muted">({t('admin.otApprovedHours', { h: hours(x.approved) })})</span></span>
                 </li>
