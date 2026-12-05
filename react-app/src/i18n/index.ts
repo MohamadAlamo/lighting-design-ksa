@@ -278,7 +278,7 @@ const en = {
     variants: 'Variants',
     addVariant: 'Add variant',
     variantName: 'Option name',
-    price: 'Price (SAR, incl. VAT)',
+    price: 'Price (\u20C1, incl. VAT)',
     compareAt: 'Was price',
     stock: 'Stock',
     color: 'Colour',
@@ -291,7 +291,7 @@ const en = {
     code: 'Code (empty = automatic)',
     kind: 'Type',
     percent: 'Percent',
-    fixed: 'Fixed amount (SAR)',
+    fixed: 'Fixed amount (\u20C1)',
     value: 'Value',
     scope: 'Applies to',
     scopeAll: 'Everything',
@@ -330,7 +330,7 @@ const en = {
     addonsHint: 'Shown as tick boxes on the product page; the price is added per piece and includes VAT.',
     addonBulbs: 'With bulbs',
     addonDimmer: 'With dimmer',
-    addonPrice: 'Extra price (SAR, incl. VAT)',
+    addonPrice: 'Extra price (\u20C1, incl. VAT)',
     sentForApproval: 'Sent for approval — the owner will review it.',
     submitForApproval: 'Submit for approval',
     pendingOwner: 'Changes by {{name}} are waiting for your approval.',
@@ -740,7 +740,7 @@ const ar: Dict = {
     variants: 'الخيارات',
     addVariant: 'إضافة خيار',
     variantName: 'اسم الخيار',
-    price: 'السعر (ريال، شامل الضريبة)',
+    price: 'السعر (\u20C1، شامل الضريبة)',
     compareAt: 'السعر قبل الخصم',
     stock: 'المخزون',
     color: 'اللون',
@@ -753,7 +753,7 @@ const ar: Dict = {
     code: 'الكود (فارغ = تلقائي)',
     kind: 'النوع',
     percent: 'نسبة مئوية',
-    fixed: 'مبلغ ثابت (ريال)',
+    fixed: 'مبلغ ثابت (\u20C1)',
     value: 'القيمة',
     scope: 'يطبّق على',
     scopeAll: 'كل المنتجات',
@@ -792,7 +792,7 @@ const ar: Dict = {
     addonsHint: 'تظهر كخيارات في صفحة المنتج، ويُضاف السعر لكل قطعة شاملاً الضريبة.',
     addonBulbs: 'مع اللمبات',
     addonDimmer: 'مع ديمر',
-    addonPrice: 'السعر الإضافي (ر.س شامل الضريبة)',
+    addonPrice: 'السعر الإضافي (\u20C1، شامل الضريبة)',
     sentForApproval: 'تم الإرسال للموافقة — سيراجعه المالك.',
     submitForApproval: 'إرسال للموافقة',
     pendingOwner: 'تعديلات {{name}} بانتظار موافقتك.',
@@ -949,7 +949,9 @@ export function useLang() {
     void inst.changeLanguage(next);
   };
   const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-SA', { maximumFractionDigits: 2 });
-  const money = (n: number) => (lang === 'ar' ? `${nf.format(n)} ر.س` : `SAR ${nf.format(n)}`);
+  // Saudi riyal sign, left of the number in both languages with a space between (SAMA rules).
+  // The left-to-right isolate keeps it on the left inside Arabic sentences too.
+  const money = (n: number) => `\u2066\u20C1\u00A0${nf.format(n)}\u2069`;
   const bi = (v?: { en?: string; ar?: string } | null) => (v ? (lang === 'ar' ? v.ar || v.en : v.en || v.ar) ?? '' : '');
   const label = <K extends keyof typeof LABELS>(group: K, key?: string | null) => {
     if (!key) return '';
