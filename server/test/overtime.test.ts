@@ -91,3 +91,12 @@ test('the same worker cannot be logged twice for overlapping time', () => {
   assert.ok(!stretchesOverlap({ date: '2026-12-06', from: '07:00', to: '09:00' }, { date: '2026-12-06', from: '19:00', to: '22:00' }));
   assert.ok(stretchesOverlap({ date: '2026-12-06', from: '22:00', to: '02:00' }, { date: '2026-12-07', from: '01:00', to: '03:00' }));
 });
+
+test('place of work: another place must be typed in', async () => {
+  const { OvertimeInput } = await import('../src/store/schemas.js');
+  const base = { workerIds: ['a'], date: '2026-12-06', from: '17:00', to: '20:00' };
+  assert.ok(OvertimeInput.safeParse({ ...base, place: 'dammam' }).success);
+  assert.ok(!OvertimeInput.safeParse({ ...base, place: 'other' }).success);
+  assert.ok(OvertimeInput.safeParse({ ...base, place: 'other', placeOther: 'Jubail' }).success);
+  assert.ok(!OvertimeInput.safeParse({ ...base, place: 'jeddah' }).success);
+});

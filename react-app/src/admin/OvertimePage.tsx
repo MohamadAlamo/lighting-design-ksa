@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BRANCH_KEYS, BRANCH_NAMES, SHIFT_TYPES, dayOff, splitOvertime, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkerView } from '@schemas';
+import { BRANCH_CITY, BRANCH_KEYS, BRANCH_NAMES, SHIFT_TYPES, WORK_PLACES, WORK_PLACE_NAMES, dayOff, splitOvertime, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { time12 } from './time';
@@ -216,7 +216,8 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
   const [to, setTo] = useState('21:00');
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
-  const [place, setPlace] = useState<ShowroomKey | ''>('');
+  const [place, setPlace] = useState<WorkPlace | ''>('');
+  const [placeOther, setPlaceOther] = useState('');
   const [others, setOthers] = useState<WorkerView[] | null>(null);
   const [showOthers, setShowOthers] = useState(false);
   const [msg, setMsg] = useState('');
@@ -226,8 +227,9 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
   const otherTeams = (others ?? []).filter((w) => !mine.has(w.id));
   const everyone = [...active, ...otherTeams];
   const pickedWorkers = everyone.filter((w) => picked.includes(w.id));
-  // where the work was done: chosen by hand, else the branch of the first picked worker
-  const where = (place || pickedWorkers[0]?.branch || active[0]?.branch || BRANCH_KEYS[0]) as ShowroomKey;
+  // where the work was done: chosen by hand, else the city of the first picked worker's branch
+  const home = (pickedWorkers[0]?.branch || active[0]?.branch || BRANCH_KEYS[0]) as ShowroomKey;
+  const where: WorkPlace = place || BRANCH_CITY[home];
   const off = validTime(from) && validTime(to) ? dayOff(date, settings) : { off: false };
   // the overtime for each kind of working day among the picked workers (installation if none picked yet)
   const kinds = [...new Set((pickedWorkers.length ? pickedWorkers : [{ shift: 'installation' as ShiftType }]).map((w) => w.shift))];
@@ -241,9 +243,10 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
   const submit = async () => {
     setMsg('');
     if (!picked.length) return setMsg(t('admin.otPickWorkers'));
+    if (where === 'other' && placeOther.trim().length < 2) return setMsg(t('admin.otPlaceOtherNeeded'));
     setBusy(true);
     try {
-      const r = await api<{ skipped: string[] }>('/admin/overtime', { method: 'POST', json: { workerIds: picked, date, from, to, place: where, note } });
+      const r = await api<{ skipped: string[] }>('/admin/overtime', { method: 'POST', json: { workerIds: picked, date, from, to, place: where, placeOther: where === 'other' ? placeOther : '', note } });
       setPicked([]);
       setNote('');
       setMsg([t('admin.otSaved'), r.skipped?.length ? t('admin.otSkipped', { names: r.skipped.join('، ') }) : ''].filter(Boolean).join(' '));
@@ -270,9 +273,10 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
         <Field label={t('admin.otStarted')}><Input type="time" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label={t('admin.otFinished')} hint={worked && to <= from ? t('admin.otNextDay') : undefined}><Input type="time" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label={t('admin.otPlace')}>
-          <Select value={where} onChange={(e) => setPlace(e.target.value as ShowroomKey)}>
-            {BRANCH_KEYS.map((k) => <option key={k} value={k}>{bi(BRANCH_NAMES[k])}</option>)}
+          <Select value={where} onChange={(e) => setPlace(e.target.value as WorkPlace)}>
+            {WORK_PLACES.map((k) => <option key={k} value={k}>{bi(WORK_PLACE_NAMES[k])}</option>)}
           </Select>
+          {where === 'other' ? <Input className="mt-2" placeholder={t('admin.otPlaceOther')} value={placeOther} onChange={(e) => setPlaceOther(e.target.value)} /> : null}
         </Field>
       </div>
 
@@ -531,7 +535,7 @@ export default function OvertimePage() {
                   <td className="whitespace-nowrap p-2">
                     {time12(o.from, lang)} – {time12(o.to, lang)}
                     {o.workedMinutes ? <span className="block text-[0.72rem] text-muted">{t('admin.otWorked')}: {hours(o.workedMinutes)}</span> : null}
-                    {o.place ? <span className="block text-[0.72rem] text-muted">{bi(BRANCH_NAMES[o.place])}</span> : null}
+                    {o.place ? <span className="block text-[0.72rem] text-muted">{o.place === 'other' ? o.placeOther : bi(WORK_PLACE_NAMES[o.place])}</span> : null}
                   </td>
                   <td className="p-2"><span className="text-gold">{hours(o.minutes)}</span><Breakdown o={o} /></td>
                   {managers.length > 1 ? <td className="p-2 text-muted">{o.managerName}</td> : null}

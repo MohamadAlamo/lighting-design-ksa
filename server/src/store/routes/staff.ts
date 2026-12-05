@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { storeConfig } from '../env.js';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { AdminUserModel, OrderModel, OvertimeModel, SettingModel, WorkerModel } from '../models.js';
-import { BRANCH_NAMES, DEFAULT_SHIFT_SETTINGS, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkerView } from '../schemas.js';
+import { DEFAULT_SHIFT_SETTINGS, WORK_PLACE_NAMES, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '../schemas.js';
 import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit } from '../audit.js';
 import { dayOff, minutesBetween, removalCheck, splitOvertime, stretchesOverlap, teamBelow } from '../overtime-rules.js';
@@ -57,7 +57,7 @@ const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-li
   createdAt: new Date(o.createdAt).toISOString(),
   paidAt: o.paidAt ? new Date(o.paidAt).toISOString() : undefined, paidBy: o.paidBy ?? undefined, loggedBy: o.loggedBy ?? undefined, loggedById: o.loggedById ?? undefined,
   workedMinutes: o.workedMinutes ?? undefined, before: o.before ?? undefined, after: o.after ?? undefined, gap: o.gap ?? undefined,
-  offDay: o.offDay ?? undefined, holiday: o.holiday ?? undefined, place: o.place ?? undefined, shift: o.shift ?? undefined,
+  offDay: o.offDay ?? undefined, holiday: o.holiday ?? undefined, place: o.place ?? undefined, placeOther: o.placeOther ?? undefined, shift: o.shift ?? undefined,
 });
 
 // ----- working hours used to work out overtime -----
@@ -182,11 +182,11 @@ staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit')
     rows.filter((r) => r.split.overtime > 0).map(({ w, shift, split }) => ({
       workerId: String(w._id), workerName: w.name, employeeNo: w.employeeNo, managerId: w.managerId, managerName: names.get(w.managerId) ?? req.admin!.name,
       date: body.date, from: body.from, to: body.to, minutes: split.overtime, workedMinutes: split.worked,
-      before: split.before, after: split.after, gap: split.gap, offDay: split.offDay, holiday: off.holiday, shift, place: body.place,
+      before: split.before, after: split.after, gap: split.gap, offDay: split.offDay, holiday: off.holiday, shift, place: body.place, placeOther: body.place === 'other' ? body.placeOther : undefined,
       note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id,
     })),
   );
-  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${body.from}–${body.to} on ${body.date} at ${BRANCH_NAMES[body.place].en} for ${docs.map((d) => `${d.workerName} (${round2((d.minutes ?? 0) / 60)}h)`).join(', ')}`);
+  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${body.from}–${body.to} on ${body.date} at ${body.place === 'other' ? body.placeOther : WORK_PLACE_NAMES[body.place].en} for ${docs.map((d) => `${d.workerName} (${round2((d.minutes ?? 0) / 60)}h)`).join(', ')}`);
   res.status(201).json({ items: docs.map((d) => otView(d.toObject())), skipped: none.map((r) => r.w.name) });
 });
 
@@ -261,7 +261,7 @@ staffRouter.get('/admin/overtime/export', requireAdmin, canSeeOvertime, async (r
   for (const o of list) det.addRow({
     d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : 'بانتظار الموافقة',
     wk: o.workedMinutes ? round2(o.workedMinutes / 60) : '', day: o.holiday ? `عطلة: ${o.holiday}` : o.offDay ? 'يوم عطلة' : 'يوم عمل',
-    pl: o.place && o.place in BRANCH_NAMES ? BRANCH_NAMES[o.place as ShowroomKey].ar : '',
+    pl: o.place === 'other' ? o.placeOther ?? '' : o.place && o.place in WORK_PLACE_NAMES ? WORK_PLACE_NAMES[o.place as WorkPlace].ar : '',
     by: o.reviewedBy ?? '', paid: o.paidAt ? riyadhDay(new Date(o.paidAt)) : '', n: o.note ?? '',
   });
   await audit(req, 'overtime.export', 'overtime', '', `Exported overtime for ${month}`);

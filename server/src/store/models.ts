@@ -214,7 +214,8 @@ const OvertimeSchema = new Schema(
     offDay: Boolean, // weekend or public holiday: all of it is overtime
     holiday: String,
     shift: { type: String, enum: SHIFT_TYPES }, // the worker's hours when it was logged
-    place: String, // branch where the work was done (a showroom key)
+    place: String, // city where the work was done (khobar, dammam, riyadh, other)
+    placeOther: String, // typed in when place is "other"
     note: String,
     loggedBy: String, // name of the person who entered it
     loggedById: String,
