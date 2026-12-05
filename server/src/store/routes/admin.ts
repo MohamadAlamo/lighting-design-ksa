@@ -328,6 +328,42 @@ adminRouter.post('/admin/qoyod/sync', requireAdmin, requirePerm('prices:write'),
 });
 
 // ---------- audit log ----------
-adminRouter.get('/admin/audit', requireAdmin, requirePerm('audit:read'), async (_req, res) => {
-  res.json({ items: await AuditModel.find().sort({ at: -1 }).limit(300).lean() });
+/** What each filter on the activity log covers. */
+const AUDIT_GROUPS: Record<string, RegExp> = {
+  products: /^product\./,
+  prices: /^price\./,
+  codes: /^discount\./,
+  orders: /^order\./,
+  overtime: /^overtime\./,
+  team: /^(user|worker)\./,
+};
+const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+adminRouter.get('/admin/audit', requireAdmin, requirePerm('audit:read'), async (req, res) => {
+  const str = (k: string) => (typeof req.query[k] === 'string' ? (req.query[k] as string).trim().slice(0, 80) : '');
+  const filter: Record<string, unknown> = {};
+  const group = AUDIT_GROUPS[str('group')];
+  if (group) filter.action = group;
+  if (str('actor')) filter['actor.id'] = str('actor');
+  // days are Saudi days: from the start of `from` to the end of `to`
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const at: Record<string, Date> = {};
+  if (day.test(str('from'))) at.$gte = new Date(`${str('from')}T00:00:00+03:00`);
+  if (day.test(str('to'))) at.$lte = new Date(`${str('to')}T23:59:59.999+03:00`);
+  const before = str('before') ? new Date(str('before')) : null; // "show more": entries older than the last one shown
+  if (before && !Number.isNaN(before.getTime())) at.$lt = before;
+  if (Object.keys(at).length) filter.at = at;
+  if (str('q')) {
+    const re = new RegExp(escapeRe(str('q')), 'i');
+    filter.$or = [{ summary: re }, { entityId: re }, { 'actor.name': re }];
+  }
+  const PAGE = 100;
+  const rows = await AuditModel.find(filter, { before: 0, after: 0 }).sort({ at: -1 }).limit(PAGE + 1).lean();
+  // everyone who appears in the log, for the person filter
+  const actors = await AuditModel.aggregate([
+    { $match: { 'actor.id': { $exists: true } } },
+    { $group: { _id: '$actor.id', name: { $last: '$actor.name' }, role: { $last: '$actor.role' } } },
+    { $sort: { name: 1 } },
+  ]);
+  res.json({ items: rows.slice(0, PAGE), more: rows.length > PAGE, actors: actors.map((a) => ({ id: a._id, name: a.name, role: a.role })) });
 });
