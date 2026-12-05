@@ -45,7 +45,7 @@ team, an overtime system for the workers, and stock linked to Qoyod.
 | --- | --- |
 | owner | everything, including publishing products and managing the team |
 | general_manager | view products, orders and dashboard; log and approve overtime |
-| manager | edit products, prices and discounts (sent for approval); orders; log overtime |
+| manager | edit products, prices and discount codes (sent for approval); orders; dashboard. No overtime, no activity log |
 | data_entry | add and edit products and prices (sent for approval) |
 | supervisor | log overtime for their team |
 | operations | view products; handle orders; log overtime |
