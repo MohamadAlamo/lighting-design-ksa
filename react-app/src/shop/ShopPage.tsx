@@ -27,6 +27,7 @@ function Card({ card }: { card: ProductCard }) {
           <img src={card.image} alt={bi(card.name)} loading="lazy" className="h-full w-full object-cover transition-transform duration-[1100ms] ease-cine group-hover:scale-[1.04]" />
         ) : null}
         <Badge card={card} />
+        {card.discountPct ? <span className="ld-sale absolute end-3.5 top-3.5">−{card.discountPct}%</span> : null}
       </div>
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <div className="min-w-0">

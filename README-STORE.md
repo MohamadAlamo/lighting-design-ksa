@@ -18,8 +18,9 @@ team, an overtime system for the workers, and stock linked to Qoyod.
   and the VAT inside the total is shown on the product, cart, checkout and order.
 - **Bulbs and dimmer** are optional extras with a fixed price per product. The same piece with
   and without extras shares one stock count.
-- **Discounts do not stack**: the customer gets the bigger of the best automatic discount and
-  their code.
+- **Sales and codes**: a product can be on sale (a percentage off every option, optionally until a
+  date), set in the product editor. Discount codes are a percentage off the order. They never stack:
+  each piece gets the better of its sale and the code.
 - **Orders** are numbered `LD-YYMMDD-NN` (Saudi date + order of the day). Stock is reserved when
   the order is placed and released if it is cancelled.
 - **Delivery** by company van to Al Khobar, Dammam, Dhahran and Riyadh; other cities can order

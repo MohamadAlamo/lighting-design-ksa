@@ -11,7 +11,6 @@ const VariantSchema = new Schema(
     color: { type: String, enum: COLORS },
     finish: { type: String, enum: FINISHES },
     price: { type: Number, required: true, min: 0 }, // SAR, incl. 15% VAT
-    compareAtPrice: Number,
     stock: Number, // only meaningful when stockMode = manual
     images: [String],
     dims: { height: Schema.Types.Mixed, // cm, or 'adjustable' for hanging pieces
@@ -57,6 +56,7 @@ const ProductSchema = new Schema(
       note: String,
     },
     pendingChanges: Schema.Types.Mixed, // full new version of a PUBLISHED product, applied when approved
+    discount: { percent: { type: Number, default: 0 }, endsAt: Date }, // sale on every size and colour; ends by itself at endsAt
     variants: { type: [VariantSchema], validate: [(v: unknown[]) => v.length > 0, 'at least one variant'] },
   },
   { timestamps: true },
@@ -73,10 +73,11 @@ const DiscountSchema = new Schema(
   {
     name: { type: String, required: true },
     code: { type: String, unique: true, sparse: true }, // empty = automatic discount
-    kind: { type: String, enum: ['percent', 'fixed'], required: true },
-    value: { type: Number, required: true },
-    scope: { type: String, enum: ['all', 'type', 'product'], required: true },
-    targets: [String], // product types or product ids
+    value: { type: Number, required: true }, // percent off the order
+    // older discounts may still carry kind / scope / targets / startsAt / usageLimit; only percent codes are used now
+    kind: { type: String, default: 'percent' },
+    scope: { type: String, default: 'all' },
+    targets: [String],
     startsAt: Date,
     endsAt: Date,
     usageLimit: Number,
@@ -123,7 +124,7 @@ const OrderLineSchema = new Schema(
   {
     key: String, sku: String, slug: String, name: bi, variant: bi, color: String, finish: String, image: String,
     bulbs: Boolean, dimmer: Boolean, addonsPrice: Number,
-    unitPrice: Number, qty: Number, lineTotal: Number, needsInstallation: Boolean,
+    unitPrice: Number, wasUnitPrice: Number, discountPct: Number, qty: Number, lineTotal: Number, needsInstallation: Boolean,
     reserved: Boolean, // stock was taken off the variant, so a cancellation gives it back
   },
   { _id: false },

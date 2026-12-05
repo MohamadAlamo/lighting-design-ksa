@@ -126,3 +126,18 @@
 .ld-store[dir='rtl'] .font-display[dir='ltr'] {
   font-family: 'Cormorant Garamond', serif;
 }
+
+/* sale percentage next to a price, and on shop cards */
+.ld-sale {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #b3784a;
+  color: #f1e9db;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  direction: ltr;
+  unicode-bidi: isolate;
+}

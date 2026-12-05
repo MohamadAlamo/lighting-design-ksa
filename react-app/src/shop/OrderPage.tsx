@@ -88,7 +88,10 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
                   <span className="text-[0.78rem] text-muted">{[bi(l.variant), `× ${l.qty}`].filter(Boolean).join(' · ')}</span>
                   <Extras line={l} />
                 </span>
-                <span>{money(l.lineTotal)}</span>
+                <span className="text-end">
+                  {money(l.lineTotal)}
+                  {l.wasUnitPrice ? <s className="block text-[0.75rem] text-muted">{money(l.wasUnitPrice * l.qty)}</s> : null}
+                </span>
               </li>
             ))}
           </ul>

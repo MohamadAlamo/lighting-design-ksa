@@ -10,7 +10,7 @@ import { storeConfig } from '../env.js';
 import { AdminUserModel, AuditModel, DiscountModel, OvertimeModel, ProductModel } from '../models.js';
 import { AdminUserInput, AdminUserUpdate, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type Role } from '../schemas.js';
 import { clearSession, issueSession, loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
-import { audit, priceDiff } from '../audit.js';
+import { audit, priceDiff, saleDiff } from '../audit.js';
 import { syncFromQoyod } from '../qoyod-sync.js';
 import { exportProducts } from '../export-products.js';
 import { config } from '../../config.js';
@@ -112,7 +112,8 @@ adminRouter.put('/admin/products/:id', requireAdmin, requirePerm('products:write
   const before = await ProductModel.findById(req.params.id).lean().catch(() => null);
   if (!before) return res.status(404).json({ error: 'not found' });
   const changes = priceDiff(before as never, body);
-  if (changes.length && !PERMISSIONS[req.admin!.role].includes('prices:write' as never)) {
+  const sale = saleDiff(before as never, body);
+  if ((changes.length || sale) && !PERMISSIONS[req.admin!.role].includes('prices:write' as never)) {
     return res.status(403).json({ error: 'you cannot change prices' });
   }
   try {
@@ -132,6 +133,7 @@ adminRouter.put('/admin/products/:id', requireAdmin, requirePerm('products:write
     for (const c of changes) {
       await audit(req, 'price.change', 'product', req.params.id, `${c.sku}: \u20C1 ${c.from} → \u20C1 ${c.to}`, { price: c.from }, { price: c.to });
     }
+    if (sale) await audit(req, 'price.sale', 'product', req.params.id, `${body.sku} sale: ${sale}`);
     res.json({ product: p });
   } catch (e) {
     if (duplicate(e)) return res.status(409).json({ error: 'SKU or slug already in use' });
@@ -180,6 +182,8 @@ adminRouter.post('/admin/products/:id/approve', requireAdmin, requirePerm('produ
   for (const c of priceDiff(before as never, p.toObject() as never)) {
     await audit(req, 'price.change', 'product', String(p._id), `${c.sku}: \u20C1 ${c.from} → \u20C1 ${c.to}`, { price: c.from }, { price: c.to });
   }
+  const sale = saleDiff(before as never, p.toObject() as never);
+  if (sale) await audit(req, 'price.sale', 'product', String(p._id), `${p.sku} sale: ${sale}`);
   res.json({ product: p });
 });
 
@@ -212,15 +216,16 @@ adminRouter.delete('/admin/uploads', requireAdmin, requirePerm('products:write')
 
 // ---------- discounts ----------
 adminRouter.get('/admin/discounts', requireAdmin, requirePerm('discounts:write'), async (_req, res) => {
-  res.json({ items: await DiscountModel.find().sort({ createdAt: -1 }).lean() });
+  // only discount codes are managed now; older automatic discounts (no code) are left out
+  res.json({ items: await DiscountModel.find({ code: { $nin: [null, ''] } }).sort({ createdAt: -1 }).lean() });
 });
 
 adminRouter.post('/admin/discounts', requireAdmin, requirePerm('discounts:write'), async (req, res) => {
   const body = parse(DiscountInput, req, res);
   if (!body) return;
   try {
-    const d = await DiscountModel.create(body);
-    await audit(req, 'discount.create', 'discount', String(d._id), `Created discount “${d.name}”`, undefined, body);
+    const d = await DiscountModel.create({ ...body, kind: 'percent', scope: 'all' });
+    await audit(req, 'discount.create', 'discount', String(d._id), `Created code ${d.code} (${d.value}%)`, undefined, body);
     res.status(201).json({ discount: d });
   } catch (e) {
     if (duplicate(e)) return res.status(409).json({ error: 'code already in use' });
@@ -233,8 +238,14 @@ adminRouter.put('/admin/discounts/:id', requireAdmin, requirePerm('discounts:wri
   if (!body) return;
   const before = await DiscountModel.findById(req.params.id).lean().catch(() => null);
   if (!before) return res.status(404).json({ error: 'not found' });
-  const d = await DiscountModel.findByIdAndUpdate(req.params.id, { ...body, code: body.code ?? null }, { new: true });
-  await audit(req, 'discount.update', 'discount', req.params.id, `Updated discount “${body.name}”`, before, body);
+  let d;
+  try {
+    d = await DiscountModel.findByIdAndUpdate(req.params.id, { ...body, kind: 'percent', scope: 'all', targets: [], endsAt: body.endsAt ?? null }, { new: true });
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'code already in use' });
+    throw e;
+  }
+  await audit(req, 'discount.update', 'discount', req.params.id, `Updated code ${body.code} (${body.value}%)`, before, body);
   res.json({ discount: d });
 });
 

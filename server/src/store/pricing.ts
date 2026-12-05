@@ -4,10 +4,10 @@
  * from the database, so a tampered cart can never change what a customer pays.
  */
 import { DiscountModel, ProductModel, type Product } from './models.js';
-import { VAT_RATE, type Quote, type QuoteLine } from './schemas.js';
+import { VAT_RATE, liveSalePercent, salePrice, type Quote, type QuoteLine } from './schemas.js';
 
 type Lean = Product & { _id: unknown };
-type Discount = { _id: unknown; name: string; code?: string | null; kind: string; value: number; scope: string; targets: string[] };
+type Discount = { _id: unknown; name: string; code?: string | null; value: number };
 export type PricedLine = QuoteLine & { stockMode: string; productId: string; productType: string; trackedStock: boolean };
 export type PricedQuote = Omit<Quote, 'lines'> & { lines: PricedLine[]; discountId?: string };
 
@@ -20,24 +20,32 @@ export function available(p: Pick<Product, 'stockMode'>, stock: number | null | 
   return Math.max(0, stock ?? 0);
 }
 
-function liveFilter(now = new Date()) {
+/** Discount codes that can be used right now. Only percentage codes count (older fixed-amount ones are ignored). */
+function liveCodeFilter(code: string, now = new Date()) {
   return {
+    code,
     active: true,
     $and: [
-      { $or: [{ startsAt: null }, { startsAt: { $exists: false } }, { startsAt: { $lte: now } }] },
+      { $or: [{ kind: 'percent' }, { kind: null }, { kind: { $exists: false } }] },
       { $or: [{ endsAt: null }, { endsAt: { $exists: false } }, { endsAt: { $gt: now } }] },
-      { $or: [{ usageLimit: null }, { usageLimit: { $exists: false } }, { $expr: { $lt: ['$used', '$usageLimit'] } }] },
     ],
   };
 }
 
-function discountAmount(d: Discount, lines: PricedLine[]): number {
-  const eligible = lines.filter((l) =>
-    !l.issue && (d.scope === 'all' || (d.scope === 'type' && d.targets.includes(l.productType)) || (d.scope === 'product' && d.targets.includes(l.productId))),
-  );
-  const base = eligible.reduce((s, l) => s + l.lineTotal, 0);
-  if (!base) return 0;
-  return round(Math.min(base, d.kind === 'percent' ? (base * d.value) / 100 : d.value));
+/**
+ * What a code adds on top of each line, so that every line ends up with the better of the two:
+ * the product's own sale or the code. They never stack.
+ */
+export function codeExtra(percent: number, lines: Pick<PricedLine, 'issue' | 'qty' | 'lineTotal' | 'wasUnitPrice'>[]): number {
+  let extra = 0;
+  for (const l of lines) {
+    if (l.issue) continue;
+    const full = (l.wasUnitPrice ?? l.lineTotal / l.qty) * l.qty; // the line before any sale
+    const withCode = round((full * percent) / 100);
+    const saleSaving = round(full - l.lineTotal);
+    if (withCode > saleSaving) extra += withCode - saleSaving;
+  }
+  return round(extra);
 }
 
 export const lineKey = (l: { sku: string; bulbs?: boolean; dimmer?: boolean }) => [l.sku, l.bulbs ? 'bulbs' : '', l.dimmer ? 'dimmer' : ''].filter(Boolean).join('|');
@@ -74,7 +82,9 @@ export async function priceCart(input: { sku: string; qty: number; bulbs?: boole
     const others = (totalBySku.get(sku) ?? qty) - qty;
     const room = max - others;
     const issue: QuoteLine['issue'] = !(v.price > 0) ? 'no_price' : max <= 0 ? 'unavailable' : qty > room ? 'not_enough' : null;
-    const unitPrice = round(v.price + addonsPrice);
+    const pct = v.price > 0 ? liveSalePercent((p as { discount?: { percent?: number | null; endsAt?: Date | null } }).discount) : 0;
+    const unitPrice = round(salePrice(v.price, pct) + addonsPrice);
+    const wasUnitPrice = pct ? round(v.price + addonsPrice) : undefined;
     lines.push({
       key, sku, slug: p.slug, // key = the line as the customer added it
       bulbs: bulbs || undefined,
@@ -86,6 +96,8 @@ export async function priceCart(input: { sku: string; qty: number; bulbs?: boole
       finish: (v.finish ?? undefined) as QuoteLine['finish'],
       image: v.images?.[0] ?? p.images?.[0],
       unitPrice,
+      wasUnitPrice,
+      discountPct: pct || undefined,
       qty,
       lineTotal: round(unitPrice * qty),
       needsInstallation: !!p.needsInstallation,
@@ -100,23 +112,18 @@ export async function priceCart(input: { sku: string; qty: number; bulbs?: boole
 
   const subtotal = round(lines.filter((l) => !l.issue).reduce((s, l) => s + l.lineTotal, 0));
 
-  // Best automatic discount, or the customer's code if it saves more. Discounts do not stack.
-  const live = (await DiscountModel.find(liveFilter()).lean()) as unknown as Discount[];
+  // A discount code the customer typed: it only adds what the product sales don't already give.
   let best: { d: Discount; amount: number } | undefined;
-  for (const d of live.filter((x) => !x.code)) {
-    const amount = discountAmount(d, lines);
-    if (amount > (best?.amount ?? 0)) best = { d, amount };
-  }
   let codeStatus: Quote['codeStatus'];
   if (code) {
-    const d = live.find((x) => x.code === code);
+    const d = (await DiscountModel.findOne(liveCodeFilter(code)).lean()) as unknown as Discount | null;
     if (!d) codeStatus = 'invalid';
     else {
-      const amount = discountAmount(d, lines);
+      const amount = codeExtra(d.value, lines);
       if (!amount) codeStatus = 'not_applicable';
       else {
         codeStatus = 'applied';
-        if (amount >= (best?.amount ?? 0)) best = { d, amount };
+        best = { d, amount };
       }
     }
   }

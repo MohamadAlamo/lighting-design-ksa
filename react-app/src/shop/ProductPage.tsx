@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { LABELS, type ProductCard } from '@schemas';
+import { LABELS, salePrice, type ProductCard } from '@schemas';
 import { CONTACT } from '@/data/site';
 import { useLang } from '@/i18n';
 import { shopApi, type StoreProduct, type StoreVariant } from './api';
@@ -117,7 +117,11 @@ export default function ProductPage() {
   const bulbsOpt = p.addons?.bulbs?.enabled ? p.addons.bulbs : null;
   const dimmerOpt = p.addons?.dimmer?.enabled ? p.addons.dimmer : null;
   const extra = (withBulbs && bulbsOpt ? bulbsOpt.price : 0) + (withDimmer && dimmerOpt ? dimmerOpt.price : 0);
-  const shown = Math.round((v.price + extra) * 100) / 100;
+  // the server only sends a sale that is running now
+  const pct = onRequest ? 0 : Math.round(Number(p.discount?.percent ?? 0));
+  const shown = Math.round((salePrice(v.price, pct) + extra) * 100) / 100;
+  const was = pct ? Math.round((v.price + extra) * 100) / 100 : 0;
+  const saleEnds = pct && p.discount?.endsAt ? new Date(p.discount.endsAt).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Riyadh' }) : '';
   const soldOut = !onRequest && p.stockMode !== 'on_order' && !(p.stockMode === 'qoyod' && (v.stock === undefined || v.stock === null)) && !(v.stock && v.stock > 0);
   const availability = p.stockMode === 'on_order' ? t('shop.onOrder') : soldOut ? t('shop.soldOut') : t('shop.inStock');
   const named = p.variants.some((x) => x.name.en || x.name.ar);
@@ -176,9 +180,11 @@ export default function ProductPage() {
           <div>
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="text-[1.9rem] text-cream">{onRequest ? t('product.onRequest') : money(shown)}</span>
-              {!onRequest && v.compareAtPrice ? <s className="text-[1rem] text-muted">{money(v.compareAtPrice)}</s> : null}
+              {was ? <s className="text-[1rem] text-muted">{money(was)}</s> : null}
+              {pct ? <span className="ld-sale">−{pct}%</span> : null}
               {onRequest ? null : <span className="text-[0.8rem] text-muted">{t('product.inclVat')}</span>}
             </div>
+            {saleEnds ? <p className="mt-1 text-[0.8rem] text-gold">{t('product.saleEnds', { date: saleEnds })}</p> : null}
             {onRequest ? null : (
               <p className="mt-1 text-[0.8rem] text-muted">
                 {t('product.priceBreakdown', { net: money(Math.round((shown / 1.15) * 100) / 100), vat: money(Math.round((shown - shown / 1.15) * 100) / 100) })}
@@ -293,7 +299,10 @@ export default function ProductPage() {
 
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-[rgba(176,162,141,0.16)] bg-ink/[0.86] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden">
         <div className="shrink-0">
-          <span className="block text-[1.05rem] font-semibold">{onRequest ? t('product.onRequest') : money(shown)}</span>
+          <span className="block text-[1.05rem] font-semibold">
+            {onRequest ? t('product.onRequest') : money(shown)}
+            {was ? <s className="ms-2 text-[0.75rem] font-normal text-muted">{money(was)}</s> : null}
+          </span>
           {onRequest ? null : <span className="block text-[0.7rem] text-muted">{t('product.inclVat')}</span>}
         </div>
         {added ? (

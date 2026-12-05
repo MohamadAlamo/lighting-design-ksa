@@ -39,7 +39,10 @@ export default function Summary({ quote, children, compactLines = false, arrange
                 {bi(l.variant) ? <span className="block text-[0.75rem] text-muted">{bi(l.variant)}</span> : null}
                 <Extras line={l} />
               </span>
-              <span className="whitespace-nowrap text-[0.85rem]">{money(l.lineTotal)}</span>
+              <span className="whitespace-nowrap text-end text-[0.85rem]">
+                {money(l.lineTotal)}
+                {l.wasUnitPrice ? <s className="block text-[0.72rem] text-muted">{money(l.wasUnitPrice * l.qty)}</s> : null}
+              </span>
             </li>
           ))}
         </ul>

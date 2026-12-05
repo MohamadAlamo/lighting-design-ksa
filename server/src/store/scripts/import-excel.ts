@@ -184,7 +184,6 @@ async function main() {
         // Qoyod products: until the live sync runs, start from the reference price/quantity copied from Qoyod
         // (a Qoyod price of 1 or less means "not entered" there, so it is ignored).
         price: num(o.cells('السعر شامل الضريبة')) ?? (stockMode === 'qoyod' && (ref(o, 'سعر البيع في قيود') ?? 0) > 1 ? ref(o, 'سعر البيع في قيود')! : 0),
-        compareAtPrice: num(o.cells('السعر قبل الخصم')),
         stock: num(o.cells('الكمية المتوفرة')) ?? (stockMode === 'qoyod' ? ref(o, 'الكمية في قيود') : undefined),
         images: photos,
         dims: {
@@ -240,11 +239,11 @@ async function main() {
   for (const { input } of products) {
     const old = await ProductModel.deleteMany({ slug: input.slug, sku: { $ne: input.sku } });
     replaced += old.deletedCount ?? 0;
-    // keep what is managed in the admin panel (extras, price source, approval state) when re-importing
-    const { addons, priceSource, ...fromSheet } = input;
+    // keep what is managed in the admin panel (extras, price source, sale, approval state) when re-importing
+    const { addons, priceSource, discount, ...fromSheet } = input;
     await ProductModel.findOneAndUpdate(
       { sku: input.sku },
-      { $set: fromSheet, $setOnInsert: { addons, priceSource } },
+      { $set: fromSheet, $setOnInsert: { addons, priceSource, discount } },
       { upsert: true, runValidators: true, new: true },
     );
   }
