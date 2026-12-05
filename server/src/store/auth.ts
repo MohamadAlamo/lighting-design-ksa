@@ -20,8 +20,8 @@ declare module 'express-serve-static-core' {
   }
 }
 
-export function issueSession(res: Response, admin: AdminPrincipal) {
-  const token = jwt.sign({ sub: admin.id }, storeConfig.jwtSecret, { expiresIn: '7d' });
+export function issueSession(res: Response, admin: AdminPrincipal, sessionVersion = 0) {
+  const token = jwt.sign({ sub: admin.id, v: sessionVersion }, storeConfig.jwtSecret, { expiresIn: '7d' });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -35,14 +35,19 @@ export function clearSession(res: Response) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
-/** Loads the admin from the session cookie on every request — a disabled account loses access immediately. */
+/** Loads the admin from the session cookie on every request — a disabled account, or a changed email or password, loses access immediately. */
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[COOKIE];
   if (!token) return res.status(401).json({ error: 'not signed in' });
   try {
-    const { sub } = jwt.verify(token, storeConfig.jwtSecret) as { sub: string };
+    const { sub, v } = jwt.verify(token, storeConfig.jwtSecret) as { sub: string; v?: number };
     const user = await AdminUserModel.findById(sub).lean();
     if (!user || !user.active) return res.status(401).json({ error: 'account disabled' });
+    // a new email or password ends every session that was opened before it
+    if ((v ?? 0) !== (user.sessionVersion ?? 0)) {
+      clearSession(res);
+      return res.status(401).json({ error: 'session expired' });
+    }
     req.admin = { id: String(user._id), name: user.name, email: user.email, role: user.role as Role };
     next();
   } catch {

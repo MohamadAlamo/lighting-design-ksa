@@ -241,13 +241,6 @@ export const DiscountInput = z
 export type DiscountInput = z.infer<typeof DiscountInput>;
 
 export const LoginInput = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(8).max(200) });
-export const AdminUserInput = z.object({
-  email: z.string().trim().toLowerCase().email(),
-  name: z.string().trim().min(1).max(80),
-  role: z.enum(ROLES),
-  password: z.string().min(10).max(200),
-  reportsTo: z.preprocess((v) => (v === '' ? undefined : v), z.string().max(40).optional()), // the manager above this person
-});
 
 // ---------- cart & checkout ----------
 export const CartLineInput = z.object({
@@ -555,3 +548,32 @@ export interface AdminMe {
   role: Role;
   permissions: readonly string[];
 }
+
+// ---------- team (admin users) ----------
+const blankToUndef = (v: unknown) => (v === '' || v === null ? undefined : v);
+const blankToNull = (v: unknown) => (v === '' ? null : v);
+export const AdminUserInput = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  name: z.string().trim().min(1).max(80),
+  role: z.enum(ROLES),
+  password: z.string().min(10).max(200),
+  reportsTo: z.preprocess(blankToUndef, z.string().max(40).optional()), // the manager above this person
+  phone: z.preprocess(blankToUndef, saPhone.optional()),
+  branch: z.preprocess(blankToUndef, z.enum(BRANCH_KEYS).optional()),
+});
+export type AdminUserInput = z.infer<typeof AdminUserInput>;
+
+/** Edit a team member. Send only what changes; '' clears the mobile or the branch. A new email or password signs that person out everywhere. */
+export const AdminUserUpdate = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    email: z.string().trim().toLowerCase().email(),
+    password: z.string().min(10).max(200),
+    phone: z.preprocess(blankToNull, z.union([z.null(), saPhone])),
+    branch: z.preprocess(blankToNull, z.union([z.null(), z.enum(BRANCH_KEYS)])),
+    role: z.enum(ROLES),
+    active: z.boolean(),
+    reportsTo: z.string().max(40),
+  })
+  .partial();
+export type AdminUserUpdate = z.infer<typeof AdminUserUpdate>;

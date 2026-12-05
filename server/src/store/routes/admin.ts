@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { storeConfig } from '../env.js';
 import { AdminUserModel, AuditModel, DiscountModel, OvertimeModel, ProductModel } from '../models.js';
-import { AdminUserInput, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type Role } from '../schemas.js';
+import { AdminUserInput, AdminUserUpdate, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type Role } from '../schemas.js';
 import { clearSession, issueSession, loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit, priceDiff } from '../audit.js';
 import { syncFromQoyod } from '../qoyod-sync.js';
@@ -51,7 +51,7 @@ adminRouter.post('/admin/auth/login', loginLimiter, async (req, res) => {
   resetLimiter(req);
   user.lastLoginAt = new Date();
   await user.save();
-  issueSession(res, { id: String(user._id), name: user.name, email: user.email, role: user.role as Role });
+  issueSession(res, { id: String(user._id), name: user.name, email: user.email, role: user.role as Role }, user.sessionVersion ?? 0);
   res.json({ ok: true });
 });
 
@@ -247,7 +247,7 @@ adminRouter.delete('/admin/discounts/:id', requireAdmin, requirePerm('discounts:
 
 // ---------- admin users (owner only) ----------
 adminRouter.get('/admin/users', requireAdmin, requirePerm('users:manage'), async (_req, res) => {
-  res.json({ items: await AdminUserModel.find().sort({ createdAt: 1 }).lean() });
+  res.json({ items: await AdminUserModel.find().select('-sessionVersion').sort({ createdAt: 1 }).lean() });
 });
 
 adminRouter.post('/admin/users', requireAdmin, requirePerm('users:manage'), async (req, res) => {
@@ -264,20 +264,47 @@ adminRouter.post('/admin/users', requireAdmin, requirePerm('users:manage'), asyn
 });
 
 adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'), async (req, res) => {
-  if (req.params.id === req.admin!.id) return res.status(400).json({ error: 'you cannot change your own access' });
-  const update: Record<string, unknown> = {};
-  if (typeof req.body?.active === 'boolean') update.active = req.body.active;
-  if (typeof req.body?.name === 'string' && req.body.name.trim().length >= 1) update.name = req.body.name.trim().slice(0, 80);
-  if ((ROLES as readonly string[]).includes(req.body?.role)) update.role = req.body.role;
-  if (typeof req.body?.reportsTo === 'string') {
-    if (req.body.reportsTo === req.params.id) return res.status(400).json({ error: 'a person cannot report to themselves' });
-    update.reportsTo = /^[a-f0-9]{24}$/.test(req.body.reportsTo) ? req.body.reportsTo : null;
+  const body = parse(AdminUserUpdate, req, res);
+  if (!body) return;
+  const self = req.params.id === req.admin!.id;
+  // you can edit your own details and password, but not your own role, status or manager
+  if (self && (body.role !== undefined || body.active !== undefined || body.reportsTo !== undefined)) {
+    return res.status(400).json({ error: 'you cannot change your own access' });
   }
-  const u = await AdminUserModel.findByIdAndUpdate(req.params.id, update, { new: true }).lean().catch(() => null);
+  const set: Record<string, unknown> = {};
+  const changed: string[] = [];
+  for (const k of ['name', 'email', 'phone', 'branch', 'role', 'active'] as const) {
+    if (body[k] !== undefined) {
+      set[k] = body[k];
+      changed.push(`${k}: ${JSON.stringify(body[k])}`);
+    }
+  }
+  if (body.reportsTo !== undefined) {
+    if (body.reportsTo === req.params.id) return res.status(400).json({ error: 'a person cannot report to themselves' });
+    set.reportsTo = /^[a-f0-9]{24}$/.test(body.reportsTo) ? body.reportsTo : null;
+    changed.push(`reportsTo: ${JSON.stringify(set.reportsTo)}`);
+  }
+  if (body.password) {
+    set.passwordHash = await bcrypt.hash(body.password, 12);
+    changed.push('password changed');
+  }
+  const before = await AdminUserModel.findById(req.params.id).lean().catch(() => null);
+  if (!before) return res.status(404).json({ error: 'not found' });
+  const signOut = Boolean(body.password) || (body.email !== undefined && body.email !== before.email);
+  let u;
+  try {
+    u = await AdminUserModel.findByIdAndUpdate(req.params.id, { $set: set, ...(signOut ? { $inc: { sessionVersion: 1 } } : {}) }, { new: true }).lean();
+  } catch (e) {
+    if (duplicate(e)) return res.status(409).json({ error: 'email already in use' });
+    throw e;
+  }
   if (!u) return res.status(404).json({ error: 'not found' });
-  if (update.name) await OvertimeModel.updateMany({ managerId: req.params.id }, { managerName: update.name });
-  await audit(req, 'user.update', 'admin', req.params.id, `${u.email}: ${JSON.stringify(update)}`);
-  res.json({ user: u });
+  if (body.name) await OvertimeModel.updateMany({ managerId: req.params.id }, { managerName: body.name });
+  // keep yourself signed in on this device after changing your own email or password
+  if (self && signOut) issueSession(res, { id: String(u._id), name: u.name, email: u.email, role: u.role as Role }, u.sessionVersion ?? 0);
+  await audit(req, 'user.update', 'admin', req.params.id, `${u.email}: ${changed.join(', ') || 'no change'}`);
+  const { sessionVersion: _v, ...user } = u;
+  res.json({ user, signedOut: signOut && !self });
 });
 
 // ---------- Qoyod ----------
