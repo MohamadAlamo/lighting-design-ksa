@@ -1,5 +1,5 @@
 import { Schema, model, type InferSchemaType, type HydratedDocument } from 'mongoose';
-import { BULBS, COLORS, FINISHES, FULFILMENT, MATERIALS, ORDER_STATUSES, OVERTIME_STATUSES, PRICE_SOURCES, PRODUCT_TYPES, REVIEW_STATUSES, ROLES, SHOWROOMS, STOCK_MODES } from './schemas.js';
+import { BULBS, COLORS, FINISHES, FULFILMENT, MATERIALS, ORDER_STATUSES, OVERTIME_STATUSES, PRICE_SOURCES, PRODUCT_TYPES, REVIEW_STATUSES, ROLES, SHIFT_TYPES, SHOWROOMS, STOCK_MODES } from './schemas.js';
 
 const bi = { en: { type: String, default: '' }, ar: { type: String, default: '' } };
 
@@ -186,6 +186,8 @@ const WorkerSchema = new Schema(
     name: { type: String, required: true },
     employeeNo: { type: String, default: '' },
     managerId: { type: String, required: true, index: true }, // admin user responsible for this worker
+    shift: { type: String, enum: SHIFT_TYPES, default: 'installation' }, // normal hours: overtime is everything outside them
+    branch: { type: String, default: '' }, // home branch (a showroom key)
     active: { type: Boolean, default: true },
     phone: { type: String, unique: true, sparse: true }, // +9665XXXXXXXX — worker sign-in
     passwordHash: { type: String, select: false },
@@ -204,11 +206,24 @@ const OvertimeSchema = new Schema(
     date: { type: String, required: true, index: true }, // YYYY-MM-DD
     from: String, // HH:mm
     to: String, // HH:mm (earlier than from = past midnight)
-    minutes: Number,
+    minutes: Number, // overtime minutes: the part of from–to outside the worker's normal hours
+    workedMinutes: Number, // the whole of from–to
+    before: Number, // overtime before the working day…
+    after: Number, // …after it…
+    gap: Number, // …and inside the break of a split day
+    offDay: Boolean, // weekend or public holiday: all of it is overtime
+    holiday: String,
+    shift: { type: String, enum: SHIFT_TYPES }, // the worker's hours when it was logged
+    place: String, // city where the work was done (khobar, dammam, riyadh, other)
+    placeOther: String, // typed in when place is "other"
     note: String,
     loggedBy: String, // name of the person who entered it
     loggedById: String,
     status: { type: String, enum: OVERTIME_STATUSES, default: 'pending', index: true },
+    branchManagerId: { type: String, index: true }, // approves first (Fikri, Mahmoud, Saad…); empty = straight to the final approval
+    branchManagerName: String,
+    managerOkBy: String, // the branch manager's approval…
+    managerOkAt: Date, // …then reviewedBy / reviewedAt hold the final one
     reviewedBy: String,
     reviewedAt: Date,
     reviewNote: String,
@@ -218,3 +233,7 @@ const OvertimeSchema = new Schema(
   { timestamps: true },
 );
 export const OvertimeModel = model('Overtime', OvertimeSchema);
+
+/** Small settings kept in the database, one document per key (e.g. the working hours used for overtime). */
+const SettingSchema = new Schema({ key: { type: String, required: true, unique: true }, value: Schema.Types.Mixed }, { timestamps: true });
+export const SettingModel = model('Setting', SettingSchema);

@@ -8,7 +8,7 @@ import '@/shop/shop.css';
 type Me = { name: string; employeeNo: string; month: string; items: OvertimeView[] };
 const hours = (min: number) => Math.round((min / 60) * 100) / 100;
 const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()).slice(0, 7);
-const tone: Record<string, string> = { pending: 'bg-gold text-ink', approved: 'bg-[#3f5b45] text-cream', rejected: 'border border-[#c0614d]/60 text-[#e08b77]' };
+const tone: Record<string, string> = { pending: 'bg-gold text-ink', manager_ok: 'bg-[#6f4525] text-cream', approved: 'bg-[#3f5b45] text-cream', rejected: 'border border-[#c0614d]/60 text-[#e08b77]' };
 
 /** Workers sign in here (mobile + password from the owner) to see their own overtime. */
 export default function TeamPage() {
@@ -49,7 +49,7 @@ export default function TeamPage() {
 
   const input = 'w-full border border-[rgba(176,162,141,0.28)] bg-inkDeep px-3.5 py-3 text-[0.95rem] text-cream outline-none focus:border-gold';
   const approved = (me?.items ?? []).filter((o) => o.status === 'approved').reduce((n, o) => n + o.minutes, 0);
-  const pending = (me?.items ?? []).filter((o) => o.status === 'pending').reduce((n, o) => n + o.minutes, 0);
+  const pending = (me?.items ?? []).filter((o) => o.status === 'pending' || o.status === 'manager_ok').reduce((n, o) => n + o.minutes, 0);
   const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
@@ -113,7 +113,9 @@ export default function TeamPage() {
                 <li key={o.id} className="flex items-center justify-between gap-3 rounded-[14px] border border-[rgba(176,162,141,0.14)] px-4 py-3">
                   <span>
                     <span className="block text-[0.92rem]">{fmtDate(o.date)}</span>
-                    <span className="text-[0.8rem] text-muted">{time12(o.from, lang)} – {time12(o.to, lang)} · {t('team.hoursN', { h: hours(o.minutes) })}</span>
+                    <span className="text-[0.8rem] text-muted">{time12(o.from, lang)} – {time12(o.to, lang)}</span>
+                    <span className="block text-[0.85rem] text-gold">{t('admin.otOvertime')}: {t('team.hoursN', { h: hours(o.minutes) })}</span>
+                    {o.holiday ? <span className="block text-[0.72rem] text-sand">{t('admin.otHoliday', { name: o.holiday })}</span> : o.offDay ? <span className="block text-[0.72rem] text-sand">{t('admin.otDayOff')}</span> : null}
                     {o.loggedBy ? <span className="block text-[0.72rem] text-muted">{t('admin.otLoggedBy', { name: o.loggedBy })}</span> : null}
                     {o.status === 'rejected' && o.reviewNote ? <span className="block text-[0.75rem] text-[#e08b77]">{o.reviewNote}</span> : null}
                   </span>

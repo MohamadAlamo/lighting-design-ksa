@@ -15,7 +15,8 @@ export const STOCK_MODES = ['manual', 'qoyod', 'on_order'] as const;
 export const ROLES = ['owner', 'general_manager', 'manager', 'data_entry', 'supervisor', 'operations', 'accountant'] as const;
 export const PRICE_SOURCES = ['manual', 'qoyod'] as const;
 export const REVIEW_STATUSES = ['pending', 'rejected'] as const;
-export const OVERTIME_STATUSES = ['pending', 'approved', 'rejected'] as const;
+/** pending → (branch manager) manager_ok → (Anas or the owner) approved; either step can reject. */
+export const OVERTIME_STATUSES = ['pending', 'manager_ok', 'approved', 'rejected'] as const;
 export const ORDER_STATUSES = ['new', 'confirmed', 'preparing', 'out_for_delivery', 'ready_for_pickup', 'completed', 'cancelled'] as const;
 export const FULFILMENT = ['delivery', 'pickup'] as const;
 /** The three showrooms customers can collect from. Keys are stored on orders and match the branch cards (/cards/branch/<key>/). */
@@ -396,34 +397,139 @@ export interface Facets {
   total: number;
 }
 // ---------- overtime ----------
+/** Working-hour patterns. Installation crews: one block with lunch inside it. Showroom and warehouse: a split day. */
+export const SHIFT_TYPES = ['installation', 'split'] as const;
+export type ShiftType = (typeof SHIFT_TYPES)[number];
+/** Where the hours were worked: the company's branches (the same keys as the showrooms). */
+export const BRANCH_KEYS = Object.keys(SHOWROOMS) as [ShowroomKey, ...ShowroomKey[]];
+/** Where the hours were worked: a city, or another place typed in. */
+export const WORK_PLACES = ['khobar', 'dammam', 'riyadh', 'other'] as const;
+export type WorkPlace = (typeof WORK_PLACES)[number];
+export const WORK_PLACE_NAMES: Record<WorkPlace, { en: string; ar: string }> = {
+  khobar: { en: 'Al Khobar', ar: 'الخبر' },
+  dammam: { en: 'Dammam', ar: 'الدمام' },
+  riyadh: { en: 'Riyadh', ar: 'الرياض' },
+  other: { en: 'Other', ar: 'أخرى' },
+};
+/** The city a branch is in, used as the default place of work. */
+export const BRANCH_CITY: Record<ShowroomKey, WorkPlace> = { 'khobar-north': 'khobar', 'khobar-gate': 'khobar', riyadh: 'riyadh' };
+/** Short branch names for staff screens (the showroom names above are for customers). */
+export const BRANCH_NAMES: Record<ShowroomKey, { en: string; ar: string }> = {
+  'khobar-north': { en: 'Al Khobar North', ar: 'الخبر الشمالية' },
+  'khobar-gate': { en: 'Al Bandariyah', ar: 'البندرية' },
+  riyadh: { en: 'Riyadh', ar: 'الرياض' },
+};
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time');
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date');
+const shiftWindow = z.tuple([hhmm, hhmm]).refine(([a, b]) => a < b, 'window');
+export const ShiftSettingsInput = z.object({
+  shifts: z.object({
+    installation: z.array(shiftWindow).min(1).max(3),
+    split: z.array(shiftWindow).min(1).max(3),
+  }),
+  /** Days off every week, 0 = Sunday … 5 = Friday. Every hour worked on them is overtime. */
+  weekend: z.array(z.number().int().min(0).max(6)).max(3),
+  /** Public holidays: every hour worked on them is overtime too. */
+  holidays: z.array(z.object({ date: isoDay, name: z.string().trim().max(60).default('') })).max(60),
+});
+export type ShiftSettings = z.infer<typeof ShiftSettingsInput>;
+export const DEFAULT_SHIFT_SETTINGS: ShiftSettings = {
+  shifts: { installation: [['09:00', '19:00']], split: [['09:00', '12:00'], ['16:00', '22:00']] },
+  weekend: [5],
+  holidays: [],
+};
+
+/** "HH:mm" → minutes after midnight. */
+export const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+export interface OvertimeSplit {
+  worked: number; // every minute between from and to
+  overtime: number; // the minutes paid as overtime
+  before: number; // before the working day starts
+  after: number; // after it ends (including past midnight)
+  gap: number; // inside a break of a split day
+  offDay: boolean; // weekend or public holiday: everything is overtime
+}
+
+/**
+ * How much of a stretch of work is overtime. Everything outside the worker's normal hours is overtime;
+ * on a day off it all is. An end earlier than the start means the work ran past midnight.
+ */
+export function splitOvertime(from: string, to: string, windows: readonly (readonly [string, string])[], offDay: boolean): OvertimeSplit {
+  const f = toMinutes(from);
+  let t = toMinutes(to);
+  if (t <= f) t += 24 * 60;
+  const worked = t - f;
+  if (offDay || !windows.length) return { worked, overtime: worked, before: 0, after: 0, gap: 0, offDay };
+  const ws = windows.map(([a, b]) => [toMinutes(a), toMinutes(b)] as const).sort((x, y) => x[0] - y[0]);
+  const inside = ws.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(t, b) - Math.max(f, a)), 0);
+  const before = Math.max(0, Math.min(t, ws[0][0]) - f);
+  const after = Math.max(0, t - Math.max(f, ws[ws.length - 1][1]));
+  const overtime = worked - inside;
+  return { worked, overtime, before, after, gap: overtime - before - after, offDay: false };
+}
+
+/** The weekday of a calendar date (0 = Sunday), independent of the server's time zone. */
+export const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+export function dayOff(date: string, s: Pick<ShiftSettings, 'weekend' | 'holidays'>): { off: boolean; holiday?: string } {
+  const h = s.holidays.find((x) => x.date === date);
+  if (h) return { off: true, holiday: h.name || date };
+  return { off: s.weekend.includes(weekdayOf(date)) };
+}
+
+/** Do two logged stretches of work overlap? Each is a date plus from/to (to earlier than from = next day). */
+export function stretchesOverlap(a: { date: string; from: string; to: string }, b: { date: string; from: string; to: string }) {
+  const span = (x: typeof a) => {
+    const day = Math.round(Date.parse(`${x.date}T00:00:00Z`) / 864e5) * 1440;
+    const f = day + toMinutes(x.from);
+    let t = day + toMinutes(x.to);
+    if (t <= f) t += 1440;
+    return [f, t] as const;
+  };
+  const [af, at] = span(a);
+  const [bf, bt] = span(b);
+  return af < bt && bf < at;
+}
+
 export const WorkerInput = z.object({
   name: z.string().trim().min(2).max(80),
   employeeNo: z.string().trim().max(30).default(''),
   managerId: z.string().max(40), // the supervisor who logs this worker's overtime
+  shift: z.enum(SHIFT_TYPES).default('installation'),
+  branch: z.enum(BRANCH_KEYS),
   active: z.boolean().default(true),
   /** Worker sign-in (to see their own overtime): mobile number + a password set by the owner. */
   phone: z.preprocess((v) => (v === '' || v === null ? undefined : v), saPhone.optional()),
   password: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(6).max(100).optional()), // empty = keep the current one
 });
 export const WorkerLoginInput = z.object({ phone: saPhone, password: z.string().min(1).max(100) });
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time');
 export const OvertimeInput = z.object({
   workerIds: z.array(z.string().max(40)).min(1).max(50),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date'),
-  from: hhmm,
-  to: hhmm,
+  date: isoDay,
+  from: hhmm, // when the work actually started…
+  to: hhmm, // …and ended: the overtime is worked out from the worker's normal hours
+  place: z.enum(WORK_PLACES),
+  placeOther: z.string().trim().max(80).default(''), // typed in when place is "other"
   note: z.string().trim().max(300).default(''),
-});
+}).refine((x) => x.place !== 'other' || x.placeOther.length >= 2, { path: ['placeOther'], message: 'required' });
 export const OvertimeReviewInput = z.object({
   ids: z.array(z.string().max(40)).min(1).max(200),
   status: z.enum(['approved', 'rejected']),
   note: z.string().trim().max(300).default(''),
 });
-export interface WorkerView { id: string; name: string; employeeNo: string; managerId: string; managerName: string; active: boolean; phone?: string; canLogin: boolean }
+export interface WorkerView {
+  id: string; name: string; employeeNo: string; managerId: string; managerName: string; active: boolean; phone?: string; canLogin: boolean;
+  shift: ShiftType; branch: ShowroomKey | '';
+}
 export interface OvertimeView {
   id: string; workerId: string; workerName: string; employeeNo: string; managerId: string; managerName: string;
-  date: string; from: string; to: string; minutes: number; note: string;
+  date: string; from: string; to: string;
+  minutes: number; // overtime minutes
+  workedMinutes?: number; before?: number; after?: number; gap?: number; offDay?: boolean; holiday?: string;
+  place?: WorkPlace; placeOther?: string; shift?: ShiftType; note: string;
   status: (typeof OVERTIME_STATUSES)[number]; reviewedBy?: string; reviewedAt?: string; reviewNote?: string; createdAt: string;
+  branchManagerId?: string; branchManagerName?: string; managerOkBy?: string; managerOkAt?: string;
   paidAt?: string; paidBy?: string; loggedBy?: string; loggedById?: string;
 }
 
