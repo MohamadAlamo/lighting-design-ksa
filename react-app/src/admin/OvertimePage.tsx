@@ -343,6 +343,7 @@ export default function OvertimePage() {
   const [month, setMonth] = useState(riyadhToday().slice(0, 7));
   const [status, setStatus] = useState(approver ? 'manager_ok' : payer ? 'approved' : '');
   const [manager, setManager] = useState('');
+  const [paid, setPaid] = useState<'' | 'unpaid' | 'paid'>('');
   const [sel, setSel] = useState<string[]>([]);
   const [reviewNote, setReviewNote] = useState('');
 
@@ -352,7 +353,7 @@ export default function OvertimePage() {
       setAwaiting(r.items);
       if (!r.items.length) setAwaitingOnly(false);
     });
-    return api<{ items: OvertimeView[] }>(`/admin/overtime?month=${month}&status=${status}&manager=${manager}`).then((r) => {
+    return api<{ items: OvertimeView[] }>(`/admin/overtime?month=${month}&status=${status}&manager=${manager}&paid=${paid}`).then((r) => {
       setItems(r.items);
       setSel([]);
     });
@@ -365,7 +366,7 @@ export default function OvertimePage() {
   useEffect(() => {
     void loadItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month, status, manager]);
+  }, [month, status, manager, paid]);
 
   const shown = awaitingOnly ? awaiting : items;
   const totals = useMemo(() => {
@@ -438,13 +439,22 @@ export default function OvertimePage() {
         }
       >
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label={t('admin.otMonth')}><Input type="month" dir="ltr" value={month} onChange={(e) => setMonth(e.target.value)} /></Field>
+          <Field label={t('admin.otMonth')}><Input type="month" dir="ltr" value={month} disabled={paid === 'unpaid'} onChange={(e) => setMonth(e.target.value)} /></Field>
           <Field label={t('order.status')}>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">{t('admin.allOrders')}</option>
               {(['pending', 'manager_ok', 'approved', 'rejected'] as const).map((s) => <option key={s} value={s}>{t(`admin.ot_${s}`)}</option>)}
             </Select>
           </Field>
+          {payer ? (
+            <Field label={t('admin.otPayment')}>
+              <Select value={paid} onChange={(e) => setPaid(e.target.value as typeof paid)}>
+                <option value="">{t('admin.allOrders')}</option>
+                <option value="unpaid">{t('admin.otUnpaidAll')}</option>
+                <option value="paid">{t('admin.otPaid')}</option>
+              </Select>
+            </Field>
+          ) : null}
           {managers.length > 1 ? (
             <Field label={t('admin.otManager')}>
               <Select value={manager} onChange={(e) => setManager(e.target.value)}>
@@ -525,7 +535,7 @@ export default function OvertimePage() {
                 </div>
               );
             })}
-            {items && !byWorker.length ? <p className="py-6 text-center text-muted">{t('admin.otEmpty')}</p> : null}
+            {items && !byWorker.length ? <p className="py-6 text-center text-muted">{paid === 'unpaid' ? t('admin.otNothingUnpaid') : t('admin.otEmpty')}</p> : null}
           </div>
         ) : (
         <>
