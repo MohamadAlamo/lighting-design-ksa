@@ -61,7 +61,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
         ) : null
       ) : null}
 
-      <section className="mt-10 border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-6">
+      <section className="mt-10 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-6">
         <h2 className="mb-5 text-[0.72rem] uppercase tracking-[0.2em] text-muted">{t('order.status')}</h2>
         {o.status === 'cancelled' ? (
           <p className="text-[#e08b77]">{t('order.statuses.cancelled')}</p>
@@ -82,7 +82,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
           <ul className="border-t border-[rgba(176,162,141,0.14)]">
             {o.lines.map((l) => (
               <li key={l.key ?? l.sku} className="flex items-center gap-4 border-b border-[rgba(176,162,141,0.14)] py-4">
-                <span className="h-16 w-14 shrink-0 overflow-hidden bg-ink2">{l.image ? <img src={l.image} alt="" className="h-full w-full object-cover" /> : null}</span>
+                <span className="h-16 w-14 shrink-0 overflow-hidden rounded-[12px] bg-ink2">{l.image ? <img src={l.image} alt="" className="h-full w-full object-cover" /> : null}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-display text-[1.2rem]">{bi(l.name)}</span>
                   <span className="text-[0.78rem] text-muted">{[bi(l.variant), `× ${l.qty}`].filter(Boolean).join(' · ')}</span>
@@ -125,7 +125,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
       </div>
 
       {o.status !== 'cancelled' && o.lines.some((l) => l.needsInstallation) ? (
-        <section className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-5">
+        <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] p-5">
           <div className="max-w-[34em]">
             <h2 className="font-display text-[1.4rem] font-light">{t('order.installTitle')}</h2>
             <p className="mt-1 text-[0.88rem] leading-[1.7] text-sand">{t('order.installText')}</p>
@@ -134,14 +134,14 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
             href={`${CONTACT.whatsapp.split('?')[0]}?text=${encodeURIComponent(t('order.installMsg', { number: o.number }))}`}
             target="_blank"
             rel="noopener"
-            className="bg-copper px-6 py-3.5 text-[0.76rem] uppercase tracking-[0.16em] text-ink hover:bg-gold"
+            className="ld-btn ld-btn-primary px-6 text-[0.76rem] uppercase tracking-[0.16em]"
           >
             {t('order.installCta')}
           </a>
         </section>
       ) : null}
 
-      <Link to="/shop" className="mt-12 inline-block border border-[rgba(210,171,110,0.5)] px-8 py-3.5 text-[0.76rem] uppercase tracking-[0.18em] hover:bg-copper/15">{t('cart.continue')}</Link>
+      <Link to="/shop" className="ld-btn ld-btn-outline mt-12 px-8 text-[0.76rem] uppercase tracking-[0.18em]">{t('cart.continue')}</Link>
     </div>
   );
 }

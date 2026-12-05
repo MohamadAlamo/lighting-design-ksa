@@ -12,22 +12,25 @@ function Specs({ p, v }: { p: StoreProduct; v: StoreVariant }) {
   const u = (k: 'cm' | 'kg' | 'W' | 'K' | 'V') => (lang === 'ar' ? { cm: 'سم', kg: 'كجم', W: 'واط', K: 'كلفن', V: 'فولت' }[k] : k);
   const cm = (n?: number) => (n ? `${n} ${u('cm')}` : '');
   const yn = (b?: boolean) => (b === undefined ? '' : b ? s('yes') : s('no'));
+  // décor pieces and vases come without bulb or size details: read them as empty
+  const b: Partial<StoreVariant['bulb']> = v.bulb ?? {};
+  const d: Partial<StoreVariant['dims']> = v.dims ?? {};
   const rows: [string, string | number | undefined][] = [
     [s('sku'), v.sku],
     [s('material'), p.materials.map((m) => label('material', m)).join(lang === 'ar' ? '، ' : ', ')],
-    [s('height'), v.dims.height === 'adjustable' ? s('adjustable') : cm(v.dims.height as number | undefined)],
-    [s('width'), cm(v.dims.width)],
-    [s('shade'), cm(v.dims.shade)],
-    [s('canopy'), cm(v.dims.canopy)],
-    [s('projection'), cm(v.dims.projection)],
-    [s('cable'), cm(v.dims.cable)],
-    [s('weight'), v.dims.weight ? `${v.dims.weight} ${u('kg')}` : ''],
-    [s('bulb'), v.bulb.type ? `${v.bulb.count && v.bulb.count > 1 ? `${v.bulb.count} × ` : ''}${label('bulb', v.bulb.type)}` : ''],
-    [s('included'), yn(v.bulb.included)],
-    [s('watt'), v.bulb.watt ? `${v.bulb.watt} ${u('W')}` : ''],
-    [s('colorTemp'), v.bulb.colorTemp === 'tunable' ? s('tunable') : v.bulb.colorTemp ? `${v.bulb.colorTemp} ${u('K')}` : ''],
-    [s('voltage'), v.bulb.voltage ? `${v.bulb.voltage} ${u('V')}` : ''],
-    [s('dimmable'), yn(v.bulb.dimmable)],
+    [s('height'), d.height === 'adjustable' ? s('adjustable') : cm(d.height as number | undefined)],
+    [s('width'), cm(d.width)],
+    [s('shade'), cm(d.shade)],
+    [s('canopy'), cm(d.canopy)],
+    [s('projection'), cm(d.projection)],
+    [s('cable'), cm(d.cable)],
+    [s('weight'), d.weight ? `${d.weight} ${u('kg')}` : ''],
+    [s('bulb'), b.type ? `${b.count && b.count > 1 ? `${b.count} × ` : ''}${label('bulb', b.type)}` : ''],
+    [s('included'), yn(b.included)],
+    [s('watt'), b.watt ? `${b.watt} ${u('W')}` : ''],
+    [s('colorTemp'), b.colorTemp === 'tunable' ? s('tunable') : b.colorTemp ? `${b.colorTemp} ${u('K')}` : ''],
+    [s('voltage'), b.voltage ? `${b.voltage} ${u('V')}` : ''],
+    [s('dimmable'), yn(b.dimmable)],
   ];
   return (
     <div>
@@ -66,7 +69,7 @@ function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
 
 export default function ProductPage() {
   const { slug = '' } = useParams();
-  const { t, bi, label, money } = useLang();
+  const { t, bi, label, money, lang } = useLang();
   const [data, setData] = useState<{ product: StoreProduct; related: ProductCard[] } | null>(null);
   const [missing, setMissing] = useState(false);
   const [vi, setVi] = useState(0);
@@ -85,6 +88,12 @@ export default function ProductPage() {
     setWithDimmer(false);
     shopApi.product(slug).then(setData).catch(() => setMissing(true));
   }, [slug]);
+
+  // on phones the price bar is fixed at the bottom: the floating buttons step aside
+  useEffect(() => {
+    document.body.classList.add('ld-buybar');
+    return () => document.body.classList.remove('ld-buybar');
+  }, []);
 
   const p = data?.product;
   const v = p?.variants[vi];
@@ -122,15 +131,29 @@ export default function ProductPage() {
       setImg(0);
     }
   };
-  const chip = (on: boolean) => `px-[1.1rem] py-2.5 text-[0.85rem] border transition-colors ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.3)] text-muted hover:text-cream'}`;
+  const chip = (on: boolean) => `ld-opt border-[1.5px] px-[1.1rem] py-3.5 text-start text-[0.95rem] ${on ? 'border-gold bg-gold/[0.08] text-cream' : 'border-[rgba(176,162,141,0.35)] text-sand hover:border-copper'}`;
+  const swatch = (on: boolean) => `h-11 w-11 rounded-full border-2 transition-[border-color,transform] duration-200 active:scale-95 ${on ? 'border-gold' : 'border-transparent outline outline-1 outline-[rgba(241,233,219,0.2)]'}`;
+  // options are numbered in the order they appear: 1. size/colour, 2. finish, 3. extras
+  let step = 0;
+  const stepLabel = (text: string, value?: string) => (
+    <span className="mb-3 block text-[1rem] font-medium text-cream">
+      {(++step).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en')}. {text}
+      {value ? <span className="font-normal text-muted"> — {value}</span> : null}
+    </span>
+  );
+  const add = () => {
+    addToCart({ sku: v.sku, slug: p.slug, bulbs: withBulbs && !!bulbsOpt, dimmer: withDimmer && !!dimmerOpt });
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 6000);
+  };
 
   return (
-    <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-10">
+    <div className="bg-ink2 px-[clamp(1.25rem,4.5vw,3.5rem)] pb-36 pt-10 lg:pb-24">
       <Link to="/shop" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream"><span className="inline-block rtl:rotate-180">←</span> {t('product.back')}</Link>
 
       <div className="mt-8 grid gap-[clamp(2rem,5vw,4rem)] lg:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col gap-3.5 lg:sticky lg:top-24 lg:self-start">
-          <div className="relative aspect-square overflow-hidden bg-ink2">
+          <div className="relative aspect-square overflow-hidden bg-ink">
             {images[img] ? <img src={images[img]} alt={bi(p.name)} className="h-full w-full object-cover" /> : null}
             <button type="button" onClick={() => setZoom(true)} aria-label={t('product.zoom')} className="absolute bottom-4 end-4 grid h-11 w-11 place-items-center rounded-full border border-[rgba(210,171,110,0.5)] bg-ink/70 text-cream">⤢</button>
           </div>
@@ -169,8 +192,8 @@ export default function ProductPage() {
           <div className="flex flex-col gap-5 border-t border-[rgba(176,162,141,0.16)] pt-6">
             {named && p.variants.length > 1 ? (
               <div>
-                <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.size')} — {bi(v.name)}</span>
-                <div className="flex flex-wrap gap-2.5">
+                {stepLabel(t('product.size'), bi(v.name))}
+                <div className="grid grid-cols-2 gap-3">
                   {p.variants.map((x, i) => (
                     <button key={x.sku} type="button" className={chip(i === vi)} onClick={() => { setVi(i); setImg(0); }}>{bi(x.name) || x.sku}</button>
                   ))}
@@ -179,20 +202,20 @@ export default function ProductPage() {
             ) : null}
             {colors.length > 0 && !(named && p.variants.length > 1) ? (
               <div>
-                <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.color')} — {label('color', v.color)}</span>
+                {stepLabel(t('product.color'), label('color', v.color))}
                 <div className="flex gap-3">
                   {colors.map((c) => (
-                    <button key={c} type="button" title={label('color', c)} onClick={() => pick((x) => x.color === c)} className={`h-[34px] w-[34px] rounded-full border border-[rgba(241,233,219,0.2)] ${v.color === c ? 'outline outline-1 outline-offset-[3px] outline-gold' : ''}`} style={{ background: LABELS.color[c!].hex }} />
+                    <button key={c} type="button" title={label('color', c)} onClick={() => pick((x) => x.color === c)} aria-label={label('color', c)} aria-pressed={v.color === c} className={swatch(v.color === c)} style={{ background: LABELS.color[c!].hex, boxShadow: 'inset 0 0 0 3px #1e1812' }} />
                   ))}
                 </div>
               </div>
             ) : null}
             {finishes.length > 0 ? (
               <div>
-                <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.finish')} — {label('finish', v.finish)}</span>
+                {stepLabel(t('product.finish'), label('finish', v.finish))}
                 <div className="flex gap-3">
                   {finishes.map((f) => (
-                    <button key={f} type="button" title={label('finish', f)} onClick={() => pick((x) => x.finish === f)} className={`h-[34px] w-[34px] rounded-full ${v.finish === f ? 'outline outline-1 outline-offset-[3px] outline-gold' : ''}`} style={{ background: LABELS.finish[f!].hex }} />
+                    <button key={f} type="button" title={label('finish', f)} onClick={() => pick((x) => x.finish === f)} aria-label={label('finish', f)} aria-pressed={v.finish === f} className={swatch(v.finish === f)} style={{ background: LABELS.finish[f!].hex, boxShadow: 'inset 0 0 0 3px #1e1812' }} />
                   ))}
                 </div>
               </div>
@@ -201,19 +224,19 @@ export default function ProductPage() {
 
           {!onRequest && (bulbsOpt || dimmerOpt) ? (
             <div>
-              <span className="mb-2.5 block text-[0.68rem] uppercase tracking-[0.24em] text-copper">{t('product.extras')}</span>
-              <div className="flex flex-col gap-2.5">
+              {stepLabel(t('product.extras'))}
+              <div className="flex flex-col gap-3">
                 {([
                   [bulbsOpt, withBulbs, setWithBulbs, 'product.withBulbs'],
                   [dimmerOpt, withDimmer, setWithDimmer, 'product.withDimmer'],
                 ] as const).map(([opt, on, setOn, key]) =>
                   opt ? (
-                    <label key={key} className={`flex cursor-pointer items-center justify-between gap-4 border px-4 py-3 transition-colors ${on ? 'border-gold bg-copper/15' : 'border-[rgba(176,162,141,0.3)] hover:border-copper'}`}>
+                    <label key={key} className={`ld-opt flex cursor-pointer items-center justify-between gap-4 border-[1.5px] px-[1.1rem] py-4 focus-within:outline focus-within:outline-1 focus-within:outline-gold ${on ? 'border-gold bg-gold/[0.08]' : 'border-[rgba(176,162,141,0.35)] hover:border-copper'}`}>
                       <span className="flex items-center gap-3">
-                        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-4 w-4 accent-[#b07a45]" />
-                        <span className="text-[0.92rem]">{t(key)}</span>
+                        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="sr-only" />
+                        <span className="text-[0.95rem] font-medium">{t(key)}</span>
                       </span>
-                      <span className="text-[0.88rem] text-gold">+{money(opt.price)}</span>
+                      <span className="whitespace-nowrap text-[0.9rem] text-gold">{on ? '✓ ' : ''}+{money(opt.price)}</span>
                     </label>
                   ) : null,
                 )}
@@ -221,7 +244,7 @@ export default function ProductPage() {
             </div>
           ) : null}
 
-          <div className="flex gap-3.5 border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-[1.1rem] py-4">
+          <div className="flex gap-3.5 rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-[1.1rem] py-4">
             <span className="text-[1.1rem] leading-[1.4] text-gold">✦</span>
             <span className="text-[0.88rem] leading-[1.7] text-sand">{p.needsInstallation ? t('product.install') : t('product.noInstall')}</span>
           </div>
@@ -230,21 +253,17 @@ export default function ProductPage() {
             <button
               type="button"
               disabled={soldOut || onRequest}
-              onClick={() => {
-                addToCart({ sku: v.sku, slug: p.slug, bulbs: withBulbs && !!bulbsOpt, dimmer: withDimmer && !!dimmerOpt });
-                setAdded(true);
-                window.setTimeout(() => setAdded(false), 6000);
-              }}
-              className="min-w-[12rem] flex-1 bg-copper py-[1.1rem] text-[0.8rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={add}
+              className="ld-btn ld-btn-primary min-w-[12rem] flex-1 px-6 text-[0.8rem] uppercase tracking-[0.2em] disabled:cursor-not-allowed disabled:opacity-40 max-lg:hidden"
             >
               {soldOut ? t('shop.soldOut') : added ? t('product.added') : t('product.add')}
             </button>
             {added ? (
-              <Link to="/shop/cart" className="border border-gold px-6 py-[1.1rem] text-[0.8rem] uppercase tracking-[0.14em] text-gold hover:bg-copper/15">
+              <Link to="/shop/cart" className="ld-btn ld-btn-outline px-6 text-[0.8rem] uppercase tracking-[0.14em]">
                 {t('cart.viewCart')} <span className="inline-block rtl:rotate-180">→</span>
               </Link>
             ) : null}
-            <a href={whatsapp} target="_blank" rel="noopener" className="border border-[rgba(210,171,110,0.5)] px-6 py-[1.1rem] text-[0.8rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">
+            <a href={whatsapp} target="_blank" rel="noopener" className="ld-btn border border-[rgba(210,171,110,0.5)] px-6 text-[0.8rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">
               {t('product.ask')}
             </a>
           </div>
@@ -259,7 +278,7 @@ export default function ProductPage() {
           <div className="grid gap-8 sm:grid-cols-3">
             {data.related.map((r) => (
               <Link key={r.slug} to={`/shop/${r.slug}`} className="group">
-                <div className="aspect-[4/5] overflow-hidden bg-ink2">
+                <div className="aspect-[4/5] overflow-hidden bg-ink">
                   {r.image ? <img src={r.image} alt={bi(r.name)} loading="lazy" className="h-full w-full object-cover transition-transform duration-[1100ms] group-hover:scale-[1.04]" /> : null}
                 </div>
                 <div className="mt-3 flex justify-between gap-3">
@@ -271,6 +290,22 @@ export default function ProductPage() {
           </div>
         </section>
       ) : null}
+
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-[rgba(176,162,141,0.16)] bg-ink/[0.86] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden">
+        <div className="shrink-0">
+          <span className="block text-[1.05rem] font-semibold">{onRequest ? t('product.onRequest') : money(shown)}</span>
+          {onRequest ? null : <span className="block text-[0.7rem] text-muted">{t('product.inclVat')}</span>}
+        </div>
+        {added ? (
+          <Link to="/shop/cart" className="ld-btn ld-btn-outline flex-1 px-5 text-[0.8rem] uppercase tracking-[0.14em]">
+            {t('cart.viewCart')} <span className="inline-block rtl:rotate-180">→</span>
+          </Link>
+        ) : (
+          <button type="button" disabled={soldOut || onRequest} onClick={add} className="ld-btn ld-btn-primary flex-1 px-5 text-[0.8rem] uppercase tracking-[0.2em] disabled:cursor-not-allowed disabled:opacity-40">
+            {soldOut ? t('shop.soldOut') : t('product.add')}
+          </button>
+        )}
+      </div>
 
       {zoom && images[img] ? <Zoom src={images[img]} onClose={() => setZoom(false)} /> : null}
     </div>

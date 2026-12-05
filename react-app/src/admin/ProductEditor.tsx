@@ -165,15 +165,15 @@ export default function ProductEditor() {
       >
         {isNew ? t('admin.newProduct') : d.name.en || d.sku}
       </PageTitle>
-      {ro ? <p className="border border-[rgba(210,171,110,0.3)] bg-copper/10 px-4 py-3 text-[0.85rem] text-sand">{t('admin.readOnly')}</p> : null}
+      {ro ? <p className="rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/10 px-5 py-3 text-[0.85rem] text-sand">{t('admin.readOnly')}</p> : null}
       {review?.status === 'pending' ? (
-        <p className="border border-[rgba(210,171,110,0.45)] bg-gold/10 px-4 py-3 text-[0.85rem] text-sand">
+        <p className="rounded-[18px] border border-[rgba(210,171,110,0.45)] bg-gold/10 px-5 py-3 text-[0.85rem] text-sand">
           {publisher ? t('admin.pendingOwner', { name: review.submittedBy ?? '' }) : t('admin.pendingEditor')}{' '}
           {publisher ? <Link to="/admin/approvals" className="text-gold underline">{t('admin.approvals')}</Link> : null}
         </p>
       ) : null}
       {review?.status === 'rejected' ? (
-        <p className="border border-[#c0614d]/60 bg-[#c0614d]/10 px-4 py-3 text-[0.85rem] text-[#f0b3a5]">
+        <p className="rounded-[18px] border border-[#c0614d]/60 bg-[#c0614d]/10 px-5 py-3 text-[0.85rem] text-[#f0b3a5]">
           {t('admin.rejectedBanner', { name: review.reviewedBy ?? '' })}{review.note ? ` — “${review.note}”` : ''}
         </p>
       ) : null}
@@ -245,7 +245,7 @@ export default function ProductEditor() {
           <p className="mb-4 text-[0.8rem] text-muted">{t('admin.addonsHint')}</p>
           <div className="grid gap-5 md:grid-cols-2">
             {(['bulbs', 'dimmer'] as const).map((k) => (
-              <div key={k} className="flex flex-col gap-3 border border-[rgba(176,162,141,0.16)] p-4">
+              <div key={k} className="flex flex-col gap-3 rounded-[18px] border border-[rgba(176,162,141,0.16)] p-4">
                 <Toggle checked={d.addons[k].enabled} onChange={(v) => set('addons', { ...d.addons, [k]: { ...d.addons[k], enabled: v } })} label={t(k === 'bulbs' ? 'admin.addonBulbs' : 'admin.addonDimmer')} disabled={ro} />
                 {d.addons[k].enabled ? (
                   <Field label={t('admin.addonPrice')} error={err(`addons.${k}.price`)}>
@@ -288,7 +288,7 @@ export default function ProductEditor() {
             {d.variants.map((v, i) => {
               const e = (k: string) => err(`variants.${i}.${k}`);
               return (
-                <div key={i} className="border border-[rgba(176,162,141,0.16)] bg-inkDeep/60 p-4">
+                <div key={i} className="rounded-[18px] border border-[rgba(176,162,141,0.16)] bg-inkDeep/60 p-4">
                   <div className="mb-4 flex items-center justify-between">
                     <span className="font-display text-[1.2rem] text-gold">#{i + 1}</span>
                     {!ro && d.variants.length > 1 ? (

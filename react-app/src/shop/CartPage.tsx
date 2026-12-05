@@ -18,7 +18,7 @@ export default function CartPage() {
       <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] py-32 text-center">
         <h1 className="font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light">{t('cart.title')}</h1>
         <p className="mb-8 mt-4 font-display text-[1.4rem] italic text-muted">{t('cart.empty')}</p>
-        <Link to="/shop" className="inline-block bg-copper px-10 py-4 text-[0.78rem] uppercase tracking-[0.2em] text-ink hover:bg-gold">{t('cart.browse')}</Link>
+        <Link to="/shop" className="ld-btn ld-btn-primary px-10 text-[0.78rem] uppercase tracking-[0.2em]">{t('cart.browse')}</Link>
       </div>
     );
   }
@@ -38,7 +38,7 @@ export default function CartPage() {
               const max = Math.min(MAX_QTY, q?.maxQty ?? MAX_QTY);
               return (
                 <li key={k} className="flex gap-4 border-b border-[rgba(176,162,141,0.14)] py-6 sm:gap-6">
-                  <Link to={`/shop/${line.slug}`} className="h-28 w-24 shrink-0 overflow-hidden bg-ink2 sm:h-36 sm:w-32">
+                  <Link to={`/shop/${line.slug}`} className="h-28 w-24 shrink-0 overflow-hidden rounded-[16px] bg-ink2 sm:h-36 sm:w-32">
                     {q?.image ? <img src={q.image} alt="" className="h-full w-full object-cover" /> : null}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -54,10 +54,10 @@ export default function CartPage() {
                     {q && !q.issue && q.qty > 1 ? <span className="text-[0.78rem] text-muted">{t('cart.each', { price: money(q.unitPrice) })}</span> : null}
                     {q?.issue ? <span className="text-[0.82rem] text-[#e08b77]">{t(`cart.issues.${q.issue}`, { max: q.maxQty ?? 0 })}</span> : null}
                     <div className="mt-auto flex items-center gap-5 pt-2">
-                      <div className="flex items-center border border-[rgba(176,162,141,0.3)]" aria-label={t('cart.qty')}>
-                        <button type="button" onClick={() => setQty(k, line.qty - 1)} disabled={line.qty <= 1} className="h-9 w-9 text-cream disabled:opacity-30" aria-label="−">−</button>
+                      <div className="flex items-center rounded-full border border-[rgba(176,162,141,0.3)] px-1" aria-label={t('cart.qty')}>
+                        <button type="button" onClick={() => setQty(k, line.qty - 1)} disabled={line.qty <= 1} className="h-10 w-10 rounded-full text-cream transition-colors hover:bg-copper/15 disabled:opacity-30" aria-label="−">−</button>
                         <span className="w-8 text-center text-[0.9rem]">{line.qty}</span>
-                        <button type="button" onClick={() => setQty(k, line.qty + 1)} disabled={line.qty >= max} className="h-9 w-9 text-cream disabled:opacity-30" aria-label="+">+</button>
+                        <button type="button" onClick={() => setQty(k, line.qty + 1)} disabled={line.qty >= max} className="h-10 w-10 rounded-full text-cream transition-colors hover:bg-copper/15 disabled:opacity-30" aria-label="+">+</button>
                       </div>
                       <button type="button" onClick={() => removeLine(k)} className="text-[0.75rem] uppercase tracking-[0.16em] text-muted underline-offset-4 hover:text-cream hover:underline">
                         {t('cart.remove')}
@@ -81,8 +81,8 @@ export default function CartPage() {
           >
             <label className="text-[0.7rem] uppercase tracking-[0.16em] text-muted" htmlFor="code">{t('cart.code')}</label>
             <div className="flex gap-2">
-              <input id="code" value={draft} onChange={(e) => setDraft(e.target.value.toUpperCase())} dir="ltr" className="min-w-0 flex-1 border border-[rgba(176,162,141,0.28)] bg-inkDeep px-3 py-2.5 text-[0.88rem] uppercase text-cream outline-none focus:border-gold" />
-              <button type="submit" className="border border-[rgba(210,171,110,0.45)] px-4 text-[0.72rem] uppercase tracking-[0.14em] hover:bg-copper/15">{t('cart.apply')}</button>
+              <input id="code" value={draft} onChange={(e) => setDraft(e.target.value.toUpperCase())} dir="ltr" className="min-w-0 flex-1 border border-[rgba(176,162,141,0.28)] bg-inkDeep px-4 py-2.5 text-[0.88rem] uppercase text-cream outline-none focus:border-gold" />
+              <button type="submit" className="ld-btn ld-btn-outline px-5 text-[0.72rem] uppercase tracking-[0.14em]">{t('cart.apply')}</button>
             </div>
             {code && codeMsg ? <span className={`text-[0.78rem] ${quote?.codeStatus === 'applied' ? 'text-gold' : 'text-[#e08b77]'}`}>{codeMsg}</span> : null}
           </form>
@@ -91,7 +91,7 @@ export default function CartPage() {
             type="button"
             disabled={!quote?.ok || loading}
             onClick={() => navigate('/shop/checkout')}
-            className="mt-4 bg-copper py-4 text-[0.8rem] uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
+            className="ld-btn ld-btn-primary mt-4 text-[0.8rem] uppercase tracking-[0.2em] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {loading ? t('cart.loading') : t('cart.checkout')}
           </button>

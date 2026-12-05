@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Saudi riyal sign (U+20C1). Few system fonts draw it yet, so this one-glyph font
+   supplies it everywhere; unicode-range keeps every other character on the normal fonts.
+   Outline from the MIT-licensed saudi-riyal-symbol package (SAMA's official artwork),
+   scaled to sit at the height of the numerals as SAMA's guidelines ask. */
+@font-face {
+  font-family: 'LD Riyal';
+  src: url('./assets/fonts/ld-riyal.woff') format('woff');
+  unicode-range: U+20C1;
+  font-display: block;
+}
+
 @layer base {
   :root { color-scheme: dark; }
 
@@ -11,7 +22,7 @@
     margin: 0;
     background: #14100c;
     color: #f1e9db;
-    font-family: 'Jost', sans-serif;
+    font-family: 'LD Riyal', 'Jost', sans-serif;
     font-weight: 300;
     -webkit-font-smoothing: antialiased;
     text-wrap: pretty;
