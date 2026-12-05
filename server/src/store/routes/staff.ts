@@ -3,11 +3,11 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { storeConfig } from '../env.js';
 import { ZodError, type ZodTypeAny } from 'zod';
-import { AdminUserModel, OrderModel, OvertimeModel, WorkerModel } from '../models.js';
-import { OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type WorkerView } from '../schemas.js';
+import { AdminUserModel, OrderModel, OvertimeModel, SettingModel, WorkerModel } from '../models.js';
+import { DEFAULT_SHIFT_SETTINGS, WORK_PLACE_NAMES, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '../schemas.js';
 import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit } from '../audit.js';
-import { minutesBetween, removalCheck, teamBelow } from '../overtime-rules.js';
+import { branchManagerOf, dayOff, minutesBetween, removalCheck, reviewStep, splitOvertime, stretchesOverlap, teamBelow } from '../overtime-rules.js';
 import { toView } from './orders.js';
 
 export const staffRouter = Router();
@@ -43,11 +43,12 @@ async function managerNames(ids: string[]) {
   return new Map(users.map((u) => [String(u._id), u.name]));
 }
 const workerView = (
-  w: { _id: unknown; name: string; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null },
+  w: { _id: unknown; name: string; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null; shift?: string | null; branch?: string | null },
   names: Map<string, string>,
 ): WorkerView => ({
   id: String(w._id), name: w.name, employeeNo: w.employeeNo ?? '', managerId: w.managerId, managerName: names.get(w.managerId) ?? '—', active: w.active !== false,
   phone: w.phone ?? undefined, canLogin: !!(w.phone && w.passwordHash),
+  shift: (w.shift ?? 'installation') as ShiftType, branch: (w.branch ?? '') as ShowroomKey | '',
 });
 const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
   id: String(o._id), workerId: o.workerId, workerName: o.workerName, employeeNo: o.employeeNo ?? '', managerId: o.managerId, managerName: o.managerName,
@@ -55,8 +56,52 @@ const otView = (o: Record<string, any>): OvertimeView => ({ // eslint-disable-li
   reviewedBy: o.reviewedBy ?? undefined, reviewedAt: o.reviewedAt ? new Date(o.reviewedAt).toISOString() : undefined, reviewNote: o.reviewNote ?? undefined,
   createdAt: new Date(o.createdAt).toISOString(),
   paidAt: o.paidAt ? new Date(o.paidAt).toISOString() : undefined, paidBy: o.paidBy ?? undefined, loggedBy: o.loggedBy ?? undefined, loggedById: o.loggedById ?? undefined,
+  workedMinutes: o.workedMinutes ?? undefined, before: o.before ?? undefined, after: o.after ?? undefined, gap: o.gap ?? undefined,
+  branchManagerId: o.branchManagerId ?? undefined, branchManagerName: o.branchManagerName ?? undefined,
+  managerOkBy: o.managerOkBy ?? undefined, managerOkAt: o.managerOkAt ? new Date(o.managerOkAt).toISOString() : undefined,
+  offDay: o.offDay ?? undefined, holiday: o.holiday ?? undefined, place: o.place ?? undefined, placeOther: o.placeOther ?? undefined, shift: o.shift ?? undefined,
 });
+
+// ----- who approves first: the branch manager above the worker's manager -----
+async function approvalPeople() {
+  const staff = await AdminUserModel.find({ active: true }, { reportsTo: 1, role: 1, name: 1 }).lean();
+  const people = staff.map((u) => ({ id: String(u._id), reportsTo: u.reportsTo, final: (PERMISSIONS[u.role as keyof typeof PERMISSIONS] as readonly string[]).includes('overtime:approve') }));
+  return { people, name: new Map(staff.map((u) => [String(u._id), u.name])) };
+}
+/** Entries logged before the two-step approval existed have no branch manager yet: fill it in. */
+async function backfillBranchManagers() {
+  const old = await OvertimeModel.find({ status: 'pending', branchManagerId: { $exists: false } });
+  if (!old.length) return;
+  const { people, name } = await approvalPeople();
+  for (const o of old) {
+    const bm = branchManagerOf(o.managerId, people);
+    if (bm) o.set({ branchManagerId: bm, branchManagerName: name.get(bm) });
+    else o.set({ status: 'manager_ok', branchManagerId: '' });
+    await o.save();
+  }
+}
+
+// ----- working hours used to work out overtime -----
+async function shiftSettings(): Promise<ShiftSettings> {
+  const doc = await SettingModel.findOne({ key: 'shifts' }).lean();
+  const parsed = ShiftSettingsInput.safeParse(doc?.value);
+  return parsed.success ? parsed.data : DEFAULT_SHIFT_SETTINGS;
+}
 export { minutesBetween };
+
+staffRouter.get('/admin/overtime/settings', requireAdmin, canSeeOvertime, async (_req, res) => {
+  res.json(await shiftSettings());
+});
+
+/** Only the owner sets the working hours, the weekly day off and the public holidays. */
+staffRouter.put('/admin/overtime/settings', requireAdmin, requirePerm('users:manage'), async (req, res) => {
+  const body = parse(ShiftSettingsInput, req, res);
+  if (!body) return;
+  body.holidays.sort((a, b) => a.date.localeCompare(b.date));
+  await SettingModel.updateOne({ key: 'shifts' }, { value: body }, { upsert: true });
+  await audit(req, 'overtime.settings', 'setting', 'shifts', 'Updated working hours and days off for overtime');
+  res.json(body);
+});
 
 /** Managers who can be put in charge of workers (everyone who can submit overtime). */
 staffRouter.get('/admin/overtime/managers', requireAdmin, canSeeOvertime, async (_req, res) => {
@@ -67,8 +112,10 @@ staffRouter.get('/admin/overtime/managers', requireAdmin, canSeeOvertime, async 
 });
 
 staffRouter.get('/admin/workers', requireAdmin, canSeeOvertime, async (req, res) => {
-  const scope = await teamScope(req);
-  const filter = scope ? { managerId: { $in: [...scope] } } : {};
+  // ?all=1: every active worker, so a branch manager can log hours for a crew that came from another branch
+  const all = req.query.all === '1' && has(req, 'overtime:submit');
+  const scope = all ? null : await teamScope(req);
+  const filter = all ? { active: true } : scope ? { managerId: { $in: [...scope] } } : {};
   const list = await WorkerModel.find(filter).select('+passwordHash').sort({ active: -1, name: 1 }).lean();
   const names = await managerNames(list.map((w) => w.managerId));
   res.json({ items: list.map((w) => workerView(w, names)) });
@@ -80,7 +127,7 @@ staffRouter.post('/admin/workers', requireAdmin, requirePerm('users:manage'), as
   if (!body) return;
   try {
     const w = await WorkerModel.create({
-      name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, active: body.active, phone: body.phone,
+      name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, shift: body.shift, branch: body.branch, active: body.active, phone: body.phone,
       passwordHash: body.password ? await bcrypt.hash(body.password, 10) : undefined,
     });
     await audit(req, 'worker.create', 'worker', String(w._id), `Added worker ${w.name}`);
@@ -96,7 +143,7 @@ staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'),
   if (!body) return;
   const w = await WorkerModel.findById(req.params.id).select('+passwordHash').catch(() => null);
   if (!w) return res.status(404).json({ error: 'not found' });
-  w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, phone: body.phone ?? undefined });
+  w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, shift: body.shift, branch: body.branch, phone: body.phone ?? undefined });
   if (body.password) w.passwordHash = await bcrypt.hash(body.password, 10);
   try {
     await w.save();
@@ -112,37 +159,81 @@ staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'),
 });
 
 staffRouter.get('/admin/overtime', requireAdmin, canSeeOvertime, async (req, res) => {
+  await backfillBranchManagers();
   const q: Record<string, unknown> = {};
   const scope = await teamScope(req);
   const pick = typeof req.query.manager === 'string' && req.query.manager ? req.query.manager : '';
-  if (scope) q.managerId = pick && scope.has(pick) ? pick : { $in: [...scope] };
-  else if (pick) q.managerId = pick;
+  // a manager sees their teams' hours, plus hours they logged for crews from other branches
+  if (scope) {
+    if (pick && scope.has(pick)) q.managerId = pick;
+    else q.$or = [{ managerId: { $in: [...scope] } }, { loggedById: req.admin!.id }];
+  } else if (pick) q.managerId = pick;
   if (typeof req.query.status === 'string' && req.query.status) q.status = req.query.status;
   if (typeof req.query.worker === 'string' && req.query.worker) q.workerId = req.query.worker;
   const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : '';
+  // payment filter for the accountant, within the chosen month
+  const paid = req.query.paid === 'unpaid' || req.query.paid === 'paid' ? req.query.paid : '';
+  if (paid === 'unpaid') Object.assign(q, { status: 'approved', paidAt: null });
+  else if (paid === 'paid') Object.assign(q, { status: 'approved', paidAt: { $ne: null } });
   if (month) q.date = { $gte: `${month}-01`, $lte: `${month}-31` };
   const list = await OvertimeModel.find(q).sort({ date: -1, createdAt: -1 }).limit(1000).lean();
+  res.json({ items: list.map(otView) });
+});
+
+/** Everything waiting for this person's approval, whatever the month: the branch manager's step or the final one. */
+staffRouter.get('/admin/overtime/awaiting', requireAdmin, canSeeOvertime, async (req, res) => {
+  await backfillBranchManagers();
+  const or: Record<string, unknown>[] = [{ status: 'pending', branchManagerId: req.admin!.id }];
+  if (has(req, 'overtime:approve')) or.push({ status: 'manager_ok' });
+  const list = await OvertimeModel.find({ $or: or }).sort({ date: -1, createdAt: -1 }).limit(500).lean();
   res.json({ items: list.map(otView) });
 });
 
 staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit'), async (req, res) => {
   const body = parse(OvertimeInput, req, res);
   if (!body) return;
-  const workers = await WorkerModel.find({ _id: { $in: body.workerIds.filter((x) => /^[a-f0-9]{24}$/.test(x)) }, active: true }).lean();
-  const scope = await teamScope(req);
-  const allowed = workers.filter((w) => !scope || scope.has(w.managerId));
+  // Any manager may log any active worker: crews travel between branches, and the manager where they
+  // worked that day logs them. The entry stays in the worker's own team and names who logged it.
+  const allowed = await WorkerModel.find({ _id: { $in: body.workerIds.filter((x) => /^[a-f0-9]{24}$/.test(x)) }, active: true }).lean();
   if (!allowed.length) return res.status(400).json({ error: 'no workers' });
+  if (minutesBetween(body.from, body.to) > 18 * 60) return res.status(400).json({ error: 'more than 18 hours' });
+  const settings = await shiftSettings();
+  const off = dayOff(body.date, settings);
+
+  // the same worker cannot be paid twice for the same time
+  const prev = new Date(Date.parse(`${body.date}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+  const existing = await OvertimeModel.find({ workerId: { $in: allowed.map((w) => String(w._id)) }, date: { $in: [prev, body.date] }, status: { $ne: 'rejected' } }).lean();
+  const clash = allowed.filter((w) => existing.some((o) => o.workerId === String(w._id) && o.from && o.to && stretchesOverlap(o as { date: string; from: string; to: string }, body)));
+  if (clash.length) return res.status(409).json({ error: `already logged for this time: ${clash.map((w) => w.name).join(', ')}`, workers: clash.map((w) => w.name) });
+
+  const rows = allowed.map((w) => {
+    const shift = (w.shift ?? 'installation') as ShiftType;
+    return { w, shift, split: splitOvertime(body.from, body.to, settings.shifts[shift], off.off) };
+  });
+  const none = rows.filter((r) => r.split.overtime <= 0);
+  if (none.length === rows.length) return res.status(400).json({ error: 'no overtime in this time: it is all within normal working hours' });
   const names = await managerNames(allowed.map((w) => w.managerId));
-  const minutes = minutesBetween(body.from, body.to);
-  if (minutes > 16 * 60) return res.status(400).json({ error: 'more than 16 hours' });
+  // two-step approval: the branch manager first, then Anas or the owner. A branch manager's own entries
+  // (and the owner's warehouse workers, who have no branch manager) go straight to the final step.
+  const { people, name: staffName } = await approvalPeople();
+  const firstStep = (managerId: string) => {
+    const bm = branchManagerOf(managerId, people);
+    if (!bm) return { status: 'manager_ok' as const };
+    const base = { branchManagerId: bm, branchManagerName: staffName.get(bm) };
+    return bm === req.admin!.id
+      ? { ...base, status: 'manager_ok' as const, managerOkBy: req.admin!.name, managerOkAt: new Date() }
+      : { ...base, status: 'pending' as const };
+  };
   const docs = await OvertimeModel.insertMany(
-    allowed.map((w) => ({
+    rows.filter((r) => r.split.overtime > 0).map(({ w, shift, split }) => ({
       workerId: String(w._id), workerName: w.name, employeeNo: w.employeeNo, managerId: w.managerId, managerName: names.get(w.managerId) ?? req.admin!.name,
-      date: body.date, from: body.from, to: body.to, minutes, note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id,
+      date: body.date, from: body.from, to: body.to, minutes: split.overtime, workedMinutes: split.worked,
+      before: split.before, after: split.after, gap: split.gap, offDay: split.offDay, holiday: off.holiday, shift, place: body.place, placeOther: body.place === 'other' ? body.placeOther : undefined,
+      note: body.note, loggedBy: req.admin!.name, loggedById: req.admin!.id, ...firstStep(w.managerId),
     })),
   );
-  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${minutes / 60}h on ${body.date} for ${allowed.map((w) => w.name).join(', ')}`);
-  res.status(201).json({ items: docs.map((d) => otView(d.toObject())) });
+  await audit(req, 'overtime.submit', 'overtime', '', `${req.admin!.name} logged ${body.from}–${body.to} on ${body.date} at ${body.place === 'other' ? body.placeOther : WORK_PLACE_NAMES[body.place].en} for ${docs.map((d) => `${d.workerName} (${round2((d.minutes ?? 0) / 60)}h)`).join(', ')}`);
+  res.status(201).json({ items: docs.map((d) => otView(d.toObject())), skipped: none.map((r) => r.w.name) });
 });
 
 /** For transparency, anyone — owner included — can remove only the entries they logged themselves, while still pending. */
@@ -150,21 +241,35 @@ staffRouter.delete('/admin/overtime/:id', requireAdmin, requirePerm('overtime:su
   const o = await OvertimeModel.findById(req.params.id).catch(() => null);
   const check = removalCheck(o, req.admin!.id);
   if (!o || check === 'not_found') return res.status(404).json({ error: 'not found' });
-  if (check === 'not_pending') return res.status(400).json({ error: 'only pending entries can be removed' });
+  if (check === 'not_pending') return res.status(400).json({ error: 'only entries not yet approved can be removed' });
   await o.deleteOne();
   await audit(req, 'overtime.delete', 'overtime', String(o._id), `Removed ${o.workerName} ${o.date} ${o.from}–${o.to}`);
   res.json({ ok: true });
 });
 
-staffRouter.post('/admin/overtime/review', requireAdmin, requirePerm('overtime:approve'), async (req, res) => {
+/**
+ * Two steps, in order: the branch manager (Fikri, Mahmoud, Saad…) approves his teams' hours, then Anas or the
+ * owner gives the final approval. Each entry is checked on its own; entries this person cannot act on are skipped.
+ */
+staffRouter.post('/admin/overtime/review', requireAdmin, async (req, res) => {
+  if (!has(req, 'overtime:submit') && !has(req, 'overtime:approve')) return res.status(403).json({ error: 'forbidden' });
   const body = parse(OvertimeReviewInput, req, res);
   if (!body) return;
-  const r = await OvertimeModel.updateMany(
-    { _id: { $in: body.ids }, status: 'pending' },
-    { status: body.status, reviewedBy: req.admin!.name, reviewedAt: new Date(), reviewNote: body.note },
-  );
-  await audit(req, `overtime.${body.status}`, 'overtime', '', `${body.status === 'approved' ? 'Approved' : 'Rejected'} ${r.modifiedCount} overtime entr${r.modifiedCount === 1 ? 'y' : 'ies'}`);
-  res.json({ updated: r.modifiedCount });
+  const list = await OvertimeModel.find({ _id: { $in: body.ids.filter((x) => /^[a-f0-9]{24}$/.test(x)) } });
+  const final = has(req, 'overtime:approve');
+  let updated = 0;
+  for (const o of list) {
+    const step = reviewStep(o, req.admin!.id, final);
+    if (!step) continue;
+    if (body.status === 'rejected') o.set({ status: 'rejected', reviewedBy: req.admin!.name, reviewedAt: new Date(), reviewNote: body.note });
+    else if (step === 'manager') o.set({ status: 'manager_ok', managerOkBy: req.admin!.name, managerOkAt: new Date(), ...(body.note ? { reviewNote: body.note } : {}) });
+    else o.set({ status: 'approved', reviewedBy: req.admin!.name, reviewedAt: new Date(), ...(body.note ? { reviewNote: body.note } : {}) });
+    await o.save();
+    updated++;
+  }
+  const what = body.status === 'rejected' ? 'Rejected' : final ? 'Approved' : 'Approved (branch manager)';
+  await audit(req, `overtime.${body.status}`, 'overtime', '', `${what} ${updated} overtime entr${updated === 1 ? 'y' : 'ies'}`);
+  res.json({ updated, skipped: list.length - updated });
 });
 
 /** Accountant: mark approved hours as paid. */
@@ -208,12 +313,15 @@ staffRouter.get('/admin/overtime/export', requireAdmin, canSeeOvertime, async (r
   const det = wb.addWorksheet('التفاصيل | Entries', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
   det.columns = [
     { header: 'التاريخ | Date', key: 'd', width: 14 }, { header: 'العامل | Worker', key: 'w', width: 22 }, { header: 'من | From', key: 'f', width: 14 },
-    { header: 'إلى | To', key: 't', width: 14 }, { header: 'الساعات | Hours', key: 'h', width: 10 }, { header: 'الحالة | Status', key: 's', width: 14 },
+    { header: 'إلى | To', key: 't', width: 14 }, { header: 'ساعات العمل | Worked h', key: 'wk', width: 14 }, { header: 'الإضافي | Overtime h', key: 'h', width: 14 },
+    { header: 'نوع اليوم | Day', key: 'day', width: 16 }, { header: 'مكان العمل | Place', key: 'pl', width: 18 }, { header: 'الحالة | Status', key: 's', width: 14 },
     { header: 'سجّلها | Logged by', key: 'lb', width: 16 }, { header: 'اعتمد | Approved by', key: 'by', width: 16 }, { header: 'مدفوع | Paid', key: 'paid', width: 14 }, { header: 'ملاحظة | Note', key: 'n', width: 30 },
   ];
   head(det);
   for (const o of list) det.addRow({
-    d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : 'بانتظار الموافقة',
+    d: o.date, w: o.workerName, f: ar12(o.from), t: ar12(o.to), lb: o.loggedBy ?? '', h: round2((o.minutes ?? 0) / 60), s: o.status === 'approved' ? 'معتمد' : o.status === 'manager_ok' ? `وافق ${o.managerOkBy ?? 'المدير'} — بانتظار الاعتماد` : `بانتظار ${o.branchManagerName ?? 'المدير'}`,
+    wk: o.workedMinutes ? round2(o.workedMinutes / 60) : '', day: o.holiday ? `عطلة: ${o.holiday}` : o.offDay ? 'يوم عطلة' : 'يوم عمل',
+    pl: o.place === 'other' ? o.placeOther ?? '' : o.place && o.place in WORK_PLACE_NAMES ? WORK_PLACE_NAMES[o.place as WorkPlace].ar : '',
     by: o.reviewedBy ?? '', paid: o.paidAt ? riyadhDay(new Date(o.paidAt)) : '', n: o.note ?? '',
   });
   await audit(req, 'overtime.export', 'overtime', '', `Exported overtime for ${month}`);
