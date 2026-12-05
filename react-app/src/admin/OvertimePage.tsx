@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { OvertimeView, WorkerView } from '@schemas';
+import { BRANCH_KEYS, BRANCH_NAMES, SHIFT_TYPES, dayOff, splitOvertime, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkerView } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { time12 } from './time';
@@ -7,11 +7,115 @@ import { Button, Field, Input, PageTitle, Panel, Select, Toggle, useCan, useMe }
 
 const riyadhToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
 const hours = (min: number) => Math.round((min / 60) * 100) / 100;
-function minutesBetween(from: string, to: string) {
-  if (!/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) return 0;
-  const m = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5));
-  const d = m(to) - m(from);
-  return d > 0 ? d : d + 1440;
+const validTime = (x: string) => /^\d{2}:\d{2}$/.test(x);
+
+/** Why these hours are overtime: before / after the working day, the midday break, or a day off. */
+function Breakdown({ o }: { o: Pick<OvertimeView, 'before' | 'after' | 'gap' | 'offDay' | 'holiday'> }) {
+  const { t } = useLang();
+  if (o.holiday) return <span className="block text-[0.72rem] text-sand">{t('admin.otHoliday', { name: o.holiday })}</span>;
+  if (o.offDay) return <span className="block text-[0.72rem] text-sand">{t('admin.otDayOff')}</span>;
+  const parts = [
+    o.before ? t('admin.otBefore', { h: hours(o.before) }) : '',
+    o.after ? t('admin.otAfter', { h: hours(o.after) }) : '',
+    o.gap ? t('admin.otGap', { h: hours(o.gap) }) : '',
+  ].filter(Boolean);
+  return parts.length ? <span className="block text-[0.72rem] text-muted">{parts.join(' · ')}</span> : null;
+}
+
+/** The owner sets each kind of working day, the weekly day off and public holidays; everyone else reads them. */
+function HoursSettings({ settings, canEdit, onSaved }: { settings: ShiftSettings; canEdit: boolean; onSaved: (s: ShiftSettings) => void }) {
+  const { t } = useLang();
+  const [draft, setDraft] = useState<ShiftSettings>(settings);
+  const [msg, setMsg] = useState('');
+  useEffect(() => setDraft(settings), [settings]);
+  const setWindow = (k: ShiftType, i: number, j: 0 | 1, v: string) =>
+    setDraft({ ...draft, shifts: { ...draft.shifts, [k]: draft.shifts[k].map((w, x) => (x === i ? (j === 0 ? [v, w[1]] : [w[0], v]) : w)) } });
+  const save = async () => {
+    setMsg('');
+    try {
+      const saved = await api<ShiftSettings>('/admin/overtime/settings', { method: 'PUT', json: draft });
+      onSaved(saved);
+      setMsg(t('admin.otSettingsSaved'));
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  };
+  return (
+    <Panel title={t('admin.otHoursTitle')}>
+      <p className="mb-4 text-[0.82rem] text-muted">{t('admin.otHoursHint')}</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {SHIFT_TYPES.map((k) => (
+          <div key={k} className="rounded-[18px] border border-[rgba(176,162,141,0.16)] p-4">
+            <span className="mb-3 block text-[0.95rem] font-medium">{t(`admin.shift_${k}`)}</span>
+            <div className="flex flex-col gap-2">
+              {draft.shifts[k].map((w, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2" dir="ltr">
+                  {canEdit ? (
+                    <>
+                      <Input type="time" className="max-w-[9rem]" value={w[0]} onChange={(e) => setWindow(k, i, 0, e.target.value)} />
+                      <span className="text-muted">–</span>
+                      <Input type="time" className="max-w-[9rem]" value={w[1]} onChange={(e) => setWindow(k, i, 1, e.target.value)} />
+                      {draft.shifts[k].length > 1 ? (
+                        <button type="button" aria-label={t('admin.remove')} className="px-2 text-[#e08b77]" onClick={() => setDraft({ ...draft, shifts: { ...draft.shifts, [k]: draft.shifts[k].filter((_, x) => x !== i) } })}>✕</button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="text-sand">{time12(w[0], 'en')} – {time12(w[1], 'en')}</span>
+                  )}
+                </div>
+              ))}
+              {canEdit && draft.shifts[k].length < 3 ? (
+                <button type="button" className="self-start text-[0.78rem] text-gold" onClick={() => setDraft({ ...draft, shifts: { ...draft.shifts, [k]: [...draft.shifts[k], ['16:00', '22:00']] } })}>+ {t('admin.otAddPeriod')}</button>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5">
+        <span className="mb-2 block text-[0.9rem] font-medium">{t('admin.otWeekend')}</span>
+        <div className="flex flex-wrap gap-2">
+          {[0, 1, 2, 3, 4, 5, 6].map((d) => {
+            const on = draft.weekend.includes(d);
+            return (
+              <button key={d} type="button" disabled={!canEdit} aria-pressed={on}
+                onClick={() => setDraft({ ...draft, weekend: on ? draft.weekend.filter((x) => x !== d) : [...draft.weekend, d].sort() })}
+                className={`rounded-full border px-3.5 py-1.5 text-[0.82rem] ${on ? 'border-gold bg-gold/[0.12] text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted'} ${canEdit ? 'hover:text-cream' : 'cursor-default'}`}>
+                {t(`admin.day_${d}`)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-5">
+        <span className="mb-2 block text-[0.9rem] font-medium">{t('admin.otHolidays')}</span>
+        {!draft.holidays.length ? <p className="text-[0.82rem] text-muted">{t('admin.otNoHolidays')}</p> : null}
+        <div className="flex flex-col gap-2">
+          {draft.holidays.map((h, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              {canEdit ? (
+                <>
+                  <Input type="date" dir="ltr" className="max-w-[11rem]" value={h.date} onChange={(e) => setDraft({ ...draft, holidays: draft.holidays.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })} />
+                  <Input className="max-w-[16rem]" placeholder={t('admin.otHolidayName')} value={h.name} onChange={(e) => setDraft({ ...draft, holidays: draft.holidays.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+                  <button type="button" aria-label={t('admin.remove')} className="px-2 text-[#e08b77]" onClick={() => setDraft({ ...draft, holidays: draft.holidays.filter((_, j) => j !== i) })}>✕</button>
+                </>
+              ) : (
+                <span className="text-sand"><span dir="ltr">{h.date}</span> — {h.name}</span>
+              )}
+            </div>
+          ))}
+          {canEdit ? (
+            <button type="button" className="self-start text-[0.78rem] text-gold" onClick={() => setDraft({ ...draft, holidays: [...draft.holidays, { date: riyadhToday(), name: '' }] })}>+ {t('admin.otAddHoliday')}</button>
+          ) : null}
+        </div>
+      </div>
+      {canEdit ? (
+        <div className="mt-5 flex items-center gap-3">
+          <Button onClick={() => void save()}>{t('admin.save')}</Button>
+          {msg ? <span className="text-[0.82rem] text-gold">{msg}</span> : null}
+        </div>
+      ) : null}
+    </Panel>
+  );
 }
 const tone: Record<string, string> = {
   pending: 'bg-gold text-ink',
@@ -21,7 +125,8 @@ const tone: Record<string, string> = {
 
 function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]; reload: () => void; managers: { id: string; name: string }[]; canEdit: boolean }) {
   const { t } = useLang();
-  const empty = { id: '', name: '', employeeNo: '', managerId: managers[0]?.id ?? '', active: true, phone: '', password: '' };
+  const empty = { id: '', name: '', employeeNo: '', managerId: managers[0]?.id ?? '', shift: 'installation' as ShiftType, branch: BRANCH_KEYS[0] as ShowroomKey, active: true, phone: '', password: '' };
+  const { bi } = useLang();
   const [edit, setEdit] = useState<typeof empty | null>(null);
   const [err, setErr] = useState('');
   const save = async () => {
@@ -29,7 +134,7 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
     setErr('');
     if (!edit.managerId) return setErr(t('admin.otPickManager'));
     try {
-      const body = { name: edit.name, employeeNo: edit.employeeNo, managerId: edit.managerId, active: edit.active, phone: edit.phone, password: edit.password };
+      const body = { name: edit.name, employeeNo: edit.employeeNo, managerId: edit.managerId, shift: edit.shift, branch: edit.branch, active: edit.active, phone: edit.phone, password: edit.password };
       await api(edit.id ? `/admin/workers/${edit.id}` : '/admin/workers', { method: edit.id ? 'PUT' : 'POST', json: body });
       setEdit(null);
       reload();
@@ -51,6 +156,16 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
             <Select value={edit.managerId} onChange={(e) => setEdit({ ...edit, managerId: e.target.value })}>
               <option value="">{t('checkout.choose')}</option>
               {managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </Select>
+          </Field>
+          <Field label={t('admin.otShift')}>
+            <Select value={edit.shift} onChange={(e) => setEdit({ ...edit, shift: e.target.value as ShiftType })}>
+              {SHIFT_TYPES.map((k) => <option key={k} value={k}>{t(`admin.shift_${k}`)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t('admin.otBranch')}>
+            <Select value={edit.branch} onChange={(e) => setEdit({ ...edit, branch: e.target.value as ShowroomKey })}>
+              {BRANCH_KEYS.map((k) => <option key={k} value={k}>{bi(BRANCH_NAMES[k])}</option>)}
             </Select>
           </Field>
           <Field label={t('admin.otPhone')} hint={t('admin.otPhoneHint')}><Input dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></Field>
@@ -76,11 +191,11 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
                   <span className="min-w-0">
                     <span className="block truncate">{w.name}</span>
                     <span className="text-[0.72rem] text-muted">
-                      {[w.employeeNo, w.canLogin ? t('admin.otCanLogin') : t('admin.otNoLogin')].filter(Boolean).join(' · ')}
+                      {[t(`admin.shift_${w.shift}`), w.employeeNo, w.canLogin ? t('admin.otCanLogin') : t('admin.otNoLogin')].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   {canEdit ? (
-                    <button type="button" className="text-[0.75rem] text-gold" onClick={() => setEdit({ id: w.id, name: w.name, employeeNo: w.employeeNo, managerId: w.managerId, active: w.active, phone: w.phone ? `0${w.phone.slice(4)}` : '', password: '' })}>
+                    <button type="button" className="text-[0.75rem] text-gold" onClick={() => setEdit({ id: w.id, name: w.name, employeeNo: w.employeeNo, managerId: w.managerId, shift: w.shift, branch: (w.branch || BRANCH_KEYS[0]) as ShowroomKey, active: w.active, phone: w.phone ? `0${w.phone.slice(4)}` : '', password: '' })}>
                       {t('admin.edit')}
                     </button>
                   ) : null}
@@ -94,26 +209,44 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
   );
 }
 
-function LogForm({ workers, onDone }: { workers: WorkerView[]; onDone: () => void }) {
-  const { t } = useLang();
+function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; settings: ShiftSettings; onDone: () => void }) {
+  const { t, bi } = useLang();
   const [date, setDate] = useState(riyadhToday());
-  const [from, setFrom] = useState('17:00');
-  const [to, setTo] = useState('20:00');
+  const [from, setFrom] = useState('09:00');
+  const [to, setTo] = useState('21:00');
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [place, setPlace] = useState<ShowroomKey | ''>('');
+  const [others, setOthers] = useState<WorkerView[] | null>(null);
+  const [showOthers, setShowOthers] = useState(false);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const active = workers.filter((w) => w.active);
-  const mins = minutesBetween(from, to);
+  const mine = new Set(active.map((w) => w.id));
+  const otherTeams = (others ?? []).filter((w) => !mine.has(w.id));
+  const everyone = [...active, ...otherTeams];
+  const pickedWorkers = everyone.filter((w) => picked.includes(w.id));
+  // where the work was done: chosen by hand, else the branch of the first picked worker
+  const where = (place || pickedWorkers[0]?.branch || active[0]?.branch || BRANCH_KEYS[0]) as ShowroomKey;
+  const off = validTime(from) && validTime(to) ? dayOff(date, settings) : { off: false };
+  // the overtime for each kind of working day among the picked workers (installation if none picked yet)
+  const kinds = [...new Set((pickedWorkers.length ? pickedWorkers : [{ shift: 'installation' as ShiftType }]).map((w) => w.shift))];
+  const preview = validTime(from) && validTime(to) ? kinds.map((k) => ({ k, r: splitOvertime(from, to, settings.shifts[k], off.off) })) : [];
+  const worked = preview[0]?.r.worked ?? 0;
+
+  const toggleOthers = async () => {
+    if (!others) setOthers((await api<{ items: WorkerView[] }>('/admin/workers?all=1')).items);
+    setShowOthers(!showOthers);
+  };
   const submit = async () => {
     setMsg('');
     if (!picked.length) return setMsg(t('admin.otPickWorkers'));
     setBusy(true);
     try {
-      await api('/admin/overtime', { method: 'POST', json: { workerIds: picked, date, from, to, note } });
+      const r = await api<{ skipped: string[] }>('/admin/overtime', { method: 'POST', json: { workerIds: picked, date, from, to, place: where, note } });
       setPicked([]);
       setNote('');
-      setMsg(t('admin.otSaved'));
+      setMsg([t('admin.otSaved'), r.skipped?.length ? t('admin.otSkipped', { names: r.skipped.join('، ') }) : ''].filter(Boolean).join(' '));
       onDone();
     } catch (e) {
       setMsg((e as Error).message);
@@ -121,17 +254,39 @@ function LogForm({ workers, onDone }: { workers: WorkerView[]; onDone: () => voi
       setBusy(false);
     }
   };
+  const chip = (w: WorkerView) => {
+    const on = picked.includes(w.id);
+    return (
+      <button key={w.id} type="button" onClick={() => setPicked(on ? picked.filter((x) => x !== w.id) : [...picked, w.id])}
+        className={`rounded-full border px-3.5 py-1.5 text-[0.82rem] ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted hover:text-cream'}`}>
+        {on ? '✓ ' : ''}{w.name}
+      </button>
+    );
+  };
   return (
     <Panel title={t('admin.otLog')}>
       <div className="grid gap-4 md:grid-cols-4">
         <Field label={t('admin.date')}><Input type="date" dir="ltr" value={date} max={riyadhToday()} onChange={(e) => setDate(e.target.value)} /></Field>
-        <Field label={t('admin.otFrom')}><Input type="time" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label={t('admin.otTo')} hint={mins && to <= from ? t('admin.otNextDay') : undefined}><Input type="time" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-        <div className="flex flex-col justify-end">
-          <span className="text-[0.7rem] uppercase tracking-[0.16em] text-muted">{t('admin.otHours')}</span>
-          <span className="py-2 font-display text-[1.8rem] leading-none text-gold">{hours(mins)}</span>
-        </div>
+        <Field label={t('admin.otStarted')}><Input type="time" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label={t('admin.otFinished')} hint={worked && to <= from ? t('admin.otNextDay') : undefined}><Input type="time" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label={t('admin.otPlace')}>
+          <Select value={where} onChange={(e) => setPlace(e.target.value as ShowroomKey)}>
+            {BRANCH_KEYS.map((k) => <option key={k} value={k}>{bi(BRANCH_NAMES[k])}</option>)}
+          </Select>
+        </Field>
       </div>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        {preview.map(({ k, r }) => (
+          <div key={k} className="min-w-[13rem] rounded-[18px] border border-[rgba(210,171,110,0.3)] bg-copper/[0.07] px-4 py-3">
+            {kinds.length > 1 || pickedWorkers.length ? <span className="block text-[0.72rem] text-muted">{t(`admin.shift_${k}`)}</span> : null}
+            <span className="block text-[0.85rem] text-sand">{t('admin.otWorked')}: {hours(r.worked)}</span>
+            <span className="block font-display text-[1.6rem] leading-tight text-gold">{t('admin.otOvertime')}: {hours(r.overtime)}</span>
+            {r.overtime ? <Breakdown o={{ ...r, holiday: 'holiday' in off ? off.holiday : undefined }} /> : <span className="block text-[0.72rem] text-muted">{t('admin.otNoOvertime')}</span>}
+          </div>
+        ))}
+      </div>
+
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[0.7rem] uppercase tracking-[0.16em] text-muted">{t('admin.otWhichWorkers')}</span>
@@ -142,21 +297,24 @@ function LogForm({ workers, onDone }: { workers: WorkerView[]; onDone: () => voi
           ) : null}
         </div>
         {!active.length ? <p className="text-[0.85rem] text-muted">{t('admin.otNoWorkers')}</p> : null}
-        <div className="flex flex-wrap gap-2">
-          {active.map((w) => {
-            const on = picked.includes(w.id);
-            return (
-              <button key={w.id} type="button" onClick={() => setPicked(on ? picked.filter((x) => x !== w.id) : [...picked, w.id])}
-                className={`rounded-full border px-3.5 py-1.5 text-[0.82rem] ${on ? 'border-gold bg-copper/20 text-cream' : 'border-[rgba(176,162,141,0.28)] text-muted hover:text-cream'}`}>
-                {on ? '✓ ' : ''}{w.name}
-              </button>
-            );
-          })}
-        </div>
+        <div className="flex flex-wrap gap-2">{active.map(chip)}</div>
+        <button type="button" className="mt-3 text-[0.78rem] text-gold" aria-expanded={showOthers} onClick={() => void toggleOthers()}>
+          {showOthers ? '−' : '+'} {t('admin.otOtherTeams')}
+        </button>
+        {showOthers ? (
+          <div className="mt-2 flex flex-col gap-3">
+            {[...new Set(otherTeams.map((w) => w.managerName))].map((m) => (
+              <div key={m}>
+                <span className="mb-1.5 block text-[0.72rem] text-copper">{m}</span>
+                <div className="flex flex-wrap gap-2">{otherTeams.filter((w) => w.managerName === m).map(chip)}</div>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
       <div className="mt-5 flex flex-wrap items-end gap-3">
         <Field label={t('admin.note')}><Input className="min-w-[18rem]" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <Button onClick={() => void submit()} disabled={busy || !mins}>{t('admin.otSubmit', { count: picked.length })}</Button>
+        <Button onClick={() => void submit()} disabled={busy || !worked}>{t('admin.otSubmit', { count: picked.length })}</Button>
         {msg ? <span className="text-[0.82rem] text-gold">{msg}</span> : null}
       </div>
     </Panel>
@@ -164,13 +322,14 @@ function LogForm({ workers, onDone }: { workers: WorkerView[]; onDone: () => voi
 }
 
 export default function OvertimePage() {
-  const { t, lang } = useLang();
+  const { t, lang, bi } = useLang();
   const can = useCan();
   const approver = can('overtime:approve');
   const me = useMe();
   const payer = can('overtime:pay');
   const logger = can('overtime:submit');
   const [workers, setWorkers] = useState<WorkerView[]>([]);
+  const [settings, setSettings] = useState<ShiftSettings | null>(null);
   const [managers, setManagers] = useState<{ id: string; name: string }[]>([]);
   const [items, setItems] = useState<OvertimeView[] | null>(null);
   const [month, setMonth] = useState(riyadhToday().slice(0, 7));
@@ -188,6 +347,7 @@ export default function OvertimePage() {
   useEffect(() => {
     void loadWorkers();
     void api<{ items: { id: string; name: string }[] }>('/admin/overtime/managers').then((r) => setManagers(r.items));
+    void api<ShiftSettings>('/admin/overtime/settings').then(setSettings);
   }, []);
   useEffect(() => {
     void loadItems();
@@ -247,7 +407,7 @@ export default function OvertimePage() {
   return (
     <div className="flex flex-col gap-6 pb-16">
       <PageTitle>{t('admin.overtime')}</PageTitle>
-      {logger ? <LogForm workers={workers} onDone={() => void loadItems()} /> : null}
+      {logger && settings ? <LogForm workers={workers} settings={settings} onDone={() => void loadItems()} /> : null}
 
       <Panel
         title={t('admin.otEntries')}
@@ -292,7 +452,7 @@ export default function OvertimePage() {
               const isOpen = open === w.id;
               const unpaidIds = w.entries.filter((o) => o.status === 'approved' && !o.paidAt).map((o) => o.id);
               return (
-                <div key={w.id} className="border border-[rgba(176,162,141,0.16)]">
+                <div key={w.id} className="overflow-hidden rounded-[18px] border border-[rgba(176,162,141,0.16)]">
                   <button type="button" onClick={() => setOpen(isOpen ? null : w.id)} aria-expanded={isOpen}
                     className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-start hover:bg-copper/[0.05]">
                     <span className="min-w-0">
@@ -314,7 +474,7 @@ export default function OvertimePage() {
                             <tr key={o.id} className="border-b border-[rgba(176,162,141,0.08)] last:border-0">
                               <td className="whitespace-nowrap py-2 pe-3">{fmtDate(o.date)}</td>
                               <td className="whitespace-nowrap px-3 py-2">{time12(o.from, lang)} – {time12(o.to, lang)}{o.loggedBy ? <span className="block text-[0.7rem] text-muted">{t('admin.otLoggedBy', { name: o.loggedBy })}</span> : null}</td>
-                              <td className="px-3 py-2 text-gold">{t('team.hoursN', { h: hours(o.minutes) })}</td>
+                              <td className="px-3 py-2"><span className="text-gold">{t('team.hoursN', { h: hours(o.minutes) })}</span><Breakdown o={o} /></td>
                               <td className="py-2 pe-3">
                                 <span className={`rounded-full px-2.5 py-0.5 text-[0.66rem] ${tone[o.status]}`}>{t(`admin.ot_${o.status}`)}</span>
                                 {o.note ? <span className="block text-[0.72rem] text-sand">“{o.note}”</span> : null}
@@ -349,7 +509,7 @@ export default function OvertimePage() {
                 <th className="p-2 text-start font-normal">{t('admin.date')}</th>
                 <th className="p-2 text-start font-normal">{t('admin.otWorker')}</th>
                 <th className="p-2 text-start font-normal">{t('admin.otTime')}</th>
-                <th className="p-2 text-start font-normal">{t('admin.otHours')}</th>
+                <th className="p-2 text-start font-normal">{t('admin.otOvertime')}</th>
                 {managers.length > 1 ? <th className="p-2 text-start font-normal">{t('admin.otManager')}</th> : null}
                 <th className="p-2 text-start font-normal">{t('admin.otLoggedByCol')}</th>
                 <th className="p-2 text-start font-normal">{t('order.status')}</th>
@@ -368,8 +528,12 @@ export default function OvertimePage() {
                   ) : null}
                   <td className="whitespace-nowrap p-2">{fmtDate(o.date)}</td>
                   <td className="p-2">{o.workerName}{o.employeeNo ? <span className="block text-[0.72rem] text-muted" dir="ltr">{o.employeeNo}</span> : null}{o.note ? <span className="block text-[0.75rem] text-sand">“{o.note}”</span> : null}</td>
-                  <td className="whitespace-nowrap p-2">{time12(o.from, lang)} – {time12(o.to, lang)}</td>
-                  <td className="p-2 text-gold">{hours(o.minutes)}</td>
+                  <td className="whitespace-nowrap p-2">
+                    {time12(o.from, lang)} – {time12(o.to, lang)}
+                    {o.workedMinutes ? <span className="block text-[0.72rem] text-muted">{t('admin.otWorked')}: {hours(o.workedMinutes)}</span> : null}
+                    {o.place ? <span className="block text-[0.72rem] text-muted">{bi(BRANCH_NAMES[o.place])}</span> : null}
+                  </td>
+                  <td className="p-2"><span className="text-gold">{hours(o.minutes)}</span><Breakdown o={o} /></td>
                   {managers.length > 1 ? <td className="p-2 text-muted">{o.managerName}</td> : null}
                   <td className="p-2 text-muted">{o.loggedBy ?? '—'}</td>
                   <td className="p-2">
@@ -405,6 +569,7 @@ export default function OvertimePage() {
       </Panel>
 
       <Workers workers={workers} reload={() => void loadWorkers()} managers={managers} canEdit={can('users:manage')} />
+      {settings ? <HoursSettings settings={settings} canEdit={can('users:manage')} onSaved={setSettings} /> : null}
     </div>
   );
 }

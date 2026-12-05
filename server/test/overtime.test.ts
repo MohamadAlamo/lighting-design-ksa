@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minutesBetween, removalCheck, teamBelow } from '../src/store/overtime-rules.js';
-import { can } from '../src/store/schemas.js';
+import { dayOff, minutesBetween, removalCheck, splitOvertime, stretchesOverlap, teamBelow } from '../src/store/overtime-rules.js';
+import { DEFAULT_SHIFT_SETTINGS, can } from '../src/store/schemas.js';
 import { time12 } from '../../react-app/src/admin/time.js';
 
 test('hours between two times, including past midnight', () => {
@@ -50,4 +50,44 @@ test('12-hour times', () => {
   assert.equal(time12('00:05', 'en'), '12:05 AM');
   assert.equal(time12('12:00', 'ar'), '12:00 مساءً');
   assert.equal(time12('09:15', 'ar'), '9:15 صباحاً');
+});
+
+// ----- overtime worked out from normal working hours -----
+const { installation, split } = DEFAULT_SHIFT_SETTINGS.shifts;
+
+test('installation day 9–7: only the hours outside it are overtime', () => {
+  const r = splitOvertime('07:00', '22:00', installation, false);
+  assert.deepEqual(r, { worked: 900, overtime: 300, before: 120, after: 180, gap: 0, offDay: false });
+  assert.equal(splitOvertime('09:00', '19:00', installation, false).overtime, 0);
+  assert.equal(splitOvertime('17:00', '20:30', installation, false).overtime, 90);
+});
+
+test('a day off counts every hour, lunch included', () => {
+  assert.equal(splitOvertime('09:00', '19:00', installation, true).overtime, 600);
+});
+
+test('showroom and warehouse: the midday break is overtime when worked', () => {
+  const r = splitOvertime('09:00', '22:00', split, false);
+  assert.equal(r.overtime, 240);
+  assert.equal(r.gap, 240);
+  assert.equal(splitOvertime('21:00', '23:30', split, false).after, 90);
+});
+
+test('work past midnight is overtime', () => {
+  const r = splitOvertime('18:00', '02:00', installation, false);
+  assert.equal(r.worked, 480);
+  assert.equal(r.overtime, 420);
+});
+
+test('Friday and public holidays are days off', () => {
+  const s = { weekend: [5], holidays: [{ date: '2026-12-08', name: 'Test holiday' }] };
+  assert.equal(dayOff('2026-12-04', s).off, true); // a Friday
+  assert.equal(dayOff('2026-12-06', s).off, false); // a Sunday
+  assert.deepEqual(dayOff('2026-12-08', s), { off: true, holiday: 'Test holiday' });
+});
+
+test('the same worker cannot be logged twice for overlapping time', () => {
+  assert.ok(stretchesOverlap({ date: '2026-12-06', from: '17:00', to: '20:00' }, { date: '2026-12-06', from: '19:00', to: '22:00' }));
+  assert.ok(!stretchesOverlap({ date: '2026-12-06', from: '07:00', to: '09:00' }, { date: '2026-12-06', from: '19:00', to: '22:00' }));
+  assert.ok(stretchesOverlap({ date: '2026-12-06', from: '22:00', to: '02:00' }, { date: '2026-12-07', from: '01:00', to: '03:00' }));
 });

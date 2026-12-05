@@ -19,7 +19,8 @@
     "qoyod:sync": "tsx src/store/scripts/qoyod-sync.ts",
     "qoyod:probe": "tsx src/store/scripts/qoyod-probe.ts",
     "admin:list": "tsx src/store/scripts/list-admins.ts",
-    "admin:delete-all": "tsx src/store/scripts/delete-admins.ts"
+    "admin:delete-all": "tsx src/store/scripts/delete-admins.ts",
+    "overtime:clear": "tsx src/store/scripts/clear-overtime.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
