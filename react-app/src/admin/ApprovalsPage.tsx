@@ -11,16 +11,47 @@ type Row = StoreProduct & {
 };
 
 /** Field-by-field differences between the live product and the submitted version. */
-function diffs(live: StoreProduct, next: StoreProduct, t: (k: string) => string, label: (g: 'type' | 'color' | 'finish' | 'material', k?: string | null) => string, money: (n: number) => string) {
-  const out: { field: string; from: ReactNode; to: ReactNode }[] = [];
-  const add = (field: string, a: unknown, b: unknown, show: (v: unknown) => ReactNode = (v) => String(v ?? '—')) => {
-    if (JSON.stringify(a ?? null) !== JSON.stringify(b ?? null)) out.push({ field, from: show(a), to: show(b) });
+type Sale = { percent?: number | null; endsAt?: string | Date | null } | null | undefined;
+type T = (k: string, o?: Record<string, unknown>) => string;
+
+/** Field-by-field differences between the live product and the submitted version. Every field the editor can change is listed. */
+function diffs(live: StoreProduct, next: StoreProduct, t: T, label: (g: 'type' | 'color' | 'finish' | 'material', k?: string | null) => string, money: (n: number) => string, lang: string) {
+  const out: { field: string; from: ReactNode; to: ReactNode; warn?: boolean }[] = [];
+  // compare without database ids and empty values, so only real changes show
+  const norm = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(norm);
+    if (v && typeof v === 'object' && !(v instanceof Date)) {
+      return Object.fromEntries(Object.entries(v).filter(([k, x]) => k !== '_id' && x !== undefined && x !== null && x !== '').sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, norm(x)]));
+    }
+    return v;
   };
+  const same = (a: unknown, b: unknown) => JSON.stringify(norm(a) ?? null) === JSON.stringify(norm(b) ?? null);
+  const add = (field: string, a: unknown, b: unknown, show: (v: unknown) => ReactNode = (v) => String(v ?? '—'), warn = false) => {
+    if (!same(a, b)) out.push({ field, from: show(a), to: show(b), warn });
+  };
+  const yesNo = (v: unknown) => (v ? t('admin.yes') : t('admin.no'));
+  const day = (d: string | Date) => new Date(d).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' });
+  const sale = (v: unknown) => {
+    const d = v as Sale;
+    if (!d || !(Number(d.percent) > 0)) return t('admin.noSale');
+    return d.endsAt ? t('admin.saleWithEnd', { pct: d.percent, date: day(d.endsAt) }) : t('admin.saleNoEndPct', { pct: d.percent });
+  };
+  const liveSale = (live as { discount?: Sale }).discount;
+  const nextSale = (next as { discount?: Sale }).discount;
+  const saleKey = (d: Sale) => (d && Number(d.percent) > 0 ? { p: Number(d.percent), e: d.endsAt ? new Date(d.endsAt).toISOString() : null } : null);
+  add(t('admin.sale'), saleKey(liveSale), saleKey(nextSale), () => null, Number(nextSale?.percent) >= 50);
+  if (out.length) out[out.length - 1] = { ...out[out.length - 1], from: sale(liveSale), to: sale(nextSale) };
   add(t('admin.nameAr'), live.name.ar, next.name.ar);
   add(t('admin.nameEn'), live.name.en, next.name.en);
   add(t('admin.descAr'), live.description?.ar, next.description?.ar);
   add(t('admin.descEn'), live.description?.en, next.description?.en);
+  add(t('admin.sku'), live.sku, next.sku);
+  add(t('admin.slug'), live.slug, next.slug);
   add(t('admin.type'), live.type, next.type, (v) => label('type', v as string));
+  add(t('admin.featured'), live.featured, next.featured, yesNo);
+  add(t('admin.needsInstallation'), live.needsInstallation, next.needsInstallation, yesNo);
+  add(t('admin.stockMode'), live.stockMode, next.stockMode, (v) => t(v === 'manual' ? 'admin.stockManual' : v === 'qoyod' ? 'admin.stockQoyod' : 'admin.stockOnOrder'));
+  add(t('admin.priceSource'), live.priceSource, next.priceSource, (v) => t(v === 'qoyod' ? 'admin.priceQoyod' : 'admin.priceManual'));
   add(t('admin.materials'), live.materials, next.materials, (v) => ((v as string[]) ?? []).map((m) => label('material', m)).join('، '));
   add(t('admin.images'), live.images, next.images, (v) => <span className="flex flex-wrap gap-1">{((v as string[]) ?? []).map((src) => <img key={src} src={src} alt="" className="h-10 w-10 object-cover" />)}</span>);
   add(t('admin.addonBulbs'), live.addons?.bulbs, next.addons?.bulbs, (v) => ((v as { enabled?: boolean; price?: number })?.enabled ? money((v as { price: number }).price) : '—'));
@@ -33,12 +64,18 @@ function diffs(live: StoreProduct, next: StoreProduct, t: (k: string) => string,
       add(`${t('admin.variants')} ${sku}`, a ? '✓' : '—', b ? '✓' : '—');
       continue;
     }
+    add(`${sku} · ${t('admin.variantName')}`, a.name, b.name, (v) => [(v as { ar?: string })?.ar, (v as { en?: string })?.en].filter(Boolean).join(' / ') || '—');
     add(`${sku} · ${t('admin.price')}`, a.price, b.price, (v) => (v ? money(v as number) : '—'));
     add(`${sku} · ${t('admin.stock')}`, a.stock, b.stock);
     add(`${sku} · ${t('admin.color')}`, a.color, b.color, (v) => label('color', v as string) || '—');
     add(`${sku} · ${t('admin.finish')}`, a.finish, b.finish, (v) => label('finish', v as string) || '—');
     add(`${sku} · ${t('admin.dims')}`, a.dims, b.dims, (v) => JSON.stringify(v ?? {}).replace(/[{}"]/g, '').replace(/,/g, ' · '));
     add(`${sku} · ${t('admin.bulb')}`, a.bulb, b.bulb, (v) => JSON.stringify(v ?? {}).replace(/[{}"]/g, '').replace(/,/g, ' · '));
+    add(`${sku} · ${t('admin.images')}`, a.images, b.images, (v) => <span className="flex flex-wrap gap-1">{((v as string[]) ?? []).map((src) => <img key={src} src={src} alt="" className="h-10 w-10 rounded object-cover" />)}</span>);
+  }
+  // safety net: anything else that differs is still named, so nothing changes unseen
+  if (!out.length && !same({ ...live, review: 0, pendingChanges: 0, published: 0, createdAt: 0, updatedAt: 0, __v: 0 }, { ...next, review: 0, pendingChanges: 0, published: 0, createdAt: 0, updatedAt: 0, __v: 0 })) {
+    out.push({ field: t('admin.otherChanges'), from: '—', to: t('admin.openToSee') });
   }
   return out;
 }
@@ -77,7 +114,7 @@ export default function ApprovalsPage() {
         {(rows ?? []).map((r) => {
           const next = r.pendingChanges ?? null;
           const shown = next ?? r;
-          const changes = next ? diffs(r, next, t, label, money) : [];
+          const changes = next ? diffs(r, next, t as T, label, money, lang) : [];
           const cover = shown.images[0] ?? shown.variants[0]?.images?.[0];
           return (
             <Panel key={r._id}>
@@ -89,8 +126,8 @@ export default function ApprovalsPage() {
                   </span>
                   <Link to={`/admin/products/${r._id}`} className="mt-1 block font-display text-[1.4rem] hover:text-gold">{bi(shown.name)}</Link>
                   <p className="text-[0.78rem] text-muted">
-                    <span dir="ltr">{shown.sku}</span> · {t('admin.submittedBy', { name: r.review?.submittedBy ?? '—' })}
-                    {r.review?.submittedAt ? ` · ${new Date(r.review.submittedAt).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
+                    <bdi dir="ltr">{shown.sku}</bdi> · <bdi>{t('admin.submittedBy', { name: r.review?.submittedBy ?? '—' })}</bdi>
+                    {r.review?.submittedAt ? <> · <bdi>{new Date(r.review.submittedAt).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</bdi></> : null}
                   </p>
                   {!next ? (
                     <p className="mt-2 text-[0.85rem] text-sand">
@@ -110,8 +147,8 @@ export default function ApprovalsPage() {
                   </thead>
                   <tbody>
                     {changes.map((c, i) => (
-                      <tr key={i} className="border-t border-[rgba(176,162,141,0.1)] align-top">
-                        <td className="p-2 text-muted">{c.field}</td>
+                      <tr key={i} className={`border-t border-[rgba(176,162,141,0.1)] align-top ${c.warn ? 'bg-[rgba(224,139,119,0.08)]' : ''}`}>
+                        <td className="p-2 text-muted">{c.field}{c.warn ? <span className="ms-2 rounded-full bg-[rgba(224,139,119,0.18)] px-2 py-0.5 text-[0.7rem] text-[#e8a594]">{t('admin.bigSale')}</span> : null}</td>
                         <td className="p-2 text-[#e8a594] line-through decoration-[#c0614d]/50">{c.from}</td>
                         <td className="p-2 text-cream">{c.to}</td>
                       </tr>
