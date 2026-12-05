@@ -148,7 +148,12 @@ export default function ApprovalsPage() {
                   <tbody>
                     {changes.map((c, i) => (
                       <tr key={i} className={`border-t border-[rgba(176,162,141,0.1)] align-top ${c.warn ? 'bg-[rgba(224,139,119,0.08)]' : ''}`}>
-                        <td className="p-2 text-muted">{c.field}{c.warn ? <span className="ms-2 rounded-full bg-[rgba(224,139,119,0.18)] px-2 py-0.5 text-[0.7rem] text-[#e8a594]">{t('admin.bigSale')}</span> : null}</td>
+                        <td className="p-2 text-muted">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span>{c.field}</span>
+                            {c.warn ? <span className="whitespace-nowrap rounded-full bg-[rgba(224,139,119,0.18)] px-2.5 py-0.5 text-[0.7rem] leading-5 text-[#e8a594]">{t('admin.bigSale')}</span> : null}
+                          </span>
+                        </td>
                         <td className="p-2 text-[#e8a594] line-through decoration-[#c0614d]/50">{c.from}</td>
                         <td className="p-2 text-cream">{c.to}</td>
                       </tr>
