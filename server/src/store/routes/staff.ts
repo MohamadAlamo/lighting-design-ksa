@@ -380,36 +380,54 @@ const riyadhDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asi
 
 staffRouter.get('/admin/dashboard', requireAdmin, requirePerm('dashboard:read'), async (req, res) => {
   const now = new Date();
-  // the period the page is looking at: the last 7, 30 or 90 days (today included)
-  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
-  const since = new Date(now.getTime() - (2 * days + 1) * 864e5); // this period and the one before it
-  const all = await OrderModel.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean();
+  const key = (['7', '30', '90', 'year'] as const).find((k) => k === req.query.period) ?? '30';
   const today = riyadhDay(now);
   const yesterday = riyadhDay(new Date(now.getTime() - 864e5));
-  const month = today.slice(0, 7);
+  const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const between = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 864e5);
+  // the period on screen and the one just before it: 7 or 30 days by day, 3 months (13 weeks) by week, this year by month
+  const bucket: DashboardView['period']['bucket'] = key === 'year' ? 'month' : key === '90' ? 'week' : 'day';
+  const len = key === '7' ? 7 : key === '30' ? 30 : 91;
+  const year = Number(today.slice(0, 4));
+  const from = key === 'year' ? `${year}-01-01` : addDays(today, -(len - 1));
+  const prevFrom = key === 'year' ? `${year - 1}-01-01` : addDays(from, -len);
+  const prevTo = key === 'year' ? `${year - 1}${today.slice(4)}` : addDays(from, -1); // last year up to the same day
+  const all = await OrderModel.find({ createdAt: { $gte: new Date(`${prevFrom}T00:00:00+03:00`) } }).sort({ createdAt: -1 }).lean();
   const sum = (list: typeof all) => {
     const revenue = round2(list.reduce((s, o) => s + (o.total ?? 0), 0));
     const vat = round2(list.reduce((s, o) => s + (o.vat ?? 0), 0));
     return { orders: list.length, revenue, vat, net: round2(revenue - vat) };
   };
   const dayOf = (o: { createdAt?: Date }) => riyadhDay(new Date(o.createdAt!));
-  const firstDay = riyadhDay(new Date(now.getTime() - (days - 1) * 864e5));
-  const prevFirstDay = riyadhDay(new Date(now.getTime() - (2 * days - 1) * 864e5));
   const sold = all.filter((o) => o.status !== 'cancelled');
-  const live = sold.filter((o) => dayOf(o) >= firstDay); // this period
-  const prev = sum(sold.filter((o) => dayOf(o) >= prevFirstDay && dayOf(o) < firstDay));
+  const live = sold.filter((o) => dayOf(o) >= from); // this period
+  const before = sold.filter((o) => dayOf(o) >= prevFrom && dayOf(o) <= prevTo);
+  const p = sum(live);
+  const prev = sum(before);
   const t = sum(sold.filter((o) => dayOf(o) === today));
   const y = sum(sold.filter((o) => dayOf(o) === yesterday));
-  const monthOrders = await OrderModel.find({ status: { $ne: 'cancelled' }, createdAt: { $gte: new Date(now.getTime() - 32 * 864e5) } }).lean();
-  const m = sum(monthOrders.filter((o) => dayOf(o).startsWith(month)));
-  const p = sum(live);
 
-  const daily: DashboardView['daily'] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const d = riyadhDay(new Date(now.getTime() - i * 864e5));
-    const s = sum(live.filter((o) => dayOf(o) === d));
-    daily.push({ date: d, orders: s.orders, revenue: s.revenue });
+  // one point per day, week or month; `prev` is the same point in the period before
+  const months = Number(today.slice(5, 7));
+  const count = bucket === 'month' ? months : bucket === 'week' ? 13 : len;
+  const series: DashboardView['series'] = Array.from({ length: count }, (_, i) => ({
+    start: bucket === 'month' ? `${year}-${String(i + 1).padStart(2, '0')}-01` : addDays(from, bucket === 'week' ? i * 7 : i),
+    revenue: 0, orders: 0, prev: 0,
+  }));
+  const indexOf = (day: string, start: string) => {
+    if (bucket === 'month') return Number(day.slice(5, 7)) - 1 + 0;
+    const n = between(day, start);
+    return bucket === 'week' ? Math.floor(n / 7) : n;
+  };
+  for (const o of live) {
+    const s2 = series[indexOf(dayOf(o), from)];
+    if (s2) { s2.revenue = round2(s2.revenue + (o.total ?? 0)); s2.orders++; }
   }
+  for (const o of before) {
+    const s2 = series[indexOf(dayOf(o), prevFrom)];
+    if (s2) s2.prev = round2(s2.prev + (o.total ?? 0));
+  }
+
   const top = new Map<string, { sku: string; name: { en: string; ar: string }; qty: number; revenue: number }>();
   const branch = new Map<string, { key: string; orders: number; revenue: number }>();
   const city = new Map<string, { city: string; orders: number; revenue: number }>();
@@ -431,23 +449,25 @@ staffRouter.get('/admin/dashboard', requireAdmin, requirePerm('dashboard:read'),
     c.orders++; c.revenue = round2(c.revenue + (o.total ?? 0)); city.set(ck, c);
   }
 
-  const openStatuses = ['new', 'confirmed', 'preparing', 'out_for_delivery', 'ready_for_pickup'];
-  const counts = await OrderModel.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]);
-  const byStatus = Object.fromEntries(counts.map((c) => [c._id, c.n]));
+  const statusCounts = await OrderModel.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]);
+  const byStatus = Object.fromEntries(statusCounts.map((c) => [c._id, c.n])) as Record<string, number>;
   const view: DashboardView = {
     today: t,
     yesterday: { orders: y.orders, revenue: y.revenue },
-    month: { ...m, avg: m.orders ? round2(m.revenue / m.orders) : 0 },
-    period: { days, ...p, avg: p.orders ? round2(p.revenue / p.orders) : 0 },
+    period: { key, bucket, from, ...p, avg: p.orders ? round2(p.revenue / p.orders) : 0 },
     previous: { orders: prev.orders, revenue: prev.revenue },
-    open: openStatuses.reduce((n, s) => n + (byStatus[s] ?? 0), 0),
-    newOrders: byStatus.new ?? 0,
-    byStatus,
-    daily,
-    topProducts: [...top.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+    series,
+    // orders as they stand now (not limited to the period)
+    statusNow: {
+      new: byStatus.new ?? 0,
+      inProgress: (byStatus.confirmed ?? 0) + (byStatus.preparing ?? 0) + (byStatus.out_for_delivery ?? 0),
+      ready: byStatus.ready_for_pickup ?? 0,
+      completed: live.filter((o) => o.status === 'completed').length,
+    },
+    topProducts: [...top.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6),
     byBranch: [...branch.values()].filter((b) => b.key in SHOWROOMS || b.key === 'arranged').sort((a, b) => b.revenue - a.revenue),
     byCity: [...city.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8),
-    recent: (await OrderModel.find().sort({ createdAt: -1 }).limit(8).lean()).map((o) => toView({ toObject: () => o })),
+    recent: (await OrderModel.find().sort({ createdAt: -1 }).limit(6).lean()).map((o) => toView({ toObject: () => o })),
   };
   res.json(view);
 });

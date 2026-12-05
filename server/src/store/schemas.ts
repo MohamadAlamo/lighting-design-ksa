@@ -533,15 +533,14 @@ export interface OvertimeView {
 export interface DashboardView {
   today: { orders: number; revenue: number; net: number; vat: number };
   yesterday: { orders: number; revenue: number };
-  month: { orders: number; revenue: number; net: number; vat: number; avg: number };
-  /** the last `days` days (7, 30 or 90), today included; daily, top products, branches and cities cover the same days */
-  period: { days: number; orders: number; revenue: number; net: number; vat: number; avg: number };
-  /** the same number of days just before it, for the comparison */
+  /** the period on screen: the last 7 or 30 days (by day), 3 months (by week) or this year (by month) */
+  period: { key: '7' | '30' | '90' | 'year'; bucket: 'day' | 'week' | 'month'; from: string; orders: number; revenue: number; net: number; vat: number; avg: number };
+  /** the same length of time just before it (for this year: last year up to the same day) */
   previous: { orders: number; revenue: number };
-  open: number; // orders not completed or cancelled
-  newOrders: number;
-  byStatus: Record<string, number>;
-  daily: { date: string; orders: number; revenue: number }[];
+  /** one point per day / week / month; prev = the same point in the period before */
+  series: { start: string; revenue: number; orders: number; prev: number }[];
+  /** orders as they stand right now; completed counts this period only */
+  statusNow: { new: number; inProgress: number; ready: number; completed: number };
   topProducts: { sku: string; name: { en: string; ar: string }; qty: number; revenue: number }[];
   byBranch: { key: string; orders: number; revenue: number }[];
   byCity: { city: string; orders: number; revenue: number }[];
