@@ -401,6 +401,17 @@ export const SHIFT_TYPES = ['installation', 'split'] as const;
 export type ShiftType = (typeof SHIFT_TYPES)[number];
 /** Where the hours were worked: the company's branches (the same keys as the showrooms). */
 export const BRANCH_KEYS = Object.keys(SHOWROOMS) as [ShowroomKey, ...ShowroomKey[]];
+/** Where the hours were worked: a city, or another place typed in. */
+export const WORK_PLACES = ['khobar', 'dammam', 'riyadh', 'other'] as const;
+export type WorkPlace = (typeof WORK_PLACES)[number];
+export const WORK_PLACE_NAMES: Record<WorkPlace, { en: string; ar: string }> = {
+  khobar: { en: 'Al Khobar', ar: 'الخبر' },
+  dammam: { en: 'Dammam', ar: 'الدمام' },
+  riyadh: { en: 'Riyadh', ar: 'الرياض' },
+  other: { en: 'Other', ar: 'أخرى' },
+};
+/** The city a branch is in, used as the default place of work. */
+export const BRANCH_CITY: Record<ShowroomKey, WorkPlace> = { 'khobar-north': 'khobar', 'khobar-gate': 'khobar', riyadh: 'riyadh' };
 /** Short branch names for staff screens (the showroom names above are for customers). */
 export const BRANCH_NAMES: Record<ShowroomKey, { en: string; ar: string }> = {
   'khobar-north': { en: 'Al Khobar North', ar: 'الخبر الشمالية' },
@@ -497,9 +508,10 @@ export const OvertimeInput = z.object({
   date: isoDay,
   from: hhmm, // when the work actually started…
   to: hhmm, // …and ended: the overtime is worked out from the worker's normal hours
-  place: z.enum(BRANCH_KEYS),
+  place: z.enum(WORK_PLACES),
+  placeOther: z.string().trim().max(80).default(''), // typed in when place is "other"
   note: z.string().trim().max(300).default(''),
-});
+}).refine((x) => x.place !== 'other' || x.placeOther.length >= 2, { path: ['placeOther'], message: 'required' });
 export const OvertimeReviewInput = z.object({
   ids: z.array(z.string().max(40)).min(1).max(200),
   status: z.enum(['approved', 'rejected']),
@@ -514,7 +526,7 @@ export interface OvertimeView {
   date: string; from: string; to: string;
   minutes: number; // overtime minutes
   workedMinutes?: number; before?: number; after?: number; gap?: number; offDay?: boolean; holiday?: string;
-  place?: ShowroomKey; shift?: ShiftType; note: string;
+  place?: WorkPlace; placeOther?: string; shift?: ShiftType; note: string;
   status: (typeof OVERTIME_STATUSES)[number]; reviewedBy?: string; reviewedAt?: string; reviewNote?: string; createdAt: string;
   paidAt?: string; paidBy?: string; loggedBy?: string; loggedById?: string;
 }
