@@ -220,6 +220,10 @@ const OvertimeSchema = new Schema(
     loggedBy: String, // name of the person who entered it
     loggedById: String,
     status: { type: String, enum: OVERTIME_STATUSES, default: 'pending', index: true },
+    branchManagerId: { type: String, index: true }, // approves first (Fikri, Mahmoud, Saad…); empty = straight to the final approval
+    branchManagerName: String,
+    managerOkBy: String, // the branch manager's approval…
+    managerOkAt: Date, // …then reviewedBy / reviewedAt hold the final one
     reviewedBy: String,
     reviewedAt: Date,
     reviewNote: String,

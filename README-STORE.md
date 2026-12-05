@@ -33,9 +33,10 @@ team, an overtime system for the workers, and stock linked to Qoyod.
   overtime from the worker's normal hours (installation 9–7; showroom and warehouse 9–12 and 4–10).
   Every hour on the weekly day off (Friday) and on public holidays is overtime. The owner edits the
   hours, the day off and the holidays. A crew working in another branch can be logged by that
-  branch's manager. The same worker cannot be logged twice for the same time. The owner or the
-  general manager approves, and the accountant marks each worker as paid. An entry can be removed
-  only by the person who logged it, and only while pending.
+  branch's manager. The same worker cannot be logged twice for the same time. Approval goes in
+  order: the branch manager (Fikri, Mahmoud, Saad) first — skipped when he logged it himself —
+  then Anas or the owner. The accountant then marks each worker as paid. An entry can be removed
+  only by the person who logged it, and only before the final approval.
 
 ## Roles
 
