@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ORDER_STATUSES, SHOWROOMS, type OrderStatus, type OrderView } from '@schemas';
 import { useLang } from '@/i18n';
 import { api } from '@/shop/api';
@@ -26,7 +26,9 @@ export function OrdersList() {
   const { t, bi, money, lang } = useLang();
   const [rows, setRows] = useState<OrderView[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [status, setStatus] = useState('');
+  // the dashboard links here with ?status=new etc.
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(params.get('status') ?? '');
   const [q, setQ] = useState('');
   useEffect(() => {
     const id = window.setTimeout(() => {
