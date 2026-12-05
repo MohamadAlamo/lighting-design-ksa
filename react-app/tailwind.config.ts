@@ -16,9 +16,9 @@ export default {
         copperDeep: '#6f4525',
       },
       fontFamily: {
-        display: ["'Cormorant Garamond'", 'serif'],
-        sans: ["'Jost'", 'sans-serif'],
-        arabic: ["'Tajawal'", 'sans-serif'],
+        display: ["'LD Riyal'", "'Cormorant Garamond'", 'serif'],
+        sans: ["'LD Riyal'", "'Jost'", 'sans-serif'],
+        arabic: ["'LD Riyal'", "'IBM Plex Sans Arabic'", 'sans-serif'],
       },
       letterSpacing: { brand: '0.22em', eyebrow: '0.34em', label: '0.2em' },
       borderColor: { line: 'rgba(176,162,141,0.16)', line2: 'rgba(176,162,141,0.35)' },

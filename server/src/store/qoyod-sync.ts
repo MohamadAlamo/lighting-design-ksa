@@ -26,7 +26,7 @@ export async function syncFromQoyod(actor = 'Qoyod sync') {
       const price = Math.round((addVat ? q.price * 1.15 : q.price) * 100) / 100;
       if (price !== v.price) {
         await AuditModel.create({ actor: { name: actor, role: 'system' }, action: 'price.change', entity: 'product', entityId: String(p._id),
-          summary: `${v.sku}: ${v.price} → ${price} SAR (Qoyod)`, before: { price: v.price }, after: { price } });
+          summary: `${v.sku}: \u20C1 ${v.price} → \u20C1 ${price} (Qoyod)`, before: { price: v.price }, after: { price } });
         v.price = price; report.priceChanges++; changed = true;
       }
     }

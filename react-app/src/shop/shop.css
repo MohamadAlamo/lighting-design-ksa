@@ -2,10 +2,10 @@
 
 [dir='rtl'] .ld-store,
 .ld-store[dir='rtl'] {
-  font-family: 'IBM Plex Sans Arabic', 'Jost', sans-serif;
+  font-family: 'LD Riyal', 'IBM Plex Sans Arabic', 'Jost', sans-serif;
 }
 .ld-store[dir='rtl'] .font-display {
-  font-family: 'Noto Naskh Arabic', 'Cormorant Garamond', serif;
+  font-family: 'LD Riyal', 'Noto Naskh Arabic', 'Cormorant Garamond', serif;
   font-weight: 500;
 }
 .ld-store select {
