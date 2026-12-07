@@ -341,7 +341,7 @@ export default function OvertimePage() {
   const [awaiting, setAwaiting] = useState<OvertimeView[]>([]);
   const [awaitingOnly, setAwaitingOnly] = useState(false);
   const [month, setMonth] = useState(riyadhToday().slice(0, 7));
-  const [status, setStatus] = useState(approver ? 'manager_ok' : payer ? 'approved' : '');
+  const [status, setStatus] = useState(payer && !approver ? 'approved' : '');
   const [manager, setManager] = useState('');
   const [paid, setPaid] = useState<'' | 'unpaid' | 'paid'>('');
   const [sel, setSel] = useState<string[]>([]);
@@ -428,7 +428,7 @@ export default function OvertimePage() {
   return (
     <div className="flex flex-col gap-6 pb-16">
       <PageTitle>{t('admin.overtime')}</PageTitle>
-      {logger && settings ? <LogForm workers={workers} settings={settings} onDone={() => void loadItems()} /> : null}
+      {logger && settings ? <LogForm workers={workers} settings={settings} onDone={() => { if (status || awaitingOnly) { setAwaitingOnly(false); setStatus(''); if (!status) void loadItems(); } else void loadItems(); }} /> : null}
 
       <Panel
         title={t('admin.otEntries')}
