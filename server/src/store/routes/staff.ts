@@ -369,6 +369,17 @@ staffRouter.get('/worker/me', async (req, res) => {
   res.json({ name: w.name, employeeNo: w.employeeNo ?? '', month, items: items.map(otView) });
 });
 
+/** A team member who is also on a crew (the same mobile number on both) sees their own hours in the admin panel,
+ *  so they need no separate worker sign-in. */
+staffRouter.get('/admin/overtime/mine', requireAdmin, async (req, res) => {
+  const u = await AdminUserModel.findById(req.admin!.id).lean().catch(() => null);
+  const w = u?.phone ? await WorkerModel.findOne({ phone: u.phone, active: true }).lean() : null;
+  if (!w) return res.json({ linked: false });
+  const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : riyadhDay(new Date()).slice(0, 7);
+  const items = await OvertimeModel.find({ workerId: String(w._id), date: { $gte: `${month}-01`, $lte: `${month}-31` } }).sort({ date: -1 }).lean();
+  res.json({ linked: true, name: w.name, employeeNo: w.employeeNo ?? '', month, items: items.map(otView) });
+});
+
 // ======================= sales dashboard =======================
 /** 24h "HH:mm" → "6:00 م" style for the Excel sheet (staff read Arabic). */
 const ar12 = (hhmm?: string | null) => {
