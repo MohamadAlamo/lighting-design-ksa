@@ -3,6 +3,7 @@ import { BRANCH_CITY, BRANCH_KEYS, BRANCH_NAMES, SHIFT_TYPES, WORK_PLACES, WORK_
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { time12 } from './time';
+import { MyHours, thisMonth, type Me } from '@/team/MyHours';
 import { Button, Field, Input, PageTitle, Panel, Select, Toggle, useCan, useMe } from './ui';
 
 const riyadhToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
@@ -123,6 +124,26 @@ const tone: Record<string, string> = {
   approved: 'bg-[#3f5b45] text-cream',
   rejected: 'border border-[#c0614d]/60 text-[#e08b77]',
 };
+
+/** Staff who are also on a crew (the same mobile number on their team account and their worker card) see their own hours here. */
+function MyOwnHours() {
+  const { t } = useLang();
+  const [month, setMonth] = useState(thisMonth());
+  const [mine, setMine] = useState<Me | null>(null);
+  useEffect(() => {
+    void api<({ linked: false }) | ({ linked: true } & Me)>(`/admin/overtime/mine?month=${month}`)
+      .then((r) => setMine(r.linked ? r : null))
+      .catch(() => setMine(null));
+  }, [month]);
+  if (!mine) return null;
+  return (
+    <Panel title={t('admin.otMyHours')}>
+      <div className="max-w-xl">
+        <MyHours me={mine} month={month} setMonth={setMonth} heading={t('admin.otMyHours')} />
+      </div>
+    </Panel>
+  );
+}
 
 function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]; reload: () => void; managers: { id: string; name: string }[]; canEdit: boolean }) {
   const { t } = useLang();
@@ -428,6 +449,7 @@ export default function OvertimePage() {
   return (
     <div className="flex flex-col gap-6 pb-16">
       <PageTitle>{t('admin.overtime')}</PageTitle>
+      <MyOwnHours />
       {logger && settings ? <LogForm workers={workers} settings={settings} onDone={() => { if (status || awaitingOnly) { setAwaitingOnly(false); setStatus(''); if (!status) void loadItems(); } else void loadItems(); }} /> : null}
 
       <Panel
