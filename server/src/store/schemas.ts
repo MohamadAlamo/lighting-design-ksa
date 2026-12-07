@@ -417,6 +417,15 @@ export const BRANCH_NAMES: Record<ShowroomKey, { en: string; ar: string }> = {
   riyadh: { en: 'Riyadh', ar: 'الرياض' },
 };
 
+/** Where a team member (admin panel account) is based: a branch, or an installation team that works on site. */
+export const STAFF_PLACE_KEYS = [...BRANCH_KEYS, 'install-khobar', 'install-riyadh'] as const;
+export type StaffPlace = (typeof STAFF_PLACE_KEYS)[number];
+export const STAFF_PLACE_NAMES: Record<StaffPlace, { en: string; ar: string }> = {
+  ...BRANCH_NAMES,
+  'install-khobar': { en: 'Installation team – Khobar', ar: 'فريق تركيب – الخبر' },
+  'install-riyadh': { en: 'Installation team – Riyadh', ar: 'فريق تركيب – الرياض' },
+};
+
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time');
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date');
 const shiftWindow = z.tuple([hhmm, hhmm]).refine(([a, b]) => a < b, 'window');
@@ -566,7 +575,7 @@ export const AdminUserInput = z.object({
   password: z.string().min(10).max(200),
   reportsTo: z.preprocess(blankToUndef, z.string().max(40).optional()), // the manager above this person
   phone: z.preprocess(blankToUndef, saPhone.optional()),
-  branch: z.preprocess(blankToUndef, z.enum(BRANCH_KEYS).optional()),
+  branch: z.preprocess(blankToUndef, z.enum(STAFF_PLACE_KEYS).optional()),
 });
 export type AdminUserInput = z.infer<typeof AdminUserInput>;
 
@@ -577,7 +586,7 @@ export const AdminUserUpdate = z
     email: z.string().trim().toLowerCase().email(),
     password: z.string().min(10).max(200),
     phone: z.preprocess(blankToNull, z.union([z.null(), saPhone])),
-    branch: z.preprocess(blankToNull, z.union([z.null(), z.enum(BRANCH_KEYS)])),
+    branch: z.preprocess(blankToNull, z.union([z.null(), z.enum(STAFF_PLACE_KEYS)])),
     role: z.enum(ROLES),
     active: z.boolean(),
     reportsTo: z.string().max(40),

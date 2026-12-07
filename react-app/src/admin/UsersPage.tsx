@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AdminUserInput, AdminUserUpdate, BRANCH_KEYS, BRANCH_NAMES, ROLES, type Role, type ShowroomKey } from '@schemas';
+import { AdminUserInput, AdminUserUpdate, ROLES, STAFF_PLACE_KEYS, STAFF_PLACE_NAMES, type Role, type StaffPlace } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { Button, Field, Input, PageTitle, Panel, Select, useMe } from './ui';
@@ -14,7 +14,7 @@ interface U {
   createdAt?: string;
   reportsTo?: string | null;
   phone?: string | null;
-  branch?: ShowroomKey | null;
+  branch?: StaffPlace | null;
 }
 
 /** +9665XXXXXXXX → 05XXXXXXXX, the way people type it */
@@ -102,7 +102,7 @@ export default function UsersPage() {
   const BranchSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <Select value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{t('admin.noBranch')}</option>
-      {BRANCH_KEYS.map((k) => <option key={k} value={k}>{BRANCH_NAMES[k][lang]}</option>)}
+      {STAFF_PLACE_KEYS.map((k) => <option key={k} value={k}>{STAFF_PLACE_NAMES[k][lang]}</option>)}
     </Select>
   );
   const patch = async (u: U, body: Partial<U>) => {
@@ -153,7 +153,7 @@ export default function UsersPage() {
                   </td>
                   <td className="p-3">
                     <span className="mb-1 block text-[0.68rem] uppercase tracking-[0.12em] text-muted">{t('admin.branch')}</span>
-                    <span className="text-cream">{u.branch ? BRANCH_NAMES[u.branch][lang] : '—'}</span>
+                    <span className="text-cream">{u.branch ? STAFF_PLACE_NAMES[u.branch]?.[lang] ?? u.branch : '—'}</span>
                   </td>
                   <td className="p-3">
                     <Select value={u.role} disabled={self} onChange={(e) => void patch(u, { role: e.target.value as Role })} className="max-w-[11rem]">
