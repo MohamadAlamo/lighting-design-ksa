@@ -217,6 +217,11 @@ staffRouter.post('/admin/overtime', requireAdmin, requirePerm('overtime:submit')
   // (and the owner's warehouse workers, who have no branch manager) go straight to the final step.
   const { people, name: staffName } = await approvalPeople();
   const firstStep = (managerId: string) => {
+    // the owner's own entries need nobody else's approval
+    if (req.admin!.role === 'owner') {
+      const now = new Date();
+      return { status: 'approved' as const, managerOkBy: req.admin!.name, managerOkAt: now, reviewedBy: req.admin!.name, reviewedAt: now };
+    }
     const bm = branchManagerOf(managerId, people);
     if (!bm) return { status: 'manager_ok' as const };
     const base = { branchManagerId: bm, branchManagerName: staffName.get(bm) };

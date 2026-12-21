@@ -268,10 +268,10 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
     if (where === 'other' && placeOther.trim().length < 2) return setMsg(t('admin.otPlaceOtherNeeded'));
     setBusy(true);
     try {
-      const r = await api<{ skipped: string[] }>('/admin/overtime', { method: 'POST', json: { workerIds: picked, date, from, to, place: where, placeOther: where === 'other' ? placeOther : '', note } });
+      const r = await api<{ skipped: string[]; items: OvertimeView[] }>('/admin/overtime', { method: 'POST', json: { workerIds: picked, date, from, to, place: where, placeOther: where === 'other' ? placeOther : '', note } });
       setPicked([]);
       setNote('');
-      setMsg([t('admin.otSaved'), r.skipped?.length ? t('admin.otSkipped', { names: r.skipped.join('، ') }) : ''].filter(Boolean).join(' '));
+      setMsg([r.items?.length && r.items.every((o) => o.status === 'approved') ? t('admin.otSavedApproved') : t('admin.otSaved'), r.skipped?.length ? t('admin.otSkipped', { names: r.skipped.join('، ') }) : ''].filter(Boolean).join(' '));
       onDone();
     } catch (e) {
       setMsg((e as Error).message);
