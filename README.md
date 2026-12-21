@@ -15,7 +15,7 @@ before an installation crew is dispatched.
 | --- | --- |
 | **Site** | React 18 · TypeScript · Vite · Tailwind · React Router |
 | **API** | Node · Express · TypeScript (ESM) · Telegram Bot API |
-| **Deploy** | Windows / IIS (SmarterASP.NET) via `httpPlatformHandler` |
+| **Deploy** | Ubuntu server: nginx in front, Node (systemd), MongoDB, Let's Encrypt |
 | **Bundle** | 93 KB gzipped JS, 5.6 KB CSS |
 
 ---
@@ -80,7 +80,7 @@ server/        Express + TypeScript — survey API, store API, Telegram delivery
   src/store/     store: pricing, orders, accounts, overtime, Qoyod
   test/          automated tests (npm test)
 README-STORE.md  the store: how it works, roles, running it
-DEPLOY.md      IIS deployment, step by step
+DEPLOY.md      How the live server is set up and updated
 ```
 
 ## Running it

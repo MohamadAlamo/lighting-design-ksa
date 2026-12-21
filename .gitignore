@@ -10,6 +10,9 @@ server/uploads
 # internal planning docs — not published
 project-compass-spec.md
 server/seed/*.xlsx
+# product data and photos stay on your Mac, not in the public repo
+server/seed/products.json
+server/seed/photos/
 store-run.log
 import-run.log
 server/.products-imported
