@@ -16,7 +16,8 @@
   background-repeat: no-repeat;
 }
 .ld-store[dir='rtl'] select {
-  background-position: 16px 55%, 11px 55%;
+  /* mirrored: the left stroke of the chevron sits further left, so it still reads as a V */
+  background-position: 11px 55%, 16px 55%;
 }
 .ld-store input:focus-visible,
 .ld-store select:focus-visible,

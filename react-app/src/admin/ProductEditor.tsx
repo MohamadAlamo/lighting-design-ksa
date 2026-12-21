@@ -303,7 +303,7 @@ export default function ProductEditor() {
                 </Field>
               </div>
 
-              <button type="button" className="mt-5 text-[0.82rem] text-gold" onClick={() => setMore(!more)}>{more ? '▾' : '▸'} {t('admin.wzMore')}</button>
+              <button type="button" className="mt-5 text-[0.82rem] text-gold" onClick={() => setMore(!more)}>{more ? '▾' : lang === 'ar' ? '◂' : '▸'} {t('admin.wzMore')}</button>
               {more || err('slug') ? (
                 <div className="mt-4 grid gap-4 rounded-[18px] border border-[rgba(176,162,141,0.16)] p-4 md:grid-cols-3">
                   <Field label={t('admin.slug')} error={err('slug')} hint={`/shop/${d.slug || '…'}`}>
@@ -376,7 +376,7 @@ export default function ProductEditor() {
                         <Field label={t('admin.wzPrice')} error={e('price')}><Input type="number" min="0" step="0.01" value={v.price ?? ''} error={e('price') || (noPrice ? ' ' : undefined)} onChange={(ev) => setVar(i, { price: ev.target.value })} /></Field>
                         <Field label={t('admin.stock')}><Input type="number" min="0" value={v.stock ?? ''} disabled={d.stockMode !== 'manual'} onChange={(ev) => setVar(i, { stock: ev.target.value })} /></Field>
                         <div className="flex gap-3 pb-2.5 text-[0.78rem]">
-                          <button type="button" className="text-gold" onClick={() => setOpen(isOpen ? null : i)}>{isOpen ? '▾' : '▸'} {t('admin.wzDetails')}</button>
+                          <button type="button" className="text-gold" onClick={() => setOpen(isOpen ? null : i)}>{isOpen ? '▾' : lang === 'ar' ? '◂' : '▸'} {t('admin.wzDetails')}</button>
                           {!ro && d.variants.length > 1 ? <button type="button" className="text-[#e08b77]" onClick={() => set('variants', d.variants.filter((_, j) => j !== i))}>{t('admin.remove')}</button> : null}
                         </div>
                       </div>

@@ -94,7 +94,7 @@ export default function UsersPage() {
 
   const people = rows.filter((x) => x.active);
   const ReportsTo = ({ value, onChange, self }: { value: string; onChange: (v: string) => void; self?: string }) => (
-    <Select value={value} onChange={(e) => onChange(e.target.value)} className="max-w-[12rem]">
+    <Select value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{t('admin.reportsToNone')}</option>
       {people.filter((x) => x._id !== self).map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}
     </Select>
@@ -140,33 +140,44 @@ export default function UsersPage() {
         </div>
       ) : null}
       <div className="overflow-x-auto rounded-2xl border border-[rgba(176,162,141,0.16)]">
-        <table className="w-full min-w-[760px] text-[0.86rem]">
+        <table className="w-full min-w-[900px] table-fixed text-[0.86rem]">
+          <colgroup>
+            <col className="w-[22%]" /><col className="w-[13%]" /><col className="w-[15%]" /><col className="w-[15%]" /><col className="w-[16%]" /><col className="w-[19%]" />
+          </colgroup>
+          <thead>
+            <tr className="border-b border-[rgba(176,162,141,0.16)] text-start text-[0.68rem] uppercase tracking-[0.12em] text-muted">
+              <th className="p-3 text-start font-normal">{t('admin.name')}</th>
+              <th className="p-3 text-start font-normal">{t('admin.branch')}</th>
+              <th className="p-3 text-start font-normal">{t('admin.role')}</th>
+              <th className="p-3 text-start font-normal">{t('admin.reportsTo')}</th>
+              <th className="p-3 text-start font-normal">{t('admin.lastLogin')}</th>
+              <th className="p-3" />
+            </tr>
+          </thead>
           <tbody>
             {rows.map((u) => {
               const self = u._id === me.id;
               return [
-                <tr key={u._id} className={`border-b border-[rgba(176,162,141,0.1)] ${u.active ? '' : 'opacity-50'}`}>
+                <tr key={u._id} className={`align-middle border-b border-[rgba(176,162,141,0.1)] ${u.active ? '' : 'opacity-50'}`}>
                   <td className="p-3">
                     <span className="block text-cream">{u.name}{self ? <span className="ms-2 text-[0.72rem] text-gold">({t('admin.you')})</span> : null}</span>
                     <span className="block text-[0.75rem] text-muted" dir="ltr">{u.email}</span>
                     <span className="block text-[0.75rem] text-muted" dir="ltr">{localPhone(u.phone) || '—'}</span>
                   </td>
                   <td className="p-3">
-                    <span className="mb-1 block text-[0.68rem] uppercase tracking-[0.12em] text-muted">{t('admin.branch')}</span>
                     <span className="text-cream">{u.branch ? STAFF_PLACE_NAMES[u.branch]?.[lang] ?? u.branch : '—'}</span>
                   </td>
                   <td className="p-3">
-                    <Select value={u.role} disabled={self} onChange={(e) => void patch(u, { role: e.target.value as Role })} className="max-w-[11rem]">
+                    <Select value={u.role} disabled={self} onChange={(e) => void patch(u, { role: e.target.value as Role })}>
                       {ROLES.map((r) => <option key={r} value={r}>{t(`admin.roles.${r}`)}</option>)}
                     </Select>
                   </td>
                   <td className="p-3">
-                    <span className="mb-1 block text-[0.68rem] uppercase tracking-[0.12em] text-muted">{t('admin.reportsTo')}</span>
                     {self ? <span className="text-muted">—</span> : <ReportsTo value={u.reportsTo ?? ''} self={u._id} onChange={(v) => void patch(u, { reportsTo: v })} />}
                   </td>
                   <td className="p-3 text-[0.78rem] text-muted">
-                    <span className="block">{t('admin.lastLogin')}: {fmt(u.lastLoginAt)}</span>
-                    <span className="block">{t('admin.addedOn')}: {fmt(u.createdAt)}</span>
+                    <span className="block whitespace-nowrap text-sand">{fmt(u.lastLoginAt)}</span>
+                    <span className="block whitespace-nowrap text-[0.72rem]">{t('admin.addedOn')}: {fmt(u.createdAt)}</span>
                   </td>
                   <td className="p-3 text-end">
                     <div className="flex justify-end gap-2">
