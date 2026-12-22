@@ -18,7 +18,7 @@ import '@/shop/shop.css';
 
 function Login({ onDone }: { onDone: () => void }) {
   const { t, dir, toggle } = useLang();
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ function Login({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError('');
     try {
-      await api('/admin/auth/login', { method: 'POST', json: { email, password } });
+      await api('/admin/auth/login', { method: 'POST', json: { phone, password } });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -44,8 +44,8 @@ function Login({ onDone }: { onDone: () => void }) {
           <button type="button" onClick={toggle} className="text-[0.8rem] text-muted hover:text-cream">{t('nav.lang')}</button>
         </div>
         <h1 className="font-display text-[2rem] font-light">{t('admin.title')}</h1>
-        <Field label={t('admin.email')}>
-          <Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
+        <Field label={t('admin.mobile')}>
+          <Input type="tel" inputMode="tel" autoComplete="username" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} required dir="ltr" />
         </Field>
         <Field label={t('admin.password')} error={error}>
           <div className="relative" dir="ltr">

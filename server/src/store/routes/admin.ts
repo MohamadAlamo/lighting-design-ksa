@@ -46,13 +46,13 @@ const duplicate = (e: unknown) => (e as { code?: number }).code === 11000;
 adminRouter.post('/admin/auth/login', loginLimiter, async (req, res) => {
   const body = parse(LoginInput, req, res);
   if (!body) return;
-  const user = await AdminUserModel.findOne({ email: body.email }).select('+passwordHash');
+  const user = await AdminUserModel.findOne({ phone: body.phone }).select('+passwordHash');
   const ok = user && user.active && (await bcrypt.compare(body.password, user.passwordHash));
-  if (!ok) return res.status(401).json({ error: 'wrong email or password' });
+  if (!ok) return res.status(401).json({ error: 'wrong mobile number or password' });
   resetLimiter(req);
   user.lastLoginAt = new Date();
   await user.save();
-  issueSession(res, { id: String(user._id), name: user.name, email: user.email, role: user.role as Role }, user.sessionVersion ?? 0);
+  issueSession(res, { id: String(user._id), name: user.name, phone: user.phone ?? '', role: user.role as Role }, user.sessionVersion ?? 0);
   res.json({ ok: true });
 });
 
@@ -77,8 +77,8 @@ adminRouter.post('/admin/auth/password', requireAdmin, loginLimiter, async (req,
   resetLimiter(req);
   u.set({ passwordHash: await bcrypt.hash(body.next, 12), passwordEnc: sealPassword(body.next), mustChangePassword: false, passwordChangedAt: new Date(), sessionVersion: (u.sessionVersion ?? 0) + 1 });
   await u.save();
-  issueSession(res, { id: String(u._id), name: u.name, email: u.email, role: u.role as Role }, u.sessionVersion ?? 0);
-  await audit(req, 'user.password', 'admin', String(u._id), `${u.email} changed their own password`);
+  issueSession(res, { id: String(u._id), name: u.name, phone: u.phone ?? '', role: u.role as Role }, u.sessionVersion ?? 0);
+  await audit(req, 'user.password', 'admin', String(u._id), `${u.name} changed their own password`);
   res.json({ ok: true });
 });
 
@@ -283,10 +283,10 @@ adminRouter.post('/admin/users', requireAdmin, requirePerm('users:manage'), asyn
   if (!body) return;
   try {
     const u = await AdminUserModel.create({ ...body, passwordHash: await bcrypt.hash(body.password, 12), passwordEnc: sealPassword(body.password), mustChangePassword: true });
-    await audit(req, 'user.create', 'admin', String(u._id), `Added ${u.email} as ${u.role}`);
-    res.status(201).json({ user: { id: u._id, email: u.email, name: u.name, role: u.role, active: u.active } });
+    await audit(req, 'user.create', 'admin', String(u._id), `Added ${u.name} (${u.phone}) as ${u.role}`);
+    res.status(201).json({ user: { id: u._id, phone: u.phone, name: u.name, role: u.role, active: u.active } });
   } catch (e) {
-    if (duplicate(e)) return res.status(409).json({ error: 'email already in use' });
+    if (duplicate(e)) return res.status(409).json({ error: 'this mobile number is already used by another team member' });
     throw e;
   }
 });
@@ -294,9 +294,9 @@ adminRouter.post('/admin/users', requireAdmin, requirePerm('users:manage'), asyn
 /** The owner, and only the owner, can look up a team member's password. Every look-up is logged. */
 adminRouter.get('/admin/users/:id/password', requireAdmin, async (req, res) => {
   if (req.admin!.role !== 'owner') return res.status(403).json({ error: 'owner only' });
-  const u = await AdminUserModel.findById(req.params.id).select('+passwordEnc email mustChangePassword passwordChangedAt').lean().catch(() => null);
+  const u = await AdminUserModel.findById(req.params.id).select('+passwordEnc name mustChangePassword passwordChangedAt').lean().catch(() => null);
   if (!u) return res.status(404).json({ error: 'not found' });
-  await audit(req, 'user.viewPassword', 'admin', req.params.id, `Viewed the password of ${u.email}`);
+  await audit(req, 'user.viewPassword', 'admin', req.params.id, `Viewed the password of ${u.name}`);
   const view: PasswordView = { password: openPassword(u.passwordEnc), ownChoice: !u.mustChangePassword && !!u.passwordChangedAt, changedAt: u.passwordChangedAt ? new Date(u.passwordChangedAt).toISOString() : null };
   res.json(view);
 });
@@ -311,7 +311,7 @@ adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'),
   }
   const set: Record<string, unknown> = {};
   const changed: string[] = [];
-  for (const k of ['name', 'email', 'phone', 'branch', 'role', 'active'] as const) {
+  for (const k of ['name', 'phone', 'branch', 'role', 'active'] as const) {
     if (body[k] !== undefined) {
       set[k] = body[k];
       changed.push(`${k}: ${JSON.stringify(body[k])}`);
@@ -332,19 +332,19 @@ adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'),
   }
   const before = await AdminUserModel.findById(req.params.id).lean().catch(() => null);
   if (!before) return res.status(404).json({ error: 'not found' });
-  const signOut = Boolean(body.password) || (body.email !== undefined && body.email !== before.email);
+  const signOut = Boolean(body.password) || (body.phone !== undefined && body.phone !== before.phone);
   let u;
   try {
     u = await AdminUserModel.findByIdAndUpdate(req.params.id, { $set: set, ...(signOut ? { $inc: { sessionVersion: 1 } } : {}) }, { new: true }).lean();
   } catch (e) {
-    if (duplicate(e)) return res.status(409).json({ error: 'email already in use' });
+    if (duplicate(e)) return res.status(409).json({ error: 'this mobile number is already used by another team member' });
     throw e;
   }
   if (!u) return res.status(404).json({ error: 'not found' });
   if (body.name) await OvertimeModel.updateMany({ managerId: req.params.id }, { managerName: body.name });
-  // keep yourself signed in on this device after changing your own email or password
-  if (self && signOut) issueSession(res, { id: String(u._id), name: u.name, email: u.email, role: u.role as Role }, u.sessionVersion ?? 0);
-  await audit(req, 'user.update', 'admin', req.params.id, `${u.email}: ${changed.join(', ') || 'no change'}`);
+  // keep yourself signed in on this device after changing your own mobile or password
+  if (self && signOut) issueSession(res, { id: String(u._id), name: u.name, phone: u.phone ?? '', role: u.role as Role }, u.sessionVersion ?? 0);
+  await audit(req, 'user.update', 'admin', req.params.id, `${u.name}: ${changed.join(', ') || 'no change'}`);
   const { sessionVersion: _v, ...user } = u;
   res.json({ user, signedOut: signOut && !self });
 });

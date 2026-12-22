@@ -7,7 +7,6 @@ import { PasswordPeek } from './Passwords';
 
 interface U {
   _id: string;
-  email: string;
   name: string;
   role: Role;
   active: boolean;
@@ -21,7 +20,7 @@ interface U {
 /** +9665XXXXXXXX → 05XXXXXXXX, the way people type it */
 const localPhone = (p?: string | null) => (p ? `0${p.slice(4)}` : '');
 
-const blankAdd = { email: '', name: '', role: 'supervisor' as Role, password: '', reportsTo: '', phone: '', branch: '' };
+const blankAdd = { name: '', role: 'supervisor' as Role, password: '', reportsTo: '', phone: '', branch: '' };
 
 export default function UsersPage() {
   const { t, lang } = useLang();
@@ -31,7 +30,7 @@ export default function UsersPage() {
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<string | null>(null);
-  const [edit, setEdit] = useState({ name: '', email: '', phone: '', branch: '', password: '' });
+  const [edit, setEdit] = useState({ name: '', phone: '', branch: '', password: '' });
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
 
@@ -40,7 +39,7 @@ export default function UsersPage() {
 
   // friendly messages instead of the validator's English
   const fieldError = (field: string) =>
-    ({ email: t('admin.badEmail'), phone: t('admin.badPhone'), password: t('admin.passwordMin'), name: t('admin.nameRequired') })[field] ?? t('admin.checkField');
+    ({ phone: t('admin.badPhone'), password: t('admin.passwordMin'), name: t('admin.nameRequired') })[field] ?? t('admin.checkField');
   const issuesToErrors = (issues: { path: (string | number)[] }[]) => {
     const m: Record<string, string> = {};
     issues.forEach((i) => (m[String(i.path[0])] ||= fieldError(String(i.path[0]))));
@@ -48,7 +47,7 @@ export default function UsersPage() {
   };
   const serverError = (e: unknown): Record<string, string> => {
     const err = e as ApiError;
-    return err.status === 409 ? { email: t('admin.emailTaken') } : { form: err.message };
+    return err.status === 409 ? { phone: t('admin.phoneTaken') } : { form: err.message };
   };
 
   const add = async () => {
@@ -67,7 +66,7 @@ export default function UsersPage() {
 
   const startEdit = (u: U) => {
     setEditing(u._id);
-    setEdit({ name: u.name, email: u.email, phone: localPhone(u.phone), branch: u.branch ?? '', password: '' });
+    setEdit({ name: u.name, phone: localPhone(u.phone), branch: u.branch ?? '', password: '' });
     setEditErrors({});
     setNotice('');
   };
@@ -76,7 +75,6 @@ export default function UsersPage() {
     // send only what changed; an empty password field means "keep the current one"
     const draft: Record<string, unknown> = {};
     if (edit.name.trim() !== u.name) draft.name = edit.name;
-    if (edit.email.trim().toLowerCase() !== u.email) draft.email = edit.email;
     if (edit.phone.trim() !== localPhone(u.phone)) draft.phone = edit.phone;
     if (edit.branch !== (u.branch ?? '')) draft.branch = edit.branch;
     if (edit.password) draft.password = edit.password;
@@ -121,8 +119,7 @@ export default function UsersPage() {
           <Panel actions={<div className="flex gap-3"><Button tone="ghost" onClick={() => setOpen(false)}>{t('admin.cancel')}</Button><Button onClick={add}>{t('admin.save')}</Button></div>}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label={t('admin.name')} error={errors.name}><Input value={form.name} error={errors.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-              <Field label={t('admin.email')} error={errors.email}><Input dir="ltr" type="email" value={form.email} error={errors.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-              <Field label={t('admin.mobile')} error={errors.phone}><Input dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={form.phone} error={errors.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+              <Field label={`${t('admin.mobile')} *`} error={errors.phone} hint={t('admin.mobileSignIn')}><Input dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={form.phone} error={errors.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
               <Field label={t('admin.branch')}><BranchSelect value={form.branch} onChange={(v) => setForm({ ...form, branch: v })} /></Field>
               <Field label={t('admin.role')}>
                 <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
@@ -162,8 +159,7 @@ export default function UsersPage() {
                 <tr key={u._id} className={`align-middle border-b border-[rgba(176,162,141,0.1)] ${u.active ? '' : 'opacity-50'}`}>
                   <td className="p-3">
                     <span className="block text-cream">{u.name}{self ? <span className="ms-2 text-[0.72rem] text-gold">({t('admin.you')})</span> : null}</span>
-                    <span className="block text-[0.75rem] text-muted" dir="ltr">{u.email}</span>
-                    <span className="block text-[0.75rem] text-muted" dir="ltr">{localPhone(u.phone) || '—'}</span>
+                    <span className="block text-[0.78rem] text-sand" dir="ltr">{localPhone(u.phone) || '—'}</span>
                   </td>
                   <td className="p-3">
                     <span className="text-cream">{u.branch ? STAFF_PLACE_NAMES[u.branch]?.[lang] ?? u.branch : '—'}</span>
@@ -197,7 +193,6 @@ export default function UsersPage() {
                       <Panel actions={<div className="flex gap-3"><Button tone="ghost" onClick={() => setEditing(null)}>{t('admin.cancel')}</Button><Button onClick={() => void saveEdit(u)}>{t('admin.save')}</Button></div>}>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                           <Field label={t('admin.name')} error={editErrors.name}><Input value={edit.name} error={editErrors.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-                          <Field label={t('admin.email')} error={editErrors.email}><Input dir="ltr" type="email" value={edit.email} error={editErrors.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
                           <Field label={t('admin.mobile')} error={editErrors.phone}><Input dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={edit.phone} error={editErrors.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></Field>
                           <Field label={t('admin.branch')}><BranchSelect value={edit.branch} onChange={(v) => setEdit({ ...edit, branch: v })} /></Field>
                           <Field label={t('admin.newPassword')} error={editErrors.password} hint={t('admin.newPasswordHint')}>

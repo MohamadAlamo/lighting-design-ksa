@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 echo "Lighting Design — create or reset an admin account"
 echo
-read "EMAIL?Email: "
+read "EMAIL?Mobile (05XXXXXXXX): "
 read "NAME?Full name: "
 read "ROLE?Role (owner / manager / operations) [owner]: "
 ROLE=${ROLE:-owner}

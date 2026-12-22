@@ -91,17 +91,17 @@ export const DiscountModel = model('Discount', DiscountSchema);
 // ---------- Admin users ----------
 const AdminUserSchema = new Schema(
   {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    email: { type: String, lowercase: true, trim: true }, // old: sign-in is by mobile now; kept on older accounts only
     name: { type: String, required: true },
     role: { type: String, enum: ROLES, required: true },
     reportsTo: { type: String, default: null }, // the manager above (overtime: a manager sees their own team and every team under it)
-    phone: { type: String, default: null }, // +9665XXXXXXXX
+    phone: { type: String, unique: true, sparse: true }, // +9665XXXXXXXX: how they sign in
     branch: { type: String, default: null }, // showroom key, for reference only
     passwordHash: { type: String, required: true, select: false },
     passwordEnc: { type: String, select: false }, // encrypted copy, readable by the owner only (secret-box.ts)
     mustChangePassword: { type: Boolean, default: false }, // set when someone else sets the password
     passwordChangedAt: Date,
-    sessionVersion: { type: Number, default: 0 }, // bumped on a new email or password: older sessions stop working
+    sessionVersion: { type: Number, default: 0 }, // bumped on a new mobile or password: older sessions stop working
     active: { type: Boolean, default: true },
     lastLoginAt: Date,
   },

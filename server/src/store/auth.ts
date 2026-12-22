@@ -10,7 +10,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export interface AdminPrincipal {
   id: string;
   name: string;
-  email: string;
+  phone: string;
   role: Role;
 }
 
@@ -35,7 +35,7 @@ export function clearSession(res: Response) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
-/** Loads the admin from the session cookie on every request — a disabled account, or a changed email or password, loses access immediately. */
+/** Loads the admin from the session cookie on every request — a disabled account, or a changed mobile or password, loses access immediately. */
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[COOKIE];
   if (!token) return res.status(401).json({ error: 'not signed in' });
@@ -43,12 +43,12 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
     const { sub, v } = jwt.verify(token, storeConfig.jwtSecret) as { sub: string; v?: number };
     const user = await AdminUserModel.findById(sub).lean();
     if (!user || !user.active) return res.status(401).json({ error: 'account disabled' });
-    // a new email or password ends every session that was opened before it
+    // a new mobile or password ends every session that was opened before it
     if ((v ?? 0) !== (user.sessionVersion ?? 0)) {
       clearSession(res);
       return res.status(401).json({ error: 'session expired' });
     }
-    req.admin = { id: String(user._id), name: user.name, email: user.email, role: user.role as Role };
+    req.admin = { id: String(user._id), name: user.name, phone: user.phone ?? '', role: user.role as Role };
     next();
   } catch {
     clearSession(res);

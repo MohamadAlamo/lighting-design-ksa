@@ -1,10 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AdminUserInput, AdminUserUpdate, WorkerInput } from '../src/store/schemas.js';
+import { AdminUserInput, AdminUserUpdate, LoginInput, WorkerInput } from '../src/store/schemas.js';
 
-test('team edit: mobile is stored as +9665…, and an empty field clears it', () => {
+test('sign-in: by mobile number, written any common way', () => {
+  assert.equal(LoginInput.parse({ phone: '056 840 6167', password: '12345678' }).phone, '+966568406167');
+  assert.equal(LoginInput.parse({ phone: '+966568406167', password: '12345678' }).phone, '+966568406167');
+  assert.equal(LoginInput.safeParse({ email: 'a@b.co', password: '12345678' }).success, false);
+});
+
+test('team edit: mobile is stored as +9665…, and cannot be cleared (it is how they sign in)', () => {
   assert.equal(AdminUserUpdate.parse({ phone: '0551234567' }).phone, '+966551234567');
-  assert.equal(AdminUserUpdate.parse({ phone: '' }).phone, null);
+  assert.equal(AdminUserUpdate.safeParse({ phone: '' }).success, false);
   assert.equal(AdminUserUpdate.safeParse({ phone: '0123' }).success, false);
 });
 
@@ -14,16 +20,17 @@ test('team edit: branch must be a showroom, empty clears it', () => {
   assert.equal(AdminUserUpdate.safeParse({ branch: 'jeddah' }).success, false);
 });
 
-test('team edit: new password needs 10+ characters, email is normalised', () => {
+test('team edit: new password needs 10+ characters; email is no longer accepted', () => {
   assert.equal(AdminUserUpdate.safeParse({ password: 'short' }).success, false);
   assert.equal(AdminUserUpdate.safeParse({ password: 'long-enough-1' }).success, true);
-  assert.equal(AdminUserUpdate.parse({ email: '  Fikri@Example.COM ' }).email, 'fikri@example.com');
+  assert.equal('email' in AdminUserUpdate.parse({ email: 'fikri@example.com' }), false);
   assert.deepEqual(AdminUserUpdate.parse({}), {});
 });
 
-test('team add: mobile and branch are optional', () => {
-  const base = { email: 'a@b.co', name: 'A', role: 'supervisor', password: '1234567890' };
-  assert.equal(AdminUserInput.safeParse({ ...base, phone: '', branch: '' }).success, true);
+test('team add: mobile is required, branch is optional', () => {
+  const base = { name: 'A', role: 'supervisor', password: '1234567890' };
+  assert.equal(AdminUserInput.safeParse({ ...base, phone: '', branch: '' }).success, false); // mobile is required
+  assert.equal(AdminUserInput.safeParse({ ...base, phone: '0551234567', branch: '' }).success, true);
   assert.equal(AdminUserInput.parse({ ...base, phone: '0551234567', branch: 'khobar-north' }).phone, '+966551234567');
 });
 

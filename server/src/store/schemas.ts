@@ -239,7 +239,6 @@ export const DiscountInput = z.object({
 });
 export type DiscountInput = z.infer<typeof DiscountInput>;
 
-export const LoginInput = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(8).max(200) });
 
 // ---------- cart & checkout ----------
 export const CartLineInput = z.object({
@@ -259,6 +258,8 @@ export const saPhone = z
   .transform((v) => v.replace(/[\s-]/g, '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
   .refine((v) => /^(?:\+966|00966|966|0)?5\d{8}$/.test(v), 'phone')
   .transform((v) => `+966${v.slice(-9)}`);
+/** Team members sign in with their mobile number (the same way workers do). */
+export const LoginInput = z.object({ phone: saPhone, password: z.string().min(8).max(200) });
 export const CheckoutInput = QuoteInput.extend({
   lines: z.array(CartLineInput).min(1).max(40),
   customer: z.object({
@@ -563,7 +564,7 @@ export interface DashboardView {
 
 export interface AdminMe {
   id: string;
-  email: string;
+  phone: string; // the mobile they sign in with
   name: string;
   role: Role;
   permissions: readonly string[];
@@ -581,23 +582,21 @@ export interface PasswordView {
 const blankToUndef = (v: unknown) => (v === '' || v === null ? undefined : v);
 const blankToNull = (v: unknown) => (v === '' ? null : v);
 export const AdminUserInput = z.object({
-  email: z.string().trim().toLowerCase().email(),
   name: z.string().trim().min(1).max(80),
   role: z.enum(ROLES),
   password: z.string().min(10).max(200),
   reportsTo: z.preprocess(blankToUndef, z.string().max(40).optional()), // the manager above this person
-  phone: z.preprocess(blankToUndef, saPhone.optional()),
+  phone: saPhone, // the mobile is how they sign in
   branch: z.preprocess(blankToUndef, z.enum(STAFF_PLACE_KEYS).optional()),
 });
 export type AdminUserInput = z.infer<typeof AdminUserInput>;
 
-/** Edit a team member. Send only what changes; '' clears the mobile or the branch. A new email or password signs that person out everywhere. */
+/** Edit a team member. Send only what changes; '' clears the branch. A new mobile or password signs that person out everywhere. */
 export const AdminUserUpdate = z
   .object({
     name: z.string().trim().min(1).max(80),
-    email: z.string().trim().toLowerCase().email(),
     password: z.string().min(10).max(200),
-    phone: z.preprocess(blankToNull, z.union([z.null(), saPhone])),
+    phone: saPhone,
     branch: z.preprocess(blankToNull, z.union([z.null(), z.enum(STAFF_PLACE_KEYS)])),
     role: z.enum(ROLES),
     active: z.boolean(),
