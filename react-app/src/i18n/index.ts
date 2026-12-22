@@ -230,6 +230,7 @@ const en = {
   },
   admin: {
     title: 'Store admin',
+    loginLead: 'Sign in with your mobile number and the password you were given.',
     signIn: 'Sign in',
     signOut: 'Sign out',
     email: 'Email',
@@ -901,6 +902,7 @@ const ar: Dict = {
   },
   admin: {
     title: 'إدارة المتجر',
+    loginLead: 'سجّل الدخول برقم جوالك وكلمة السر اللي انعطتلك.',
     signIn: 'تسجيل الدخول',
     signOut: 'تسجيل الخروج',
     email: 'البريد الإلكتروني',
@@ -1343,7 +1345,10 @@ const ar: Dict = {
   },
 };
 
-const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('ld-lang') : null;
+/** The admin panel and the workers' page (/team) open in English; the shop keeps its own choice. */
+const staffPage = () => typeof location !== 'undefined' && /^\/(admin|team)(\/|$)/.test(location.pathname);
+const langKey = () => (staffPage() ? 'ld-lang-staff' : 'ld-lang');
+const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(langKey()) : null;
 
 i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, ar: { translation: ar } },
@@ -1363,7 +1368,7 @@ export function useLang() {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const toggle = () => {
     const next = lang === 'ar' ? 'en' : 'ar';
-    localStorage.setItem('ld-lang', next);
+    localStorage.setItem(langKey(), next);
     void inst.changeLanguage(next);
   };
   const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-SA', { maximumFractionDigits: 2 });

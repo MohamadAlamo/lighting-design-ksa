@@ -2,8 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import type { AdminMe } from '@schemas';
 import { useLang } from '@/i18n';
-import { api } from '@/shop/api';
-import { Button, Field, Input, MeContext, PageTitle, Panel, useCan, useMe } from './ui';
+import { api, ApiError } from '@/shop/api';
+import { MeContext, PageTitle, Panel, useCan, useMe } from './ui';
 import { ChangePassword } from './Passwords';
 import ProductsPage from './ProductsPage';
 import ProductEditor from './ProductEditor';
@@ -31,45 +31,43 @@ function Login({ onDone }: { onDone: () => void }) {
       await api('/admin/auth/login', { method: 'POST', json: { phone, password } });
       onDone();
     } catch (err) {
-      setError((err as Error).message);
+      const ae = err as ApiError;
+      setError(ae.status === 429 ? t('team.tooMany') : ae.status === 401 ? t('team.wrong') : ae.message);
     } finally {
       setBusy(false);
     }
   };
+  // the same look as the workers' sign-in page (/team)
+  const input = 'w-full border border-[rgba(176,162,141,0.28)] bg-inkDeep px-3.5 py-3 text-[0.95rem] text-cream outline-none focus:border-gold';
   return (
-    <div dir={dir} className="ld-store grid min-h-screen place-items-center bg-ink px-5 text-cream">
-      <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-8">
-        <div className="flex items-center justify-between">
-          <span className="font-display text-[1.05rem] tracking-[0.22em]" dir="ltr">LIGHTING DESIGN</span>
-          <button type="button" onClick={toggle} className="text-[0.8rem] text-muted hover:text-cream">{t('nav.lang')}</button>
+    <div dir={dir} className="ld-store min-h-screen bg-ink px-5 py-8 text-cream">
+      <div className="mx-auto max-w-xl">
+        <div className="mb-10 flex items-center justify-between">
+          <span className="font-display text-[1rem] tracking-[0.22em]" dir="ltr">LIGHTING DESIGN</span>
+          <button type="button" onClick={toggle} className="text-[0.82rem] text-muted hover:text-cream">{t('nav.lang')}</button>
         </div>
-        <h1 className="font-display text-[2rem] font-light">{t('admin.title')}</h1>
-        <Field label={t('admin.mobile')}>
-          <Input type="tel" inputMode="tel" autoComplete="username" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} required dir="ltr" />
-        </Field>
-        <Field label={t('admin.password')} error={error}>
-          <div className="relative" dir="ltr">
-            <Input type={show ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" error={error} className="pr-12" />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                setShow((v) => !v);
-              }}
-              aria-label={show ? t('admin.hidePassword') : t('admin.showPassword')}
-              title={show ? t('admin.hidePassword') : t('admin.showPassword')}
-              className="absolute inset-y-0 right-0 grid w-12 place-items-center border-l border-[rgba(176,162,141,0.18)] text-muted transition-colors hover:text-cream"
-            >
-              {show ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-.4 1-1.3 2.5-2.7 3.9M6.2 6.2C4.2 7.6 2.7 9.6 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3" /></svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-              )}
-            </button>
-          </div>
-        </Field>
-        <Button type="submit" disabled={busy}>{busy ? '…' : t('admin.signIn')}</Button>
-      </form>
+        <form onSubmit={submit} className="flex flex-col gap-5 rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-7">
+          <h1 className="font-display text-[2rem] font-light">{t('admin.title')}</h1>
+          <p className="text-[0.88rem] leading-[1.7] text-sand">{t('admin.loginLead')}</p>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[0.72rem] uppercase tracking-[0.14em] text-muted">{t('account.phone')}</span>
+            <input className={input} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="username" dir="ltr" placeholder="05XXXXXXXX" required />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[0.72rem] uppercase tracking-[0.14em] text-muted">{t('admin.password')}</span>
+            <span className="relative" dir="ltr">
+              <input className={`${input} pr-14`} type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+              <button type="button" onClick={() => setShow(!show)} aria-label={show ? t('admin.hidePassword') : t('admin.showPassword')} className="absolute inset-y-0 right-0 z-10 w-12 border-l border-[rgba(176,162,141,0.18)] text-muted hover:text-cream">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="mx-auto">
+                  {show ? <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-.4 1-1.3 2.5-2.7 3.9M6.2 6.2C4.2 7.6 2.7 9.6 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3" /> : <><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z" /><circle cx="12" cy="12" r="3" /></>}
+                </svg>
+              </button>
+            </span>
+          </label>
+          {error ? <p className="text-[0.82rem] text-[#e08b77]">{error}</p> : null}
+          <button type="submit" disabled={busy} className="ld-btn ld-btn-primary text-[0.78rem] uppercase tracking-[0.2em] disabled:opacity-50">{busy ? '…' : t('admin.signIn')}</button>
+        </form>
+      </div>
     </div>
   );
 }
