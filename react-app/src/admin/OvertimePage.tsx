@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BRANCH_CITY, BRANCH_KEYS, BRANCH_NAMES, SHIFT_TYPES, WORK_PLACES, WORK_PLACE_NAMES, dayOff, splitOvertime, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '@schemas';
+import { BRANCH_KEYS, BRANCH_NAMES, SHIFT_TYPES, WORK_PLACES, WORK_PLACE_NAMES, dayOff, splitOvertime, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { time12 } from './time';
@@ -233,9 +233,10 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
 
 function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; settings: ShiftSettings; onDone: () => void }) {
   const { t, bi } = useLang();
-  const [date, setDate] = useState(riyadhToday());
-  const [from, setFrom] = useState('09:00');
-  const [to, setTo] = useState('21:00');
+  // everything starts empty: the person logging fills in the real day, times and place
+  const [date, setDate] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [place, setPlace] = useState<WorkPlace | ''>('');
@@ -249,13 +250,12 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
   const otherTeams = (others ?? []).filter((w) => !mine.has(w.id));
   const everyone = [...active, ...otherTeams];
   const pickedWorkers = everyone.filter((w) => picked.includes(w.id));
-  // where the work was done: chosen by hand, else the city of the first picked worker's branch
-  const home = (pickedWorkers[0]?.branch || active[0]?.branch || BRANCH_KEYS[0]) as ShowroomKey;
-  const where: WorkPlace = place || BRANCH_CITY[home];
-  const off = validTime(from) && validTime(to) ? dayOff(date, settings) : { off: false };
+  const where = place;
+  const timesOk = !!date && validTime(from) && validTime(to);
+  const off = timesOk ? dayOff(date, settings) : { off: false };
   // the overtime for each kind of working day among the picked workers (installation if none picked yet)
   const kinds = [...new Set((pickedWorkers.length ? pickedWorkers : [{ shift: 'installation' as ShiftType }]).map((w) => w.shift))];
-  const preview = validTime(from) && validTime(to) ? kinds.map((k) => ({ k, r: splitOvertime(from, to, settings.shifts[k], off.off) })) : [];
+  const preview = timesOk ? kinds.map((k) => ({ k, r: splitOvertime(from, to, settings.shifts[k], off.off) })) : [];
   const worked = preview[0]?.r.worked ?? 0;
 
   const toggleOthers = async () => {
@@ -264,6 +264,7 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
   };
   const submit = async () => {
     setMsg('');
+    if (!timesOk || !where) return setMsg(t('admin.otFillAll'));
     if (!picked.length) return setMsg(t('admin.otPickWorkers'));
     if (where === 'other' && placeOther.trim().length < 2) return setMsg(t('admin.otPlaceOtherNeeded'));
     setBusy(true);
@@ -296,6 +297,7 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
         <Field label={t('admin.otFinished')} hint={worked && to <= from ? t('admin.otNextDay') : undefined}><Input type="time" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label={t('admin.otPlace')}>
           <Select value={where} onChange={(e) => setPlace(e.target.value as WorkPlace)}>
+            <option value="" disabled>{t('admin.otChoosePlace')}</option>
             {WORK_PLACES.map((k) => <option key={k} value={k}>{bi(WORK_PLACE_NAMES[k])}</option>)}
           </Select>
           {where === 'other' ? <Input className="mt-2" placeholder={t('admin.otPlaceOther')} value={placeOther} onChange={(e) => setPlaceOther(e.target.value)} /> : null}
