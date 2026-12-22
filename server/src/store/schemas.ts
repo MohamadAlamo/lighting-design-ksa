@@ -509,6 +509,9 @@ export const WorkerInput = z.object({
   phone: z.preprocess((v) => (v === '' || v === null ? undefined : v), saPhone.optional()),
   password: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(6).max(100).optional()), // empty = keep the current one
 });
+/** Changing your own password: the current one, then the new one. */
+export const ChangePasswordInput = z.object({ current: z.string().min(1).max(200), next: z.string().min(10).max(200) });
+export const WorkerChangePasswordInput = z.object({ current: z.string().min(1).max(100), next: z.string().min(6).max(100) });
 export const WorkerLoginInput = z.object({ phone: saPhone, password: z.string().min(1).max(100) });
 export const OvertimeInput = z.object({
   workerIds: z.array(z.string().max(40)).min(1).max(50),
@@ -563,6 +566,14 @@ export interface AdminMe {
   name: string;
   role: Role;
   permissions: readonly string[];
+  /** true after someone else set this person's password: they must choose their own before going on */
+  mustChangePassword?: boolean;
+}
+/** What the owner sees when looking up someone's password. */
+export interface PasswordView {
+  password: string | null; // null: not available (set before this feature, or no key on the server)
+  ownChoice: boolean; // the person has changed it themselves
+  changedAt?: string | null;
 }
 
 // ---------- team (admin users) ----------

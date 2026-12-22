@@ -98,6 +98,9 @@ const AdminUserSchema = new Schema(
     phone: { type: String, default: null }, // +9665XXXXXXXX
     branch: { type: String, default: null }, // showroom key, for reference only
     passwordHash: { type: String, required: true, select: false },
+    passwordEnc: { type: String, select: false }, // encrypted copy, readable by the owner only (secret-box.ts)
+    mustChangePassword: { type: Boolean, default: false }, // set when someone else sets the password
+    passwordChangedAt: Date,
     sessionVersion: { type: Number, default: 0 }, // bumped on a new email or password: older sessions stop working
     active: { type: Boolean, default: true },
     lastLoginAt: Date,
@@ -195,6 +198,9 @@ const WorkerSchema = new Schema(
     active: { type: Boolean, default: true },
     phone: { type: String, unique: true, sparse: true }, // +9665XXXXXXXX — worker sign-in
     passwordHash: { type: String, select: false },
+    passwordEnc: { type: String, select: false }, // encrypted copy, readable by the owner only (secret-box.ts)
+    mustChangePassword: { type: Boolean, default: false },
+    passwordChangedAt: Date,
   },
   { timestamps: true },
 );

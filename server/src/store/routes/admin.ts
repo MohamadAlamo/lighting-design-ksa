@@ -8,8 +8,9 @@ import { randomBytes } from 'node:crypto';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { storeConfig } from '../env.js';
 import { AdminUserModel, AuditModel, DiscountModel, OvertimeModel, ProductModel } from '../models.js';
-import { AdminUserInput, AdminUserUpdate, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type Role } from '../schemas.js';
+import { AdminUserInput, AdminUserUpdate, ChangePasswordInput, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type PasswordView, type Role } from '../schemas.js';
 import { clearSession, issueSession, loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
+import { openPassword, sealPassword } from '../secret-box.js';
 import { audit, priceDiff, saleDiff } from '../audit.js';
 import { syncFromQoyod } from '../qoyod-sync.js';
 import { exportProducts } from '../export-products.js';
@@ -60,9 +61,25 @@ adminRouter.post('/admin/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-adminRouter.get('/admin/auth/me', requireAdmin, (req, res) => {
+adminRouter.get('/admin/auth/me', requireAdmin, async (req, res) => {
   const a = req.admin!;
-  res.json({ ...a, permissions: PERMISSIONS[a.role] });
+  const u = await AdminUserModel.findById(a.id).select('mustChangePassword').lean().catch(() => null);
+  res.json({ ...a, permissions: PERMISSIONS[a.role], mustChangePassword: !!u?.mustChangePassword });
+});
+
+/** Anyone signed in changes their own password (and must, after someone else set it). */
+adminRouter.post('/admin/auth/password', requireAdmin, loginLimiter, async (req, res) => {
+  const body = parse(ChangePasswordInput, req, res);
+  if (!body) return;
+  const u = await AdminUserModel.findById(req.admin!.id).select('+passwordHash');
+  if (!u || !(await bcrypt.compare(body.current, u.passwordHash))) return res.status(400).json({ error: 'current password is wrong' });
+  if (body.current === body.next) return res.status(400).json({ error: 'choose a different password' });
+  resetLimiter(req);
+  u.set({ passwordHash: await bcrypt.hash(body.next, 12), passwordEnc: sealPassword(body.next), mustChangePassword: false, passwordChangedAt: new Date(), sessionVersion: (u.sessionVersion ?? 0) + 1 });
+  await u.save();
+  issueSession(res, { id: String(u._id), name: u.name, email: u.email, role: u.role as Role }, u.sessionVersion ?? 0);
+  await audit(req, 'user.password', 'admin', String(u._id), `${u.email} changed their own password`);
+  res.json({ ok: true });
 });
 
 // ---------- products ----------
@@ -265,13 +282,23 @@ adminRouter.post('/admin/users', requireAdmin, requirePerm('users:manage'), asyn
   const body = parse(AdminUserInput, req, res);
   if (!body) return;
   try {
-    const u = await AdminUserModel.create({ ...body, passwordHash: await bcrypt.hash(body.password, 12) });
+    const u = await AdminUserModel.create({ ...body, passwordHash: await bcrypt.hash(body.password, 12), passwordEnc: sealPassword(body.password), mustChangePassword: true });
     await audit(req, 'user.create', 'admin', String(u._id), `Added ${u.email} as ${u.role}`);
     res.status(201).json({ user: { id: u._id, email: u.email, name: u.name, role: u.role, active: u.active } });
   } catch (e) {
     if (duplicate(e)) return res.status(409).json({ error: 'email already in use' });
     throw e;
   }
+});
+
+/** The owner, and only the owner, can look up a team member's password. Every look-up is logged. */
+adminRouter.get('/admin/users/:id/password', requireAdmin, async (req, res) => {
+  if (req.admin!.role !== 'owner') return res.status(403).json({ error: 'owner only' });
+  const u = await AdminUserModel.findById(req.params.id).select('+passwordEnc email mustChangePassword passwordChangedAt').lean().catch(() => null);
+  if (!u) return res.status(404).json({ error: 'not found' });
+  await audit(req, 'user.viewPassword', 'admin', req.params.id, `Viewed the password of ${u.email}`);
+  const view: PasswordView = { password: openPassword(u.passwordEnc), ownChoice: !u.mustChangePassword && !!u.passwordChangedAt, changedAt: u.passwordChangedAt ? new Date(u.passwordChangedAt).toISOString() : null };
+  res.json(view);
 });
 
 adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'), async (req, res) => {
@@ -297,6 +324,10 @@ adminRouter.patch('/admin/users/:id', requireAdmin, requirePerm('users:manage'),
   }
   if (body.password) {
     set.passwordHash = await bcrypt.hash(body.password, 12);
+    set.passwordEnc = sealPassword(body.password);
+    // a password set by the owner for someone else is temporary: they choose their own at next sign-in
+    set.mustChangePassword = !self;
+    set.passwordChangedAt = new Date();
     changed.push('password changed');
   }
   const before = await AdminUserModel.findById(req.params.id).lean().catch(() => null);

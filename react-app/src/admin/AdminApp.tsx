@@ -3,7 +3,8 @@ import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-route
 import type { AdminMe } from '@schemas';
 import { useLang } from '@/i18n';
 import { api } from '@/shop/api';
-import { Button, Field, Input, MeContext, useCan } from './ui';
+import { Button, Field, Input, MeContext, PageTitle, Panel, useCan, useMe } from './ui';
+import { ChangePassword } from './Passwords';
 import ProductsPage from './ProductsPage';
 import ProductEditor from './ProductEditor';
 import DiscountsPage from './DiscountsPage';
@@ -105,6 +106,7 @@ function Shell() {
         <div className="hidden flex-col gap-2 px-5 pt-8 text-[0.8rem] text-muted md:flex">
           <MeLine />
           <button type="button" onClick={toggle} className="text-start hover:text-cream">{t('nav.lang')}</button>
+          <Link to="/admin/password" className="hover:text-cream">{t('admin.pwChangeMine')}</Link>
           {can('products:read') ? <a href="/shop" target="_blank" rel="noopener" className="hover:text-cream">{t('admin.viewShop')} ↗</a> : null}
           <button type="button" onClick={logout} className="text-start hover:text-cream">{t('admin.signOut')}</button>
         </div>
@@ -112,6 +114,7 @@ function Shell() {
       <main className="min-w-0 px-[clamp(1rem,3vw,2.5rem)] py-8">
         <div className="mb-6 flex justify-end gap-4 text-[0.8rem] text-muted md:hidden">
           <button type="button" onClick={toggle}>{t('nav.lang')}</button>
+          <Link to="/admin/password">{t('admin.pwChangeMine')}</Link>
           <button type="button" onClick={logout}>{t('admin.signOut')}</button>
         </div>
         <Routes>
@@ -127,9 +130,36 @@ function Shell() {
           {can('discounts:write') ? <Route path="discounts" element={<DiscountsPage />} /> : null}
           {can('users:manage') ? <Route path="users" element={<UsersPage />} /> : null}
           {can('audit:read') ? <Route path="audit" element={<AuditPage />} /> : null}
+          <Route path="password" element={<MyPassword />} />
           <Route path="*" element={<Navigate to={home} replace />} />
         </Routes>
       </main>
+    </div>
+  );
+}
+
+function MyPassword() {
+  const { t } = useLang();
+  return (
+    <div className="flex max-w-md flex-col gap-6">
+      <PageTitle>{t('admin.pwChangeMine')}</PageTitle>
+      <Panel><ChangePassword endpoint="/admin/auth/password" min={10} onDone={() => undefined} /></Panel>
+    </div>
+  );
+}
+
+/** After the owner set someone's password, they choose their own before anything else. */
+function ForcedPassword({ onDone }: { onDone: () => void }) {
+  const { t, dir } = useLang();
+  const me = useMe();
+  return (
+    <div dir={dir} className="ld-store grid min-h-screen place-items-center bg-ink px-5 py-10 text-cream">
+      <div className="w-full max-w-md rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-7">
+        <span className="block font-display text-[1rem] tracking-[0.22em]" dir="ltr">LIGHTING DESIGN</span>
+        <h1 className="mb-1 mt-6 font-display text-[1.9rem] font-light">{t('admin.pwChooseTitle')}</h1>
+        <p className="mb-5 text-[0.82rem] text-muted">{me.name}</p>
+        <ChangePassword endpoint="/admin/auth/password" min={10} forced onDone={onDone} />
+      </div>
     </div>
   );
 }
@@ -179,7 +209,7 @@ export default function AdminApp() {
   if (me === null) return <Login onDone={() => void load()} />;
   return (
     <MeContext.Provider value={me}>
-      <Shell />
+      {me.mustChangePassword ? <ForcedPassword onDone={() => void load()} /> : <Shell />}
     </MeContext.Provider>
   );
 }

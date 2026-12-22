@@ -2,7 +2,7 @@ import type { OvertimeView } from '@schemas';
 import { useLang } from '@/i18n';
 import { time12 } from '@/admin/time';
 
-export type Me = { name: string; employeeNo: string; month: string; items: OvertimeView[] };
+export type Me = { name: string; employeeNo: string; month: string; items: OvertimeView[]; mustChangePassword?: boolean };
 export const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()).slice(0, 7);
 const hours = (min: number) => Math.round((min / 60) * 100) / 100;
 const tone: Record<string, string> = { pending: 'bg-gold text-ink', manager_ok: 'bg-[#6f4525] text-cream', approved: 'bg-[#3f5b45] text-cream', rejected: 'border border-[#c0614d]/60 text-[#e08b77]' };

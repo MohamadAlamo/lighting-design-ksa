@@ -4,9 +4,10 @@ import jwt from 'jsonwebtoken';
 import { storeConfig } from '../env.js';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { AdminUserModel, OrderModel, OvertimeModel, SettingModel, WorkerModel } from '../models.js';
-import { DEFAULT_SHIFT_SETTINGS, WORK_PLACE_NAMES, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerInput, WorkerLoginInput, type DashboardView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '../schemas.js';
+import { DEFAULT_SHIFT_SETTINGS, WORK_PLACE_NAMES, OvertimeInput, OvertimeReviewInput, PERMISSIONS, SHOWROOMS, ShiftSettingsInput, WorkerChangePasswordInput, WorkerInput, WorkerLoginInput, type DashboardView, type PasswordView, type OvertimeView, type ShiftSettings, type ShiftType, type ShowroomKey, type WorkPlace, type WorkerView } from '../schemas.js';
 import { loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { audit } from '../audit.js';
+import { openPassword, sealPassword } from '../secret-box.js';
 import { branchManagerOf, dayOff, minutesBetween, removalCheck, reviewStep, splitOvertime, stretchesOverlap, teamBelow } from '../overtime-rules.js';
 import { toView } from './orders.js';
 
@@ -129,6 +130,9 @@ staffRouter.post('/admin/workers', requireAdmin, requirePerm('users:manage'), as
     const w = await WorkerModel.create({
       name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, shift: body.shift, branch: body.branch, active: body.active, phone: body.phone,
       passwordHash: body.password ? await bcrypt.hash(body.password, 10) : undefined,
+      passwordEnc: body.password ? sealPassword(body.password) : undefined,
+      mustChangePassword: !!body.password,
+      passwordChangedAt: body.password ? new Date() : undefined,
     });
     await audit(req, 'worker.create', 'worker', String(w._id), `Added worker ${w.name}`);
     res.status(201).json(workerView(w.toObject(), await managerNames([w.managerId])));
@@ -138,13 +142,23 @@ staffRouter.post('/admin/workers', requireAdmin, requirePerm('users:manage'), as
   }
 });
 
+/** The owner, and only the owner, can look up a worker's password. Every look-up is logged. */
+staffRouter.get('/admin/workers/:id/password', requireAdmin, async (req, res) => {
+  if (req.admin!.role !== 'owner') return res.status(403).json({ error: 'owner only' });
+  const w = await WorkerModel.findById(req.params.id).select('+passwordEnc name mustChangePassword passwordChangedAt').lean().catch(() => null);
+  if (!w) return res.status(404).json({ error: 'not found' });
+  await audit(req, 'worker.viewPassword', 'worker', req.params.id, `Viewed the password of worker ${w.name}`);
+  const view: PasswordView = { password: openPassword(w.passwordEnc), ownChoice: !w.mustChangePassword && !!w.passwordChangedAt, changedAt: w.passwordChangedAt ? new Date(w.passwordChangedAt).toISOString() : null };
+  res.json(view);
+});
+
 staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'), async (req, res) => {
   const body = parse(WorkerInput, req, res);
   if (!body) return;
   const w = await WorkerModel.findById(req.params.id).select('+passwordHash').catch(() => null);
   if (!w) return res.status(404).json({ error: 'not found' });
   w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, shift: body.shift, branch: body.branch, phone: body.phone ?? undefined });
-  if (body.password) w.passwordHash = await bcrypt.hash(body.password, 10);
+  if (body.password) w.set({ passwordHash: await bcrypt.hash(body.password, 10), passwordEnc: sealPassword(body.password), mustChangePassword: true, passwordChangedAt: new Date() });
   try {
     await w.save();
   } catch (e) {
@@ -371,7 +385,22 @@ staffRouter.get('/worker/me', async (req, res) => {
   if (!w) return res.status(401).json({ error: 'not signed in' });
   const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : riyadhDay(new Date()).slice(0, 7);
   const items = await OvertimeModel.find({ workerId: String(w._id), date: { $gte: `${month}-01`, $lte: `${month}-31` } }).sort({ date: -1 }).lean();
-  res.json({ name: w.name, employeeNo: w.employeeNo ?? '', month, items: items.map(otView) });
+  res.json({ name: w.name, employeeNo: w.employeeNo ?? '', month, items: items.map(otView), mustChangePassword: !!w.mustChangePassword });
+});
+
+/** A worker changes their own password (and must, after the owner set it). */
+staffRouter.post('/worker/password', loginLimiter, async (req, res) => {
+  const id = readWorker(req);
+  const w = id ? await WorkerModel.findOne({ _id: id, active: true }).select('+passwordHash').catch(() => null) : null;
+  if (!w) return res.status(401).json({ error: 'not signed in' });
+  const body = parse(WorkerChangePasswordInput, req, res);
+  if (!body) return;
+  if (!w.passwordHash || !(await bcrypt.compare(body.current, w.passwordHash))) return res.status(400).json({ error: 'current password is wrong' });
+  if (body.current === body.next) return res.status(400).json({ error: 'choose a different password' });
+  resetLimiter(req);
+  w.set({ passwordHash: await bcrypt.hash(body.next, 10), passwordEnc: sealPassword(body.next), mustChangePassword: false, passwordChangedAt: new Date() });
+  await w.save();
+  res.json({ ok: true });
 });
 
 /** A team member who is also on a crew (the same mobile number on both) sees their own hours in the admin panel,

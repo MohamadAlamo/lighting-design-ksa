@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { MyHours, thisMonth, type Me } from './MyHours';
+import { ChangePassword } from '@/admin/Passwords';
 import '@/shop/shop.css';
 
 
@@ -15,6 +16,7 @@ export default function TeamPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pw, setPw] = useState(false);
 
   const load = (m = month) => api<Me>(`/worker/me?month=${m}`).then(setMe).catch(() => setMe(null));
   useEffect(() => {
@@ -81,9 +83,20 @@ export default function TeamPage() {
           </form>
         ) : null}
 
-        {me ? (
+        {me && me.mustChangePassword ? (
+          <div className="rounded-[24px] border border-[rgba(176,162,141,0.16)] bg-ink2/60 p-7">
+            <h1 className="mb-1 font-display text-[1.9rem] font-light">{t('admin.pwChooseTitle')}</h1>
+            <p className="mb-5 text-[0.85rem] text-muted">{me.name}</p>
+            <ChangePassword endpoint="/worker/password" min={6} forced onDone={() => void load()} />
+          </div>
+        ) : null}
+        {me && !me.mustChangePassword ? (
           <>
             <MyHours me={me} month={month} setMonth={setMonth} />
+            <div className="mt-10 border-t border-[rgba(176,162,141,0.14)] pt-5">
+              <button type="button" className="text-[0.85rem] text-gold" onClick={() => setPw(!pw)}>{t('admin.pwChangeMine')}</button>
+              {pw ? <div className="mt-4"><ChangePassword endpoint="/worker/password" min={6} onDone={() => undefined} /></div> : null}
+            </div>
           </>
         ) : null}
       </div>

@@ -4,6 +4,7 @@ import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { time12 } from './time';
 import { MyHours, thisMonth, type Me } from '@/team/MyHours';
+import { PasswordPeek } from './Passwords';
 import { Button, Field, Input, PageTitle, Panel, Select, Toggle, useCan, useMe } from './ui';
 
 const riyadhToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
@@ -147,6 +148,7 @@ function MyOwnHours() {
 
 function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]; reload: () => void; managers: { id: string; name: string }[]; canEdit: boolean }) {
   const { t } = useLang();
+  const isOwner = useMe().role === 'owner';
   const empty = { id: '', name: '', employeeNo: '', managerId: managers[0]?.id ?? '', shift: 'installation' as ShiftType, branch: BRANCH_KEYS[0] as ShowroomKey, active: true, phone: '', password: '' };
   const { bi } = useLang();
   const [edit, setEdit] = useState<typeof empty | null>(null);
@@ -195,6 +197,7 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
             <Input dir="ltr" value={edit.password} onChange={(e) => setEdit({ ...edit, password: e.target.value })} autoComplete="off" />
           </Field>
           <div className="flex items-end"><Toggle checked={edit.active} onChange={(v) => setEdit({ ...edit, active: v })} label={t('admin.active')} /></div>
+          {edit.id && isOwner ? <div className="md:col-span-3"><PasswordPeek key={edit.id} url={`/admin/workers/${edit.id}/password`} /></div> : null}
           <div className="flex gap-2 md:col-span-3">
             <Button onClick={() => void save()}>{t('admin.save')}</Button>
             <Button tone="ghost" onClick={() => setEdit(null)}>{t('admin.cancel')}</Button>

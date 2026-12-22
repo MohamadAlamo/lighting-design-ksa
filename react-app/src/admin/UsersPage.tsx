@@ -3,6 +3,7 @@ import { AdminUserInput, AdminUserUpdate, ROLES, STAFF_PLACE_KEYS, STAFF_PLACE_N
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { Button, Field, Input, PageTitle, Panel, Select, useMe } from './ui';
+import { PasswordPeek } from './Passwords';
 
 interface U {
   _id: string;
@@ -203,6 +204,7 @@ export default function UsersPage() {
                             <Input dir="ltr" type="password" autoComplete="new-password" value={edit.password} error={editErrors.password} onChange={(e) => setEdit({ ...edit, password: e.target.value })} />
                           </Field>
                         </div>
+                        {me.role === 'owner' && !self ? <div className="mt-4"><PasswordPeek key={u._id} url={`/admin/users/${u._id}/password`} /></div> : null}
                         <p className="mt-3 text-[0.78rem] text-muted">{self ? t('admin.editSelfNote') : t('admin.editSignOutNote')}</p>
                         {editErrors.form ? <p className="mt-2 text-[0.8rem] text-[#e08b77]">{editErrors.form}</p> : null}
                       </Panel>
