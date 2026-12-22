@@ -191,7 +191,8 @@ export const OtpModel = model('Otp', OtpSchema);
 const WorkerSchema = new Schema(
   {
     name: { type: String, required: true },
-    employeeNo: { type: String, default: '' },
+    fullName: { type: String, default: '' }, // as on the iqama
+    employeeNo: { type: String, default: '' }, // iqama number
     managerId: { type: String, required: true, index: true }, // admin user responsible for this worker
     shift: { type: String, enum: SHIFT_TYPES, default: 'installation' }, // normal hours: overtime is everything outside them
     branch: { type: String, default: '' }, // home branch (a showroom key)

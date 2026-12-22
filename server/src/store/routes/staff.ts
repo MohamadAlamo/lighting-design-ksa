@@ -44,10 +44,10 @@ async function managerNames(ids: string[]) {
   return new Map(users.map((u) => [String(u._id), u.name]));
 }
 const workerView = (
-  w: { _id: unknown; name: string; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null; shift?: string | null; branch?: string | null },
+  w: { _id: unknown; name: string; fullName?: string | null; employeeNo?: string | null; managerId: string; active?: boolean | null; phone?: string | null; passwordHash?: string | null; shift?: string | null; branch?: string | null },
   names: Map<string, string>,
 ): WorkerView => ({
-  id: String(w._id), name: w.name, employeeNo: w.employeeNo ?? '', managerId: w.managerId, managerName: names.get(w.managerId) ?? '—', active: w.active !== false,
+  id: String(w._id), name: w.name, fullName: w.fullName ?? '', employeeNo: w.employeeNo ?? '', managerId: w.managerId, managerName: names.get(w.managerId) ?? '—', active: w.active !== false,
   phone: w.phone ?? undefined, canLogin: !!(w.phone && w.passwordHash),
   shift: (w.shift ?? 'installation') as ShiftType, branch: (w.branch ?? '') as ShowroomKey | '',
 });
@@ -128,7 +128,7 @@ staffRouter.post('/admin/workers', requireAdmin, requirePerm('users:manage'), as
   if (!body) return;
   try {
     const w = await WorkerModel.create({
-      name: body.name, employeeNo: body.employeeNo, managerId: body.managerId, shift: body.shift, branch: body.branch, active: body.active, phone: body.phone,
+      name: body.name, fullName: body.fullName, employeeNo: body.employeeNo, managerId: body.managerId, shift: body.shift, branch: body.branch, active: body.active, phone: body.phone,
       passwordHash: body.password ? await bcrypt.hash(body.password, 10) : undefined,
       passwordEnc: body.password ? sealPassword(body.password) : undefined,
       mustChangePassword: !!body.password,
@@ -157,7 +157,7 @@ staffRouter.put('/admin/workers/:id', requireAdmin, requirePerm('users:manage'),
   if (!body) return;
   const w = await WorkerModel.findById(req.params.id).select('+passwordHash').catch(() => null);
   if (!w) return res.status(404).json({ error: 'not found' });
-  w.set({ name: body.name, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, shift: body.shift, branch: body.branch, phone: body.phone ?? undefined });
+  w.set({ name: body.name, fullName: body.fullName, employeeNo: body.employeeNo, active: body.active, managerId: body.managerId, shift: body.shift, branch: body.branch, phone: body.phone ?? undefined });
   if (body.password) w.set({ passwordHash: await bcrypt.hash(body.password, 10), passwordEnc: sealPassword(body.password), mustChangePassword: true, passwordChangedAt: new Date() });
   try {
     await w.save();
@@ -315,7 +315,7 @@ staffRouter.get('/admin/overtime/export', requireAdmin, canSeeOvertime, async (r
   };
   const sum = wb.addWorksheet('المجموع | Totals', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
   sum.columns = [
-    { header: 'العامل | Worker', key: 'w', width: 22 }, { header: 'الرقم الوظيفي | No.', key: 'no', width: 14 },
+    { header: 'العامل | Worker', key: 'w', width: 22 }, { header: 'رقم الإقامة | Iqama no.', key: 'no', width: 14 },
     { header: 'المسؤول | Manager', key: 'm', width: 18 }, { header: 'ساعات معتمدة | Approved h', key: 'a', width: 18 },
     { header: 'بانتظار الموافقة | Pending h', key: 'p', width: 18 }, { header: 'مدفوع | Paid h', key: 'paid', width: 14 },
   ];

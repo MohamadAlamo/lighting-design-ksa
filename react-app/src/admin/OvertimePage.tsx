@@ -149,7 +149,7 @@ function MyOwnHours() {
 function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]; reload: () => void; managers: { id: string; name: string }[]; canEdit: boolean }) {
   const { t } = useLang();
   const isOwner = useMe().role === 'owner';
-  const empty = { id: '', name: '', employeeNo: '', managerId: managers[0]?.id ?? '', shift: 'installation' as ShiftType, branch: BRANCH_KEYS[0] as ShowroomKey, active: true, phone: '', password: '' };
+  const empty = { id: '', name: '', fullName: '', employeeNo: '', managerId: managers[0]?.id ?? '', shift: 'installation' as ShiftType, branch: BRANCH_KEYS[0] as ShowroomKey, active: true, phone: '', password: '' };
   const { bi } = useLang();
   const [edit, setEdit] = useState<typeof empty | null>(null);
   const [err, setErr] = useState('');
@@ -158,7 +158,7 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
     setErr('');
     if (!edit.managerId) return setErr(t('admin.otPickManager'));
     try {
-      const body = { name: edit.name, employeeNo: edit.employeeNo, managerId: edit.managerId, shift: edit.shift, branch: edit.branch, active: edit.active, phone: edit.phone, password: edit.password };
+      const body = { name: edit.name, fullName: edit.fullName, employeeNo: edit.employeeNo, managerId: edit.managerId, shift: edit.shift, branch: edit.branch, active: edit.active, phone: edit.phone, password: edit.password };
       await api(edit.id ? `/admin/workers/${edit.id}` : '/admin/workers', { method: edit.id ? 'PUT' : 'POST', json: body });
       setEdit(null);
       reload();
@@ -175,6 +175,7 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
       {edit ? (
         <div className="mb-5 grid gap-3 rounded-[18px] border border-[rgba(176,162,141,0.16)] p-4 md:grid-cols-3">
           <Field label={t('admin.name')}><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+          <Field label={t('admin.otFullName')}><Input dir="ltr" value={edit.fullName} onChange={(e) => setEdit({ ...edit, fullName: e.target.value })} /></Field>
           <Field label={t('admin.otEmployeeNo')}><Input dir="ltr" value={edit.employeeNo} onChange={(e) => setEdit({ ...edit, employeeNo: e.target.value })} /></Field>
           <Field label={t('admin.otManager')}>
             <Select value={edit.managerId} onChange={(e) => setEdit({ ...edit, managerId: e.target.value })}>
@@ -215,12 +216,13 @@ function Workers({ workers, reload, managers, canEdit }: { workers: WorkerView[]
                 <li key={w.id} className={`flex items-center justify-between gap-3 rounded-[12px] border border-[rgba(176,162,141,0.14)] px-3.5 py-2 ${w.active ? '' : 'opacity-50'}`}>
                   <span className="min-w-0">
                     <span className="block truncate">{w.name}</span>
+                    {w.fullName ? <span className="block truncate text-[0.72rem] text-sand" dir="ltr">{w.fullName}</span> : null}
                     <span className="text-[0.72rem] text-muted">
                       {[t(`admin.shift_${w.shift}`), w.employeeNo, w.canLogin ? t('admin.otCanLogin') : t('admin.otNoLogin')].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   {canEdit ? (
-                    <button type="button" className="text-[0.75rem] text-gold" onClick={() => setEdit({ id: w.id, name: w.name, employeeNo: w.employeeNo, managerId: w.managerId, shift: w.shift, branch: (w.branch || BRANCH_KEYS[0]) as ShowroomKey, active: w.active, phone: w.phone ? `0${w.phone.slice(4)}` : '', password: '' })}>
+                    <button type="button" className="text-[0.75rem] text-gold" onClick={() => setEdit({ id: w.id, name: w.name, fullName: w.fullName, employeeNo: w.employeeNo, managerId: w.managerId, shift: w.shift, branch: (w.branch || BRANCH_KEYS[0]) as ShowroomKey, active: w.active, phone: w.phone ? `0${w.phone.slice(4)}` : '', password: '' })}>
                       {t('admin.edit')}
                     </button>
                   ) : null}

@@ -499,8 +499,9 @@ export function stretchesOverlap(a: { date: string; from: string; to: string }, 
 }
 
 export const WorkerInput = z.object({
-  name: z.string().trim().min(2).max(80),
-  employeeNo: z.string().trim().max(30).default(''),
+  name: z.string().trim().min(2).max(80), // short name, used on buttons
+  fullName: z.string().trim().max(120).default(''), // full name as on the iqama
+  employeeNo: z.string().trim().max(30).default(''), // iqama number
   managerId: z.string().max(40), // the supervisor who logs this worker's overtime
   shift: z.enum(SHIFT_TYPES).default('installation'),
   branch: z.enum(BRANCH_KEYS),
@@ -528,7 +529,7 @@ export const OvertimeReviewInput = z.object({
   note: z.string().trim().max(300).default(''),
 });
 export interface WorkerView {
-  id: string; name: string; employeeNo: string; managerId: string; managerName: string; active: boolean; phone?: string; canLogin: boolean;
+  id: string; name: string; fullName: string; employeeNo: string; managerId: string; managerName: string; active: boolean; phone?: string; canLogin: boolean;
   shift: ShiftType; branch: ShowroomKey | '';
 }
 export interface OvertimeView {
