@@ -141,9 +141,9 @@ export const LABELS: {
 
 // ---------- permissions ----------
 export const PERMISSIONS = {
-  // the owner is the only one who can publish products or approve product changes
+  // the owner and the general manager publish products and approve product changes; only the owner manages the team
   owner: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'users:manage', 'audit:read'],
-  general_manager: ['products:read', 'orders:read', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'audit:read'],
+  general_manager: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'audit:read'],
   // the store manager runs the shop only: no overtime and no activity log
   manager: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read'],
   data_entry: ['products:read', 'products:write', 'prices:write'],
