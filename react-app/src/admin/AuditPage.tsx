@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useLang } from '@/i18n';
 import { api } from '@/shop/api';
 import { Input, PageTitle, Select } from './ui';
+import { DateInput } from './Pickers';
 
 interface Entry { _id: string; at: string; action: string; entity?: string; entityId?: string; summary: string; actor?: { id?: string; name: string; role: string } }
 interface Actor { id: string; name: string; role: string }
@@ -95,8 +96,8 @@ export default function AuditPage() {
           <option value="">{t('admin.auditEveryone')}</option>
           {actors.map((a) => <option key={a.id} value={a.id}>{a.name} · {t(`admin.roles.${a.role}`)}</option>)}
         </Select>
-        <label className="flex items-center gap-2 text-[0.8rem] text-muted"><span className="shrink-0">{t('admin.from')}</span><Input type="date" dir="ltr" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="flex items-center gap-2 text-[0.8rem] text-muted"><span className="shrink-0">{t('admin.to')}</span><Input type="date" dir="ltr" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="flex items-center gap-2 text-[0.8rem] text-muted"><span className="shrink-0">{t('admin.from')}</span><div className="w-[12rem]"><DateInput value={from} max={to || undefined} onChange={setFrom} /></div></label>
+        <label className="flex items-center gap-2 text-[0.8rem] text-muted"><span className="shrink-0">{t('admin.to')}</span><div className="w-[12rem]"><DateInput value={to} min={from || undefined} onChange={setTo} /></div></label>
         {filtered ? <button type="button" onClick={clear} className="text-[0.8rem] text-gold hover:underline">{t('admin.clearFilters')}</button> : <span />}
       </div>
 

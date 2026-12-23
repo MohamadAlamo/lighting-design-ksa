@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { Button, Field, Input, PageTitle, Panel, Select, Textarea, Toggle, flatIssues, useCan } from './ui';
+import { DateInput } from './Pickers';
 
 type N = number | string | undefined;
 const DIMS = ['height', 'width', 'shade', 'canopy', 'projection', 'cable', 'weight'] as const;
@@ -535,8 +536,7 @@ export default function ProductEditor() {
                       onChange={(e) => set('discount', { ...d.discount, percent: e.target.value })} />
                   </Field>
                   <Field label={t('admin.saleEnds')} hint={t('admin.saleEndsHint')} error={err('discount.endsAt')}>
-                    <Input dir="ltr" type="date" min={today()} value={d.discount.endsAt} disabled={ro || !(Number(d.discount.percent) > 0)}
-                      onChange={(e) => set('discount', { ...d.discount, endsAt: e.target.value })} />
+                    <DateInput min={today()} value={d.discount.endsAt} disabled={ro || !(Number(d.discount.percent) > 0)} onChange={(v) => set('discount', { ...d.discount, endsAt: v })} />
                   </Field>
                   {(() => {
                     const pct = Math.round(Number(d.discount.percent) || 0);

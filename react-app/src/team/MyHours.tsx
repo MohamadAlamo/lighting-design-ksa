@@ -1,6 +1,7 @@
 import type { OvertimeView } from '@schemas';
 import { useLang } from '@/i18n';
 import { time12 } from '@/admin/time';
+import { MonthInput } from '@/admin/Pickers';
 
 export type Me = { name: string; employeeNo: string; month: string; items: OvertimeView[]; mustChangePassword?: boolean };
 export const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()).slice(0, 7);
@@ -20,7 +21,7 @@ export function MyHours({ me, month, setMonth, heading }: { me: Me; month: strin
           {me.employeeNo ? <p className="mt-1 text-[0.82rem] text-muted" dir="ltr">{me.employeeNo}</p> : null}
           <div className="mt-6 flex items-center gap-3">
             <span className="text-[0.75rem] uppercase tracking-[0.14em] text-muted">{t('admin.otMonth')}</span>
-            <input type="month" dir="ltr" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} className="border border-[rgba(176,162,141,0.28)] bg-inkDeep px-3 py-2 text-[0.9rem] text-cream" />
+            <div className="w-[12rem]"><MonthInput value={month} max={thisMonth()} onChange={setMonth} /></div>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-[20px] border border-[rgba(176,162,141,0.16)] bg-ink2/50 p-4">

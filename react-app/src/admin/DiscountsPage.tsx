@@ -3,6 +3,7 @@ import { DiscountInput } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
 import { Button, Field, Input, PageTitle, Panel, Toggle } from './ui';
+import { DateInput } from './Pickers';
 
 /** Discount codes the customer types at checkout. A sale on one piece is set on the product itself. */
 interface Row {
@@ -69,7 +70,7 @@ export default function DiscountsPage() {
               <Field label={t('admin.discountName')} error={errors.name} hint={t('admin.codeNameHint')}><Input value={edit.name} error={errors.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
               <Field label={t('admin.code')} error={errors.code}><Input dir="ltr" placeholder="RAMADAN10" value={edit.code} error={errors.code} onChange={(e) => setEdit({ ...edit, code: e.target.value.toUpperCase().replace(/\s/g, '') })} /></Field>
               <Field label={t('admin.salePercent')} error={errors.value}><Input dir="ltr" type="number" min="1" max="90" step="1" value={edit.value} error={errors.value} onChange={(e) => setEdit({ ...edit, value: e.target.value })} /></Field>
-              <Field label={t('admin.saleEnds')} hint={t('admin.saleEndsHint')}><Input dir="ltr" type="date" min={today()} value={edit.endsAt ?? ''} onChange={(e) => setEdit({ ...edit, endsAt: e.target.value })} /></Field>
+              <Field label={t('admin.saleEnds')} hint={t('admin.saleEndsHint')}><DateInput min={today()} value={edit.endsAt ?? ''} onChange={(v) => setEdit({ ...edit, endsAt: v })} /></Field>
             </div>
             <div className="mt-5"><Toggle checked={edit.active} onChange={(v) => setEdit({ ...edit, active: v })} label={edit.active ? t('admin.active') : t('admin.inactive')} /></div>
           </Panel>

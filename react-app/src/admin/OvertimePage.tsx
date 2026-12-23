@@ -6,6 +6,7 @@ import { time12 } from './time';
 import { MyHours, thisMonth, type Me } from '@/team/MyHours';
 import { PasswordPeek } from './Passwords';
 import { Button, Field, Input, PageTitle, Panel, Select, Toggle, useCan, useMe } from './ui';
+import { DateInput, MonthInput, TimeInput } from './Pickers';
 
 const riyadhToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
 const hours = (min: number) => Math.round((min / 60) * 100) / 100;
@@ -54,9 +55,9 @@ function HoursSettings({ settings, canEdit, onSaved }: { settings: ShiftSettings
                 <div key={i} className="flex flex-wrap items-center gap-2" dir="ltr">
                   {canEdit ? (
                     <>
-                      <Input type="time" className="max-w-[9rem]" value={w[0]} onChange={(e) => setWindow(k, i, 0, e.target.value)} />
+                      <div className="w-[9rem]"><TimeInput value={w[0]} onChange={(v) => setWindow(k, i, 0, v)} /></div>
                       <span className="text-muted">–</span>
-                      <Input type="time" className="max-w-[9rem]" value={w[1]} onChange={(e) => setWindow(k, i, 1, e.target.value)} />
+                      <div className="w-[9rem]"><TimeInput value={w[1]} onChange={(v) => setWindow(k, i, 1, v)} /></div>
                       {draft.shifts[k].length > 1 ? (
                         <button type="button" aria-label={t('admin.remove')} className="px-2 text-[#e08b77]" onClick={() => setDraft({ ...draft, shifts: { ...draft.shifts, [k]: draft.shifts[k].filter((_, x) => x !== i) } })}>✕</button>
                       ) : null}
@@ -96,7 +97,7 @@ function HoursSettings({ settings, canEdit, onSaved }: { settings: ShiftSettings
             <div key={i} className="flex flex-wrap items-center gap-2">
               {canEdit ? (
                 <>
-                  <Input type="date" dir="ltr" className="max-w-[11rem]" value={h.date} onChange={(e) => setDraft({ ...draft, holidays: draft.holidays.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })} />
+                  <div className="w-[13rem]"><DateInput value={h.date} onChange={(v) => setDraft({ ...draft, holidays: draft.holidays.map((x, j) => (j === i ? { ...x, date: v } : x)) })} /></div>
                   <Input className="max-w-[16rem]" placeholder={t('admin.otHolidayName')} value={h.name} onChange={(e) => setDraft({ ...draft, holidays: draft.holidays.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
                   <button type="button" aria-label={t('admin.remove')} className="px-2 text-[#e08b77]" onClick={() => setDraft({ ...draft, holidays: draft.holidays.filter((_, j) => j !== i) })}>✕</button>
                 </>
@@ -297,9 +298,9 @@ function LogForm({ workers, settings, onDone }: { workers: WorkerView[]; setting
   return (
     <Panel title={t('admin.otLog')}>
       <div className="grid gap-4 md:grid-cols-4">
-        <Field label={t('admin.date')}><Input type="date" dir="ltr" value={date} max={riyadhToday()} onChange={(e) => setDate(e.target.value)} /></Field>
-        <Field label={t('admin.otStarted')}><Input type="time" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label={t('admin.otFinished')} hint={worked && to <= from ? t('admin.otNextDay') : undefined}><Input type="time" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label={t('admin.date')}><DateInput value={date} max={riyadhToday()} onChange={setDate} title={t('admin.date')} /></Field>
+        <Field label={t('admin.otStarted')}><TimeInput value={from} onChange={setFrom} title={t('admin.otStarted')} /></Field>
+        <Field label={t('admin.otFinished')} hint={worked && to <= from ? t('admin.otNextDay') : undefined}><TimeInput value={to} onChange={setTo} title={t('admin.otFinished')} /></Field>
         <Field label={t('admin.otPlace')}>
           <Select value={where} onChange={(e) => setPlace(e.target.value as WorkPlace)}>
             <option value="" disabled>{t('admin.otChoosePlace')}</option>
@@ -468,7 +469,7 @@ export default function OvertimePage() {
         }
       >
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label={t('admin.otMonth')}><Input type="month" dir="ltr" value={month} onChange={(e) => setMonth(e.target.value)} /></Field>
+          <Field label={t('admin.otMonth')}><MonthInput value={month} onChange={setMonth} /></Field>
           <Field label={t('order.status')}>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">{t('admin.allOrders')}</option>
