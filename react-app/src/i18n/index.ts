@@ -7,6 +7,11 @@ const en = {
   shop: {
     eyebrow: 'The shop',
     title: 'Ready to light',
+    heading: 'Shop',
+    searchLong: 'Search chandeliers, lamps, materials…',
+    filtersBtn: 'Filters',
+    close: 'Close',
+    showCount_zero: 'No pieces', showCount_one: 'Show 1 piece', showCount_two: 'Show {{count}} pieces', showCount_few: 'Show {{count}} pieces', showCount_many: 'Show {{count}} pieces', showCount_other: 'Show {{count}} pieces',
     lead: 'Pieces in stock and ready to ship or collect from our three showrooms. Installation available on every order.',
     all: 'All',
     material: 'Material',
@@ -679,6 +684,11 @@ const ar: Dict = {
   shop: {
     eyebrow: 'المتجر',
     title: 'جاهزة للإضاءة',
+    heading: 'المتجر',
+    searchLong: 'ابحث عن ثريا، أباجورة، مادة…',
+    filtersBtn: 'الفلاتر',
+    close: 'إغلاق',
+    showCount_zero: 'لا توجد قطع', showCount_one: 'عرض قطعة واحدة', showCount_two: 'عرض قطعتين', showCount_few: 'عرض {{count}} قطع', showCount_many: 'عرض {{count}} قطعة', showCount_other: 'عرض {{count}} قطعة',
     lead: 'قطع متوفرة وجاهزة للتوصيل أو الاستلام من معارضنا الثلاثة. التركيب متاح مع كل طلب.',
     all: 'الكل',
     material: 'المادة',
