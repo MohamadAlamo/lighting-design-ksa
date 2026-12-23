@@ -115,7 +115,7 @@ export default function ShopPage() {
           <span className="sr-only">{t('shop.search')}</span>
           <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input type="search" value={q} onChange={(e) => typeQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && set('q', q.trim())}
-            placeholder={t('shop.searchLong')} className="w-full rounded-full border border-[rgba(176,162,141,0.3)] bg-inkDeep py-3 pe-5 ps-11 text-[0.95rem] text-cream outline-none placeholder:text-muted/70 focus:border-gold" />
+            placeholder={t('shop.searchLong')} className="w-full !rounded-full border border-[rgba(176,162,141,0.3)] bg-inkDeep py-3 pe-5 ps-11 text-[0.95rem] text-cream outline-none placeholder:text-muted/70 focus:border-gold" />
         </label>
       </section>
 
@@ -135,7 +135,7 @@ export default function ShopPage() {
           <label className="relative">
             <span className="sr-only">{t('shop.sort')}</span>
             <select value={get('sort') || 'featured'} onChange={(e) => set('sort', e.target.value === 'featured' ? '' : e.target.value)}
-              className="w-full appearance-none rounded-full border border-[rgba(176,162,141,0.3)] bg-transparent py-2 pe-9 ps-4 text-[0.8rem] text-sand lg:w-auto">
+              className="w-full appearance-none !rounded-full border border-[rgba(176,162,141,0.3)] bg-transparent py-2 pe-9 ps-4 text-[0.8rem] text-sand lg:w-auto">
               {SORTS.map((s) => <option key={s} value={s}>{t(`shop.${SORT_KEY[s]}`)}</option>)}
             </select>
           </label>
@@ -143,7 +143,7 @@ export default function ShopPage() {
       </div>
 
       {showFilters ? (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t('shop.filtersBtn')}>
+        <div className="fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label={t('shop.filtersBtn')}>
           <button type="button" aria-label={t('shop.close')} className="absolute inset-0 bg-black/60" onClick={() => setShowFilters(false)} />
           <div className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-[24px] border-t border-[rgba(176,162,141,0.2)] bg-ink sm:inset-y-0 sm:bottom-auto sm:end-0 sm:start-auto sm:h-full sm:max-h-none sm:w-[400px] sm:rounded-none sm:border-s sm:border-t-0">
             <div className="flex items-center justify-between border-b border-[rgba(176,162,141,0.14)] px-6 py-4">
