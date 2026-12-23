@@ -1357,6 +1357,16 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
+// keep <html lang/dir> in step with the chosen language, so browsers never offer to translate the page
+const syncHtml = (lng: string) => {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  el.lang = lng === 'ar' ? 'ar' : 'en';
+  el.setAttribute('translate', 'no');
+};
+syncHtml(i18n.language);
+i18n.on('languageChanged', syncHtml);
+
 export default i18n;
 
 export type Lang = 'en' | 'ar';
