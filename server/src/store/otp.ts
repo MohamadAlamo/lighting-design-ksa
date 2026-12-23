@@ -17,6 +17,12 @@ export const OTP_RESEND_MS = 60 * 1000;
 
 export const otpDemo = process.env.OTP_DEMO ? process.env.OTP_DEMO === 'true' : !storeConfig.isProd;
 const smsReady = false; // flip when sendSms talks to a real provider
+/**
+ * TEMPORARY, until the SMS provider is connected: every customer signs in with this same code
+ * (OTP_FIXED_CODE in .env, 4–6 digits). Nothing is sent and the code is never shown on screen.
+ * Anyone who knows it can sign in as any mobile number, so remove it once SMS works.
+ */
+const fixedCode = /^\d{4,6}$/.test(process.env.OTP_FIXED_CODE ?? '') ? process.env.OTP_FIXED_CODE! : null;
 
 const hash = (phone: string, code: string) => createHash('sha256').update(`${storeConfig.jwtSecret}:${phone}:${code}`).digest('hex');
 
@@ -28,16 +34,17 @@ async function sendSms(phone: string, text: string) {
 export type OtpIssue = { ok: true; demoCode?: string; resendIn: number } | { ok: false; reason: 'wait' | 'unavailable'; retryIn?: number };
 
 export async function issueOtp(phone: string): Promise<OtpIssue> {
-  if (!smsReady && !otpDemo) return { ok: false, reason: 'unavailable' };
+  if (!smsReady && !otpDemo && !fixedCode) return { ok: false, reason: 'unavailable' };
   const last = await OtpModel.findOne({ phone }).sort({ expiresAt: -1 });
   if (last) {
     const sentAt = last.expiresAt.getTime() - OTP_TTL_MS;
     const wait = sentAt + OTP_RESEND_MS - Date.now();
     if (wait > 0) return { ok: false, reason: 'wait', retryIn: Math.ceil(wait / 1000) };
   }
-  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const code = fixedCode ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
   await OtpModel.deleteMany({ phone });
   await OtpModel.create({ phone, codeHash: hash(phone, code), expiresAt: new Date(Date.now() + OTP_TTL_MS) });
+  if (fixedCode) return { ok: true, resendIn: OTP_RESEND_MS / 1000 };
   await sendSms(phone, `Lighting Design: your code is ${code}`);
   return { ok: true, demoCode: otpDemo ? code : undefined, resendIn: OTP_RESEND_MS / 1000 };
 }

@@ -299,7 +299,7 @@ export const CheckoutInput = QuoteInput.extend({
 });
 export type CheckoutInput = z.infer<typeof CheckoutInput>;
 export const OtpRequestInput = z.object({ phone: saPhone });
-export const OtpVerifyInput = z.object({ phone: saPhone, code: z.string().trim().regex(/^\d{6}$/, 'code') });
+export const OtpVerifyInput = z.object({ phone: saPhone, code: z.string().trim().regex(/^\d{4,6}$/, 'code') });
 export const ProfileInput = z.object({
   name: z.string().trim().max(80).default(''),
   email: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().toLowerCase().email().max(120).optional()),

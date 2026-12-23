@@ -42,3 +42,10 @@ test('team: installation teams are a valid place, and a crew member is matched b
   const worker = WorkerInput.parse({ name: 'Ayman', managerId: 'x', shift: 'installation', branch: 'khobar-gate', phone: '+966538918338' }).phone;
   assert.equal(admin, worker);
 });
+
+test('customer sign-in code: 4 to 6 digits (a fixed 4-digit code is used until SMS is connected)', async () => {
+  const { OtpVerifyInput } = await import('../src/store/schemas.js');
+  assert.equal(OtpVerifyInput.safeParse({ phone: '0551234567', code: '1234' }).success, true);
+  assert.equal(OtpVerifyInput.safeParse({ phone: '0551234567', code: '123456' }).success, true);
+  assert.equal(OtpVerifyInput.safeParse({ phone: '0551234567', code: '123' }).success, false);
+});

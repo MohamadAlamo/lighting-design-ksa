@@ -55,7 +55,7 @@ export default function SignIn({ onDone }: { onDone?: () => void }) {
     e.preventDefault();
     setError('');
     const c = normalise(code);
-    if (!/^\d{6}$/.test(c)) return setError(t('account.errors.code'));
+    if (!/^\d{4,6}$/.test(c)) return setError(t('account.errors.code'));
     setBusy(true);
     try {
       setCustomer(await shopApi.verifyCode(sentTo, c));
@@ -108,7 +108,7 @@ export default function SignIn({ onDone }: { onDone?: () => void }) {
         />
       </label>
       {error ? <p className="text-[0.8rem] text-[#e08b77]">{error}</p> : null}
-      <button type="submit" disabled={busy || code.length !== 6} className={btn}>{busy ? t('account.verifying') : t('account.verify')}</button>
+      <button type="submit" disabled={busy || code.length < 4} className={btn}>{busy ? t('account.verifying') : t('account.verify')}</button>
       <button type="button" disabled={wait > 0 || busy} onClick={() => void send()} className="text-[0.8rem] text-muted hover:text-cream disabled:opacity-50">
         {wait > 0 ? t('account.resendIn', { s: wait }) : t('account.resend')}
       </button>
