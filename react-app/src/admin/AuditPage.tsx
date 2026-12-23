@@ -125,7 +125,7 @@ export default function AuditPage() {
                         {e.actor?.role ? <span className="text-[0.75rem] text-muted"> ({t(`admin.roles.${e.actor.role}`)})</span> : null}{' '}
                         <span className="text-sand">{sentence(e.action)}</span>
                       </p>
-                      <p className="mt-0.5 truncate text-[0.8rem] text-muted" dir="ltr" title={e.summary}><bdi>{e.summary}</bdi></p>
+                      <p className="mt-0.5 truncate text-[0.8rem] text-muted" dir="ltr" title={e.summary}><bdi>{e.summary.replace(/\u20C1/g, "\uE000")}</bdi></p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className="text-[0.78rem] text-muted">{time(e.at)}</span>

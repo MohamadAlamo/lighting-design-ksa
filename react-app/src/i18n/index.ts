@@ -46,6 +46,7 @@ const en = {
   },
   product: {
     inclVat: 'incl. VAT',
+    wasPrice: 'Was',
     saleEnds: 'Sale ends {{date}}',
     priceBreakdown: '{{net}} + VAT {{vat}}',
     extras: 'Options',
@@ -358,7 +359,7 @@ const en = {
     variants: 'Variants',
     addVariant: 'Add variant',
     variantName: 'Option name',
-    price: 'Price (\u20C1, incl. VAT)',
+    price: 'Price (\uE000, incl. VAT)',
     sale: 'Sale',
     yes: 'Yes',
     no: 'No',
@@ -401,7 +402,7 @@ const en = {
     code: 'Code',
     kind: 'Type',
     percent: 'Percent',
-    fixed: 'Fixed amount (\u20C1)',
+    fixed: 'Fixed amount (\uE000)',
     value: 'Value',
     scope: 'Applies to',
     scopeAll: 'Everything',
@@ -457,7 +458,7 @@ const en = {
     addonsHint: 'Shown as tick boxes on the product page; the price is added per piece and includes VAT.',
     addonBulbs: 'With bulbs',
     addonDimmer: 'With dimmer',
-    addonPrice: 'Extra price (\u20C1, incl. VAT)',
+    addonPrice: 'Extra price (\uE000, incl. VAT)',
     sentForApproval: 'Sent for approval — the owner will review it.',
     submitForApproval: 'Submit for approval',
     pendingOwner: 'Changes by {{name}} are waiting for your approval.',
@@ -730,6 +731,7 @@ const ar: Dict = {
   },
   product: {
     inclVat: 'شامل الضريبة',
+    wasPrice: 'كان',
     saleEnds: 'ينتهي الخصم {{date}}',
     priceBreakdown: '{{net}} + ضريبة {{vat}}',
     extras: 'الإضافات',
@@ -1042,7 +1044,7 @@ const ar: Dict = {
     variants: 'الخيارات',
     addVariant: 'إضافة خيار',
     variantName: 'اسم الخيار',
-    price: 'السعر (\u20C1، شامل الضريبة)',
+    price: 'السعر (\uE000، شامل الضريبة)',
     sale: 'الخصم',
     yes: 'نعم',
     no: 'لا',
@@ -1085,7 +1087,7 @@ const ar: Dict = {
     code: 'الكود',
     kind: 'النوع',
     percent: 'نسبة مئوية',
-    fixed: 'مبلغ ثابت (\u20C1)',
+    fixed: 'مبلغ ثابت (\uE000)',
     value: 'القيمة',
     scope: 'يطبّق على',
     scopeAll: 'كل المنتجات',
@@ -1141,7 +1143,7 @@ const ar: Dict = {
     addonsHint: 'تظهر كخيارات في صفحة المنتج، ويُضاف السعر لكل قطعة شاملاً الضريبة.',
     addonBulbs: 'مع اللمبات',
     addonDimmer: 'مع ديمر',
-    addonPrice: 'السعر الإضافي (\u20C1، شامل الضريبة)',
+    addonPrice: 'السعر الإضافي (\uE000، شامل الضريبة)',
     sentForApproval: 'تم الإرسال للموافقة — سيراجعه المالك.',
     submitForApproval: 'إرسال للموافقة',
     pendingOwner: 'تعديلات {{name}} بانتظار موافقتك.',
@@ -1408,7 +1410,7 @@ export function useLang() {
   const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-SA', { maximumFractionDigits: 2 });
   // Saudi riyal sign, left of the number in both languages with a space between (SAMA rules).
   // The left-to-right isolate keeps it on the left inside Arabic sentences too.
-  const money = (n: number) => `\u2066\u20C1\u00A0${nf.format(n)}\u2069`;
+  const money = (n: number) => `\u2066\uE000\u00A0${nf.format(n)}\u2069`;
   const bi = (v?: { en?: string; ar?: string } | null) => (v ? (lang === 'ar' ? v.ar || v.en : v.en || v.ar) ?? '' : '');
   const label = <K extends keyof typeof LABELS>(group: K, key?: string | null) => {
     if (!key) return '';

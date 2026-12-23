@@ -11,7 +11,7 @@ import { CONTACT } from '@/data/site';
 export default function OrderPage({ mine = false }: { mine?: boolean }) {
   const { number = '' } = useParams();
   const [params] = useSearchParams();
-  const { t, bi, money } = useLang();
+  const { t, bi, money, lang } = useLang();
   const [o, setO] = useState<OrderView | null>(null);
   const [missing, setMissing] = useState(false);
   const me = useCustomer();
@@ -66,12 +66,28 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
         {o.status === 'cancelled' ? (
           <p className="text-[#e08b77]">{t('order.statuses.cancelled')}</p>
         ) : (
-          <ol className="grid gap-3 sm:grid-cols-5">
-            {steps.map((s, i) => (
-              <li key={s} className={`border-t-2 pt-2 text-[0.8rem] ${i <= at ? 'border-gold text-cream' : 'border-[rgba(176,162,141,0.2)] text-muted'}`}>
-                {t(`order.statuses.${s}`)}
-              </li>
-            ))}
+          <ol className="relative flex flex-col sm:grid sm:grid-flow-col sm:auto-cols-fr">
+            {steps.map((s, i) => {
+              const done = i < at;
+              const now = i === at;
+              const when = [...(o.history ?? [])].reverse().find((h) => h.status === s)?.at;
+              const last = i === steps.length - 1;
+              return (
+                <li key={s} className="relative flex gap-4 pb-6 last:pb-0 sm:flex-col sm:items-center sm:gap-3 sm:pb-0 sm:text-center">
+                  {/* the line to the next step: down on phones, across on wider screens */}
+                  {!last ? (
+                    <span aria-hidden className={`absolute start-[13px] top-7 h-[calc(100%-1.75rem)] w-[2px] sm:start-[calc(50%+14px)] sm:top-[13px] sm:h-[2px] sm:w-[calc(100%-28px)] ${done ? 'bg-gold' : 'bg-[rgba(176,162,141,0.22)]'}`} />
+                  ) : null}
+                  <span className={`relative z-[1] grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-[0.75rem] ${done ? 'border-gold bg-gold text-ink' : now ? 'border-gold bg-ink' : 'border-[rgba(176,162,141,0.3)] bg-ink'}`}>
+                    {done ? '✓' : now ? <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-gold" /> : null}
+                  </span>
+                  <span className="min-w-0 pt-0.5 sm:pt-0">
+                    <span className={`block text-[0.92rem] ${now ? 'text-gold' : done ? 'text-cream' : 'text-muted'}`}>{t(`order.statuses.${s}`)}</span>
+                    {when && (done || now) ? <span className="mt-0.5 block text-[0.74rem] text-muted">{new Date(when).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span> : null}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>

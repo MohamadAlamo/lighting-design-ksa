@@ -125,7 +125,7 @@
 
 /* Latin wordmark keeps its own serif in Arabic mode */
 .ld-store[dir='rtl'] .font-display[dir='ltr'] {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'LD Riyal', 'Cormorant Garamond', serif;
 }
 
 /* sale percentage next to a price, and on shop cards */

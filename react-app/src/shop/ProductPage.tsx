@@ -157,14 +157,14 @@ export default function ProductPage() {
 
       <div className="mt-8 grid gap-[clamp(2rem,5vw,4rem)] lg:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col gap-3.5 lg:sticky lg:top-24 lg:self-start">
-          <div className="relative aspect-square overflow-hidden bg-ink">
+          <div className="relative aspect-square overflow-hidden rounded-[18px] bg-ink">
             {images[img] ? <img src={images[img]} alt={bi(p.name)} className="h-full w-full object-cover" /> : null}
             <button type="button" onClick={() => setZoom(true)} aria-label={t('product.zoom')} className="absolute bottom-4 end-4 grid h-11 w-11 place-items-center rounded-full border border-[rgba(210,171,110,0.5)] bg-ink/70 text-cream">⤢</button>
           </div>
           {images.length > 1 ? (
             <div className="grid grid-cols-4 gap-3.5 sm:grid-cols-5">
               {images.map((src, i) => (
-                <button key={src} type="button" onClick={() => setImg(i)} className={`aspect-square bg-cover bg-center ${i === img ? 'outline outline-1 outline-offset-[3px] outline-gold' : 'opacity-70 hover:opacity-100'}`} style={{ backgroundImage: `url('${src}')` }} aria-label={`${i + 1}`} />
+                <button key={src} type="button" onClick={() => setImg(i)} className={`aspect-square rounded-[10px] bg-cover bg-center ${i === img ? 'outline outline-1 outline-offset-[3px] outline-gold' : 'opacity-70 hover:opacity-100'}`} style={{ backgroundImage: `url('${src}')` }} aria-label={`${i + 1}`} />
               ))}
             </div>
           ) : null}
@@ -178,12 +178,16 @@ export default function ProductPage() {
           </div>
 
           <div>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-[1.9rem] text-cream">{onRequest ? t('product.onRequest') : money(shown)}</span>
-              {was ? <s className="text-[1rem] text-muted">{money(was)}</s> : null}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[1.9rem] leading-none text-cream">{onRequest ? t('product.onRequest') : money(shown)}</span>
               {pct ? <span className="ld-sale">−{pct}%</span> : null}
-              {onRequest ? null : <span className="text-[0.8rem] text-muted">{t('product.inclVat')}</span>}
             </div>
+            {was || !onRequest ? (
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[0.85rem] text-muted">
+                {was ? <span>{t('product.wasPrice')} <s className="decoration-[1px]">{money(was)}</s></span> : null}
+                {onRequest ? null : <span>{t('product.inclVat')}</span>}
+              </p>
+            ) : null}
             {saleEnds ? <p className="mt-1 text-[0.8rem] text-gold">{t('product.saleEnds', { date: saleEnds })}</p> : null}
             {onRequest ? null : (
               <p className="mt-1 text-[0.8rem] text-muted">
@@ -284,7 +288,7 @@ export default function ProductPage() {
           <div className="grid gap-8 sm:grid-cols-3">
             {data.related.map((r) => (
               <Link key={r.slug} to={`/shop/${r.slug}`} className="group">
-                <div className="aspect-[4/5] overflow-hidden bg-ink">
+                <div className="aspect-square overflow-hidden rounded-[14px] bg-ink">
                   {r.image ? <img src={r.image} alt={bi(r.name)} loading="lazy" className="h-full w-full object-cover transition-transform duration-[1100ms] group-hover:scale-[1.04]" /> : null}
                 </div>
                 <div className="mt-3 flex justify-between gap-3">
@@ -301,7 +305,7 @@ export default function ProductPage() {
         <div className="shrink-0">
           <span className="block text-[1.05rem] font-semibold">
             {onRequest ? t('product.onRequest') : money(shown)}
-            {was ? <s className="ms-2 text-[0.75rem] font-normal text-muted">{money(was)}</s> : null}
+            {was ? <s className="ms-2 text-[0.75rem] font-normal text-muted decoration-[1px]">{money(was)}</s> : null}
           </span>
           {onRequest ? null : <span className="block text-[0.7rem] text-muted">{t('product.inclVat')}</span>}
         </div>

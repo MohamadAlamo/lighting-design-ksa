@@ -58,7 +58,7 @@ export default function ShopLayout() {
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>
               <span className="text-[0.75rem]" dir={lang === 'ar' ? 'ltr' : 'rtl'}>{lang === 'ar' ? 'EN' : 'ع'}</span>
             </button>
-            <Link to="/shop/account" aria-label={me?.name ?? t('nav.account')} title={me?.name ?? t('nav.account')} className="relative hidden h-11 w-11 place-items-center transition-colors hover:text-cream sm:grid">
+            <Link to="/shop/account" aria-label={me?.name ?? t('nav.account')} title={me?.name ?? t('nav.account')} className="relative grid h-11 w-10 place-items-center transition-colors hover:text-cream sm:w-11">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
               {me ? <span aria-hidden="true" className="absolute bottom-2.5 end-2.5 h-2 w-2 rounded-full bg-gold" /> : null}
             </Link>
