@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CONTACT, CREDIT, SOCIALS } from '@/data/site';
+import { useLang } from '@/i18n';
 
 const SOCIAL_ICONS = [
   {
@@ -20,24 +21,24 @@ const SOCIAL_ICONS = [
 ];
 
 export default function Footer() {
+  const { t, dir } = useLang();
   return (
-    <footer className="border-t border-[rgba(176,162,141,0.16)] px-[clamp(1.5rem,5vw,4.5rem)] pb-[5.5rem] pt-[3.5rem]">
+    <footer dir={dir} className="border-t border-[rgba(176,162,141,0.16)] px-[clamp(1.5rem,5vw,4.5rem)] pb-[5.5rem] pt-[3.5rem]">
       <div className="flex flex-wrap items-start justify-between gap-x-[3rem] gap-y-[2.4rem]">
         <div>
-          <Link to="/" className="pl-[0.22em] font-display text-[1.2rem] tracking-[0.22em] text-cream">
+          <Link to="/" dir="ltr" className="ps-[0.22em] font-display text-[1.2rem] tracking-[0.22em] text-cream">
             LIGHTING DESIGN
           </Link>
           <p className="mt-[1.1rem] max-w-[22em] text-[0.88rem] leading-[1.75] text-muted">
-            Bespoke chandeliers and lighting in alabaster, crystal and brass — designed, made and
-            installed since 2008.
+            {t('footer.tagline')}
           </p>
         </div>
 
         <div className="flex flex-col gap-[0.6rem] text-[0.88rem] text-muted">
-          <a href={`tel:${CONTACT.phone}`} className="transition-colors hover:text-cream">
+          <a href={`tel:${CONTACT.phone}`} dir="ltr" className="transition-colors hover:text-cream">
             {CONTACT.phoneDisplay}
           </a>
-          <a href={`mailto:${CONTACT.email}`} className="transition-colors hover:text-cream">
+          <a href={`mailto:${CONTACT.email}`} dir="ltr" className="transition-colors hover:text-cream">
             {CONTACT.email}
           </a>
         </div>
@@ -61,9 +62,9 @@ export default function Footer() {
       </div>
 
       <div className="mt-[2.8rem] flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[rgba(176,162,141,0.16)] pt-[1.6rem] text-[0.74rem] tracking-[0.12em] text-muted/80">
-        <span>© {new Date().getFullYear()} Lighting Design. All rights reserved.</span>
+        <span>{t('footer.rights', { year: new Date().getFullYear() })}</span>
         <span>
-          Designed &amp; engineered by{' '}
+          {t('footer.credit')}{' '}
           <a
             href={CREDIT.url}
             target="_blank"

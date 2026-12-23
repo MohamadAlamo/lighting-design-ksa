@@ -138,7 +138,7 @@ export default function UsersPage() {
         </div>
       ) : null}
       <div className="overflow-x-auto rounded-2xl border border-[rgba(176,162,141,0.16)]">
-        <table className="w-full min-w-[900px] table-fixed text-[0.86rem]">
+        <table className="ld-stack w-full min-w-[900px] table-fixed text-[0.86rem]">
           <colgroup>
             <col className="w-[22%]" /><col className="w-[13%]" /><col className="w-[15%]" /><col className="w-[15%]" /><col className="w-[16%]" /><col className="w-[19%]" />
           </colgroup>
@@ -161,18 +161,18 @@ export default function UsersPage() {
                     <span className="block text-cream">{u.name}{self ? <span className="ms-2 text-[0.72rem] text-gold">({t('admin.you')})</span> : null}</span>
                     <span className="block text-[0.78rem] text-sand" dir="ltr">{localPhone(u.phone) || '—'}</span>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3" data-label={t('admin.branch')}>
                     <span className="text-cream">{u.branch ? STAFF_PLACE_NAMES[u.branch]?.[lang] ?? u.branch : '—'}</span>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3" data-label={t('admin.role')}>
                     <Select value={u.role} disabled={self} onChange={(e) => void patch(u, { role: e.target.value as Role })}>
                       {ROLES.map((r) => <option key={r} value={r}>{t(`admin.roles.${r}`)}</option>)}
                     </Select>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3" data-label={t('admin.reportsTo')}>
                     {self ? <span className="text-muted">—</span> : <ReportsTo value={u.reportsTo ?? ''} self={u._id} onChange={(v) => void patch(u, { reportsTo: v })} />}
                   </td>
-                  <td className="p-3 text-[0.78rem] text-muted">
+                  <td className="p-3 text-[0.78rem] text-muted" data-label={t('admin.lastLogin')}>
                     <span className="block whitespace-nowrap text-sand">{fmt(u.lastLoginAt)}</span>
                     <span className="block whitespace-nowrap text-[0.72rem]">{t('admin.addedOn')}: {fmt(u.createdAt)}</span>
                   </td>

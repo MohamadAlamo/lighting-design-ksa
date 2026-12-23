@@ -4,6 +4,11 @@ import { LABELS } from '@schemas';
 
 const en = {
   nav: { collections: 'Collections', shop: 'Shop', projects: 'Projects', showrooms: 'Showrooms', account: 'Account', cart: 'Cart', lang: 'العربية', menu: 'Menu', close: 'Close', staffView: 'You are viewing the shop as staff', backToAdmin: 'Back to the admin panel' },
+  footer: {
+    tagline: 'Bespoke chandeliers and lighting in alabaster, crystal and brass — designed, made and installed since 2008.',
+    rights: '© {{year}} Lighting Design. All rights reserved.',
+    credit: 'Designed & engineered by',
+  },
   shop: {
     eyebrow: 'The shop',
     title: 'Ready to light',
@@ -270,6 +275,7 @@ const en = {
     system: 'System',
     viewShop: 'View shop',
     newProduct: 'New product',
+    menu: 'Menu',
     pickOk: 'OK', pickDate: 'Choose a date', pickTime: 'Choose a time', pickMonth: 'Choose a month', pickToday: 'Today', pickHour: 'Hour', pickMinute: 'Minutes',
     pwForcedLead: 'Your password was set by the owner. Choose your own to continue: only you will know it.',
     pwTemporary: 'Password you were given', pwCurrent: 'Current password', pwNew: 'New password', pwAgain: 'New password again',
@@ -682,6 +688,11 @@ const en = {
 type Dict = typeof en;
 const ar: Dict = {
   nav: { collections: 'المجموعات', shop: 'المتجر', projects: 'المشاريع', showrooms: 'المعارض', account: 'حسابي', cart: 'السلة', lang: 'English', menu: 'القائمة', close: 'إغلاق', staffView: 'أنت تتصفح المتجر كموظف', backToAdmin: 'العودة إلى لوحة الإدارة' },
+  footer: {
+    tagline: 'ثريات وإضاءة حسب الطلب من المرمر والكريستال والنحاس، تصميماً وتصنيعاً وتركيباً منذ 2008.',
+    rights: '© {{year}} لايتنغ ديزاين. جميع الحقوق محفوظة.',
+    credit: 'تصميم وتطوير',
+  },
   shop: {
     eyebrow: 'المتجر',
     title: 'جاهزة للإضاءة',
@@ -948,6 +959,7 @@ const ar: Dict = {
     system: 'النظام',
     viewShop: 'عرض المتجر',
     newProduct: 'منتج جديد',
+    menu: 'القائمة',
     pickOk: 'تم', pickDate: 'اختر التاريخ', pickTime: 'اختر الوقت', pickMonth: 'اختر الشهر', pickToday: 'اليوم', pickHour: 'الساعة', pickMinute: 'الدقائق',
     pwForcedLead: 'كلمة سرّك حطّها المالك. اختار كلمة سر خاصة فيك لتكمّل.',
     pwTemporary: 'كلمة السر اللي انعطتلك', pwCurrent: 'كلمة السر الحالية', pwNew: 'كلمة السر الجديدة', pwAgain: 'أعد كتابة كلمة السر الجديدة',

@@ -58,7 +58,7 @@ export function OrdersList() {
       </div>
       {rows && !rows.length ? <p className="py-10 text-muted">{t('admin.noOrders')}</p> : null}
       <div className="overflow-x-auto border border-[rgba(176,162,141,0.16)]">
-        <table className="w-full min-w-[720px] text-[0.86rem]">
+        <table className="ld-stack w-full min-w-[720px] text-[0.86rem]">
           <tbody>
             {(rows ?? []).map((o) => (
               <tr key={o.number} className="border-b border-[rgba(176,162,141,0.1)] hover:bg-copper/5">

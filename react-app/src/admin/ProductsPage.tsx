@@ -81,7 +81,7 @@ export default function ProductsPage() {
         })()}
       </div>
       <div className="overflow-x-auto border border-[rgba(176,162,141,0.16)]">
-        <table className="w-full min-w-[720px] text-[0.86rem]">
+        <table className="ld-stack w-full min-w-[720px] text-[0.86rem]">
           <tbody>
             {(rows ?? []).filter((r) => !onSaleOnly || liveSalePercent(r.discount) > 0).map((r) => {
               const prices = r.variants.map((v) => v.price).filter((x) => x > 0);

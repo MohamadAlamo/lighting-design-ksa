@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { AdminMe } from '@schemas';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
@@ -76,6 +76,10 @@ function Shell() {
   const { t, dir, toggle } = useLang();
   const can = useCan();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menu, setMenu] = useState(false);
+  // the phone menu closes itself when a page is chosen
+  useEffect(() => setMenu(false), [location.pathname]);
   const home = can('dashboard:read') ? 'dashboard' : can('orders:read') ? 'orders' : can('products:read') ? 'products' : 'overtime';
   const logout = async () => {
     await api('/admin/auth/logout', { method: 'POST' });
@@ -86,12 +90,20 @@ function Shell() {
     `block border-s-2 px-4 py-2.5 text-[0.85rem] transition-colors ${isActive ? 'border-gold bg-copper/10 text-cream' : 'border-transparent text-muted hover:text-cream'}`;
   return (
     <div dir={dir} className="ld-store min-h-screen bg-ink text-cream md:grid md:grid-cols-[230px_1fr]">
-      <aside className="border-b border-[rgba(176,162,141,0.14)] bg-inkDeep md:sticky md:top-0 md:h-screen md:border-b-0 md:border-e">
-        <div className="flex items-center justify-between px-5 py-5 md:block">
-          <Link to="/admin" className="block font-display text-[1rem] tracking-[0.22em]" dir="ltr">LIGHTING DESIGN</Link>
-          <span className="text-[0.7rem] uppercase tracking-[0.2em] text-copper md:mt-1 md:block">{t('admin.title')}</span>
+      <aside className="sticky top-0 z-40 border-b border-[rgba(176,162,141,0.14)] bg-inkDeep md:h-screen md:border-b-0 md:border-e">
+        <div className="flex items-center justify-between px-5 py-4 md:block md:py-5">
+          <div>
+            <Link to="/admin" className="block font-display text-[1rem] tracking-[0.22em]" dir="ltr">LIGHTING DESIGN</Link>
+            <span className="mt-1 block text-[0.66rem] uppercase tracking-[0.2em] text-copper">{t('admin.title')}</span>
+          </div>
+          <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={t('admin.menu')}
+            className="grid h-11 w-11 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] text-cream md:hidden">
+            {menu ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16M4 12h16M4 17h16" /></svg>}
+          </button>
         </div>
-        <nav className="flex overflow-x-auto md:block">
+        <div className={`${menu ? 'block' : 'hidden'} max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-[rgba(176,162,141,0.12)] pb-5 md:block md:max-h-none md:overflow-visible md:border-t-0 md:pb-0`}>
+        <nav className="md:block">
           {can('dashboard:read') ? <NavLink to="/admin/dashboard" className={item}>{t('admin.dashboard')}</NavLink> : null}
           {can('orders:read') ? <NavLink to="/admin/orders" className={item}>{t('admin.orders')}</NavLink> : null}
           {can('products:read') ? <NavLink to="/admin/products" className={item}>{t('admin.products')}</NavLink> : null}
@@ -101,20 +113,16 @@ function Shell() {
           {can('users:manage') ? <NavLink to="/admin/users" className={item}>{t('admin.users')}</NavLink> : null}
           {can('audit:read') ? <NavLink to="/admin/audit" className={item}>{t('admin.audit')}</NavLink> : null}
         </nav>
-        <div className="hidden flex-col gap-2 px-5 pt-8 text-[0.8rem] text-muted md:flex">
+        <div className="flex flex-col gap-3 px-5 pt-6 text-[0.85rem] text-muted md:gap-2 md:pt-8 md:text-[0.8rem]">
           <MeLine />
           <button type="button" onClick={toggle} className="text-start hover:text-cream">{t('nav.lang')}</button>
           <Link to="/admin/password" className="hover:text-cream">{t('admin.pwChangeMine')}</Link>
           {can('products:read') ? <a href="/shop" target="_blank" rel="noopener" className="hover:text-cream">{t('admin.viewShop')} ↗</a> : null}
           <button type="button" onClick={logout} className="text-start hover:text-cream">{t('admin.signOut')}</button>
         </div>
-      </aside>
-      <main className="min-w-0 px-[clamp(1rem,3vw,2.5rem)] py-8">
-        <div className="mb-6 flex justify-end gap-4 text-[0.8rem] text-muted md:hidden">
-          <button type="button" onClick={toggle}>{t('nav.lang')}</button>
-          <Link to="/admin/password">{t('admin.pwChangeMine')}</Link>
-          <button type="button" onClick={logout}>{t('admin.signOut')}</button>
         </div>
+      </aside>
+      <main className="min-w-0 px-[clamp(1rem,3vw,2.5rem)] py-6 md:py-8">
         <Routes>
           <Route index element={<Navigate to={home} replace />} />
           {can('dashboard:read') ? <Route path="dashboard" element={<DashboardPage />} /> : null}

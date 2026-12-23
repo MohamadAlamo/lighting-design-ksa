@@ -66,3 +66,14 @@
   .reveal { opacity: 1 !important; transform: none !important; }
   .wipe { clip-path: none !important; }
 }
+
+/* Admin tables on phones: every row becomes a card, cells stack; a cell's data-label shows above it */
+@media (max-width: 767px) {
+  .ld-stack { min-width: 0 !important; table-layout: auto !important; }
+  .ld-stack, .ld-stack tbody, .ld-stack tr, .ld-stack td { display: block; width: 100%; }
+  .ld-stack thead, .ld-stack colgroup { display: none; }
+  .ld-stack tr { border: 1px solid rgba(176, 162, 141, 0.16) !important; border-radius: 16px; padding: 0.75rem 0.9rem; margin-bottom: 0.75rem; }
+  .ld-stack td { padding: 0.3rem 0 !important; border: 0 !important; text-align: start !important; }
+  .ld-stack td[data-label]::before { content: attr(data-label); display: block; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8d8172; margin-bottom: 0.2rem; }
+  .ld-stack td:empty { display: none; }
+}

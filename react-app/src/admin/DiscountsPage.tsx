@@ -79,7 +79,7 @@ export default function DiscountsPage() {
 
       {rows.length ? (
         <div className="overflow-x-auto rounded-2xl border border-[rgba(176,162,141,0.16)]">
-          <table className="w-full min-w-[640px] text-[0.86rem]">
+          <table className="ld-stack w-full min-w-[640px] text-[0.86rem]">
             <tbody>
               {rows.map((r) => (
                 <tr key={r._id} className="border-b border-[rgba(176,162,141,0.1)]">

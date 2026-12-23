@@ -570,7 +570,7 @@ export default function OvertimePage() {
         ) : (
         <>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-[0.85rem]">
+          <table className="ld-stack w-full min-w-[760px] text-[0.85rem]">
             <thead>
               <tr className="text-[0.7rem] uppercase tracking-[0.12em] text-muted">
                 {pendingIds.length ? <th className="w-8 p-2" /> : null}
