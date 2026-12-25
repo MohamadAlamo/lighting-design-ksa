@@ -34,7 +34,7 @@ export default function Floaters() {
         target="_blank"
         rel="noopener"
         aria-label="Chat with Lighting Design on WhatsApp"
-        className="pointer-events-auto grid h-[56px] w-[56px] place-items-center rounded-full border border-[rgba(210,171,110,0.5)] bg-[#1e1812] shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-[background,transform,border-color] duration-[400ms] hover:-translate-y-[3px] hover:border-[#d2ab6e] hover:bg-[rgba(179,120,74,0.35)]"
+        className="ld-float-wa pointer-events-auto grid h-[56px] w-[56px] place-items-center rounded-full border border-[rgba(210,171,110,0.5)] bg-[#1e1812] shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-[background,transform,border-color] duration-[400ms] hover:-translate-y-[3px] hover:border-[#d2ab6e] hover:bg-[rgba(179,120,74,0.35)]"
       >
         <svg width="26" height="26" viewBox="0 0 24 24" fill="#d2ab6e" aria-hidden="true">
           <path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.4A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3a8.2 8.2 0 1 1 7.2 3.9zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z" />

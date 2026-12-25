@@ -1049,7 +1049,7 @@ class LegacyMotion {
 
   responsiveNav() {
     var narrow = window.innerWidth <= 760;
-    var navNarrow = window.innerWidth <= 1010;
+    var navNarrow = window.innerWidth <= 1180; // eight items since "3D designs" and "Book a consultation"
     var links = document.querySelector('[data-nav-links]');
     var burger = document.querySelector('[data-nav-burger]');
     if (links) links.style.display = navNarrow ? 'none' : 'flex';

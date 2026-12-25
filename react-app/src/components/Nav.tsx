@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { NAV } from '@/data/site';
+import { CONSULT_URL, NAV } from '@/data/site';
 import { useLenisRef } from '@/lenis-context';
 import { scrollToTarget } from '@/hooks/useLenis';
 
@@ -51,7 +51,7 @@ export default function Nav() {
           LIGHTING DESIGN
         </Link>
 
-        <div className="hidden items-center gap-[2.2rem] md:flex">
+        <div className="hidden items-center gap-[clamp(1.2rem,2vw,2.2rem)] lg:flex">
           {NAV.map((item) =>
             item.href.startsWith('#') ? (
               <a
@@ -74,12 +74,21 @@ export default function Nav() {
           )}
         </div>
 
+        <a
+          href={CONSULT_URL}
+          target="_blank"
+          rel="noopener"
+          className="hidden whitespace-nowrap rounded-full border border-copper bg-copper/10 px-[1.3rem] py-[0.75rem] text-[0.7rem] uppercase tracking-[0.14em] text-cream transition-colors duration-[400ms] hover:bg-copper/25 lg:inline-block"
+        >
+          Book a consultation
+        </a>
+
         <button
           type="button"
           aria-label="Open menu"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="flex h-11 w-11 flex-col items-center justify-center gap-[6px] border border-[rgba(176,162,141,0.35)] md:hidden"
+          className="flex h-11 w-11 flex-col items-center justify-center gap-[6px] border border-[rgba(176,162,141,0.35)] lg:hidden"
         >
           <span className="block h-px w-5 bg-gold" />
           <span className="block h-px w-5 bg-gold" />
@@ -87,7 +96,7 @@ export default function Nav() {
       </nav>
 
       <div
-        className={`fixed inset-0 z-50 flex flex-col bg-inkDeep/97 px-[clamp(1.5rem,6vw,4rem)] py-[1.4rem] backdrop-blur-lg transition-opacity duration-500 md:hidden ${
+        className={`fixed inset-0 z-50 flex flex-col bg-inkDeep/97 px-[clamp(1.5rem,6vw,4rem)] py-[1.4rem] backdrop-blur-lg transition-opacity duration-500 lg:hidden ${
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
@@ -133,6 +142,15 @@ export default function Nav() {
               </Link>
             ),
           )}
+          <a
+            href={CONSULT_URL}
+            target="_blank"
+            rel="noopener"
+            onClick={() => setOpen(false)}
+            className="mt-[1rem] self-start rounded-full border border-copper bg-copper/10 px-[1.8rem] py-[1rem] text-[0.8rem] uppercase tracking-[0.16em] text-cream"
+          >
+            Book a consultation
+          </a>
         </div>
       </div>
     </>

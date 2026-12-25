@@ -2,6 +2,8 @@
 // GENERATED from "Lighting Design.dc.html" — the original markup, converted 1:1
 // (inline styles → style objects, style-hover → classes in legacy.css).
 // Behaviour lives in ./motion.ts. Regenerate rather than hand-editing layout.
+import { CONSULT_URL } from '@/data/site';
+
 interface Props {
   showIntro: boolean;
   dismissIntro: () => void;
@@ -23,13 +25,15 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
       
       <nav data-lum-nav="" style={{ position: 'fixed', top: '0', left: '0', right: '0', zIndex: '20', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2rem clamp(1.5rem,5vw,4.5rem)', transition: 'background 0.5s,padding 0.5s' }}>
         <a href="#lum-top" style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: '1.15rem', fontWeight: '500', letterSpacing: '0.22em', paddingLeft: '0.22em', color: '#f1e9db', whiteSpace: 'nowrap' }}>LIGHTING DESIGN</a>
-        <div data-nav-links="" style={{ display: 'flex', gap: '2.6rem', alignItems: 'center' }}>
+        <div data-nav-links="" style={{ display: 'flex', gap: 'clamp(1.3rem,2vw,2.4rem)', alignItems: 'center' }}>
           <a className="lg0" href="#collections" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >Collections</a>
           <a className="lg1" href="#projects" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >Projects</a>
           <a className="lg2" href="/gallery" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >Gallery</a>
+          <a className="lg2" href="/3d" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >3D designs</a>
           <a className="lg3" href="#about" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >About</a>
           <a className="lg4" href="#bespoke" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >Bespoke</a>
           <a className="lg5" href="#visit" style={{ fontSize: '0.78rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#f1e9db', opacity: '0.82', paddingBottom: '3px', borderBottom: '1px solid transparent', transition: 'opacity 0.4s,border-color 0.4s' }} >Showroom</a>
+          <a className="lg8" href={CONSULT_URL} target="_blank" rel="noopener" style={{ fontSize: '0.74rem', letterSpacing: '0.14em', textTransform: 'uppercase', padding: '0.8rem 1.4rem', border: '1px solid #b3784a', borderRadius: '999px', color: '#f1e9db', background: 'rgba(179,120,74,0.08)', transition: 'background 0.45s', whiteSpace: 'nowrap' }} >Book a consultation</a>
         </div>
         <button data-nav-burger="" type="button" aria-label="Open menu" style={{ display: 'none', flexDirection: 'column', justifyContent: 'center', gap: '5px', width: '38px', height: '34px', background: 'none', border: 'none', cursor: 'pointer', padding: '7px 2px' }}>
           <span style={{ display: 'block', height: '1.5px', width: '100%', background: '#f1e9db' }}></span>
@@ -38,14 +42,16 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
         </button>
       </nav>
       
-      <div data-nav-overlay="" style={{ position: 'fixed', inset: '0', zIndex: '90', background: 'rgba(13,10,7,0.97)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1.7rem', opacity: '0', pointerEvents: 'none', transition: 'opacity 0.5s ease' }}>
+      <div data-nav-overlay="" style={{ position: 'fixed', inset: '0', zIndex: '90', background: 'rgba(13,10,7,0.97)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'clamp(0.6rem,2.2vh,1.7rem)', opacity: '0', pointerEvents: 'none', transition: 'opacity 0.5s ease' }}>
         <button data-nav-close="" type="button" aria-label="Close menu" style={{ position: 'absolute', top: '1.6rem', right: '1.6rem', width: '46px', height: '46px', background: 'none', border: '1px solid rgba(210,171,110,0.35)', borderRadius: '50%', color: '#f1e9db', fontSize: '1.4rem', lineHeight: '1', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
-        <a data-nav-item="" href="#collections" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2rem,9vw,2.6rem)', color: '#f1e9db' }}>Collections</a>
-        <a data-nav-item="" href="#projects" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2rem,9vw,2.6rem)', color: '#f1e9db' }}>Projects</a>
-        <a data-nav-item="" href="/gallery" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2rem,9vw,2.6rem)', color: '#f1e9db' }}>Gallery</a>
-        <a data-nav-item="" href="#about" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2rem,9vw,2.6rem)', color: '#f1e9db' }}>About</a>
-        <a data-nav-item="" href="#bespoke" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2rem,9vw,2.6rem)', color: '#f1e9db' }}>Bespoke</a>
-        <a data-nav-item="" href="#visit" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2rem,9vw,2.6rem)', color: '#f1e9db' }}>Showroom</a>
+        <a data-nav-item="" href="#collections" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>Collections</a>
+        <a data-nav-item="" href="#projects" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>Projects</a>
+        <a data-nav-item="" href="/gallery" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>Gallery</a>
+        <a data-nav-item="" href="/3d" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>3D designs</a>
+        <a data-nav-item="" href="#about" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>About</a>
+        <a data-nav-item="" href="#bespoke" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>Bespoke</a>
+        <a data-nav-item="" href="#visit" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.4rem,4.6vh,2.5rem)', color: '#f1e9db' }}>Showroom</a>
+        <a data-nav-item="" href={CONSULT_URL} target="_blank" rel="noopener" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', marginTop: '0.6rem', fontSize: '0.8rem', letterSpacing: '0.16em', textTransform: 'uppercase', padding: '1rem 1.9rem', border: '1px solid #b3784a', borderRadius: '999px', color: '#f1e9db', background: 'rgba(179,120,74,0.12)' }}>Book a consultation</a>
         <span data-nav-item="" aria-hidden="true" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', marginTop: '1.4rem', width: '40px', height: '1px', background: '#b3784a' }}></span>
         <span data-nav-item="" style={{ opacity: '0', transform: 'translateY(20px)', transition: 'opacity 0.5s ease,transform 0.5s ease', fontSize: '0.72rem', letterSpacing: '0.28em', textTransform: 'uppercase', color: '#b0a28d' }}>info@lightingdesign-ksa.com</span>
       </div>
@@ -904,6 +910,7 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
             <div data-reveal="">
               <p style={{ color: '#e2cfb6', fontSize: 'clamp(1rem,1.4vw,1.12rem)', lineHeight: '1.9', maxWidth: '30em', marginBottom: '1.4rem' }}>Most of what we make is commissioned. Bring us a ceiling height, a stairwell, a feeling you're after — and we'll design a piece that exists nowhere else, scaled and lit for that exact space.</p>
               <p style={{ color: '#e2cfb6', fontSize: '0.9rem', lineHeight: '1.8', maxWidth: '28em', marginBottom: '2.6rem' }}>A commission typically takes 8–12 weeks from first sketch to installation. One consultant follows it the whole way.</p>
+              <a className="lg8" href={CONSULT_URL} target="_blank" rel="noopener" style={{ fontSize: '0.78rem', letterSpacing: '0.2em', textTransform: 'uppercase', padding: '1.05rem 2.2rem', border: '1px solid #d2ab6e', borderRadius: '999px', color: '#f1e9db', background: 'rgba(18,12,7,0.35)', transition: 'background 0.45s,letter-spacing 0.45s', display: 'inline-block' }} >Book a consultation</a>
             </div>
             <div data-stagger="" style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'clamp(64px,7vw,96px) 1fr', gap: '1.4rem', padding: '1.6rem 0', borderTop: '1px solid rgba(241,233,219,0.22)' }}>
@@ -999,6 +1006,7 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
               <a className="lg48" href="#collections" style={{ transition: 'color 0.4s' }} >Collections</a>
               <a className="lg49" href="#projects" style={{ transition: 'color 0.4s' }} >Projects</a>
               <a className="lg50" href="/gallery" style={{ transition: 'color 0.4s' }} >Gallery</a>
+              <a className="lg50" href="/3d" style={{ transition: 'color 0.4s' }} >3D designs</a>
               <a className="lg51" href="#about" style={{ transition: 'color 0.4s' }} >About us</a>
               <a className="lg52" href="#bespoke" style={{ transition: 'color 0.4s' }} >Bespoke</a>
               <a className="lg53" href="#visit" style={{ transition: 'color 0.4s' }} >Visit</a>

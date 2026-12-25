@@ -11,6 +11,7 @@ import { adminRouter } from './store/routes/admin.js';
 import { ordersRouter } from './store/routes/orders.js';
 import { accountRouter } from './store/routes/account.js';
 import { staffRouter } from './store/routes/staff.js';
+import { shareRouter } from './store/share.js';
 import { scheduleQoyodSync } from './store/qoyod-sync.js';
 
 const app = express();
@@ -35,6 +36,7 @@ app.use((req, res, next) => {
 app.use('/uploads', express.static(storeConfig.uploadDir, { maxAge: '30d', fallthrough: false }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, redirect: config.redirectUrl }));
+app.use(shareRouter);
 app.use('/api', telegramRouter);
 app.use('/api', installRouter);
 app.use('/api', catalogRouter);

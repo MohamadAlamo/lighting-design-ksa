@@ -108,8 +108,11 @@
   animation: ld-bump 0.45s cubic-bezier(0.4, 0, 0.6, 1);
 }
 
-/* Phone product page: the price bar takes the bottom edge, and the page has its own
-   WhatsApp button, so the floating buttons step aside instead of covering the options */
+/* Product page: it has its own WhatsApp button, so the floating one never covers it.
+   On phones the price bar takes the bottom edge, so both floating buttons step aside. */
+body.ld-buybar .ld-float-wa {
+  display: none;
+}
 @media (max-width: 1023px) {
   body.ld-buybar .ld-floaters {
     display: none;

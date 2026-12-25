@@ -152,3 +152,10 @@
   [data-objets-copy] p{margin-left:auto !important;margin-right:auto !important}
   [data-objets-copy] [data-hero-el]:last-child{justify-content:center !important}
 }
+
+/* eight items in the menu since "3D designs" and "Book a consultation": tighter on smaller laptops */
+[data-nav-links] a{white-space:nowrap}
+@media (max-width:1400px){
+  [data-nav-links]{gap:1.2rem !important}
+  [data-nav-links] a{font-size:0.72rem !important;letter-spacing:0.1em !important}
+}

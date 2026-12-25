@@ -6,6 +6,14 @@ export const CONTACT = {
     'https://wa.me/966540537677?text=Hello%20Lighting%20Design%2C%20I%27d%20like%20to%20enquire%20about%20a%20piece.',
 } as const;
 
+/** WhatsApp chat that opens from every "Book a consultation" button. */
+export const CONSULT_URL = `https://wa.me/966540537677?text=${encodeURIComponent(
+  'Hello Lighting Design, I would like to book a consultation. I can send you a photo or a plan of the room.',
+)}`;
+
+/** Turn on once Tabby and Tamara are signed and connected: shows the "4 payments" line on product pages. */
+export const BNPL_READY = false;
+
 export const SOCIALS = {
   instagram: 'https://www.instagram.com/lighting_design',
   facebook: 'https://www.facebook.com/anasakellabomalik',
@@ -21,6 +29,7 @@ export const NAV = [
   { label: 'Collections', href: '#collections' },
   { label: 'Projects', href: '#projects' },
   { label: 'Gallery', href: '/gallery' },
+  { label: '3D designs', href: '/3d' },
   { label: 'About', href: '#about' },
   { label: 'Showrooms', href: '#visit' },
 ] as const;

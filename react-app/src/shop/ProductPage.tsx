@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { LABELS, salePrice, type ProductCard } from '@schemas';
-import { CONTACT } from '@/data/site';
+import { BNPL_READY, CONTACT } from '@/data/site';
 import { useLang } from '@/i18n';
 import { shopApi, type StoreProduct, type StoreVariant } from './api';
 import { addToCart } from './cart';
@@ -69,6 +69,7 @@ function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
 
 export default function ProductPage() {
   const { slug = '' } = useParams();
+  const [params] = useSearchParams();
   const { t, bi, label, money, lang } = useLang();
   const [data, setData] = useState<{ product: StoreProduct; related: ProductCard[] } | null>(null);
   const [missing, setMissing] = useState(false);
@@ -86,7 +87,13 @@ export default function ProductPage() {
     setImg(0);
     setWithBulbs(false);
     setWithDimmer(false);
-    shopApi.product(slug).then(setData).catch(() => setMissing(true));
+    shopApi.product(slug).then((d) => {
+      setData(d);
+      // a link sent on WhatsApp opens on the size the customer was looking at (?v=2 = the second one)
+      const n = Number(params.get('v'));
+      if (Number.isInteger(n) && n > 1 && n <= d.product.variants.length) setVi(n - 1);
+    }).catch(() => setMissing(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   // on phones the price bar is fixed at the bottom: the floating buttons step aside
@@ -127,7 +134,26 @@ export default function ProductPage() {
   const named = p.variants.some((x) => x.name.en || x.name.ar);
   const colors = [...new Set(p.variants.map((x) => x.color).filter(Boolean))];
   const finishes = [...new Set(p.variants.map((x) => x.finish).filter((f) => f && f !== 'none'))];
-  const whatsapp = `${CONTACT.whatsapp.split('?')[0]}?text=${encodeURIComponent(t('product.askText', { name: bi(p.name), sku: v.sku }))}`;
+  // names such as "Ø 60 cm" are sizes; anything without a number is a plain option
+  const sizeLabel = p.variants.every((x) => /[\d٠-٩]/.test(bi(x.name))) ? t('product.size') : t('product.option');
+  // the message carries a link instead of a photo: WhatsApp turns it into a card with the piece's photo (server/src/store/share.ts)
+  const askLink = new URL(`/shop/${p.slug}`, window.location.origin);
+  if (p.variants.length > 1) askLink.searchParams.set('v', String(vi + 1));
+  if (lang === 'ar') askLink.searchParams.set('lang', 'ar');
+  const askLines = [
+    t('product.askIntro'),
+    `*${bi(p.name)}*`,
+    [
+      named && p.variants.length > 1 ? `${sizeLabel}: ${bi(v.name)}` : '',
+      v.color ? `${t('product.color')}: ${label('color', v.color)}` : '',
+      v.finish && v.finish !== 'none' ? `${t('product.finish')}: ${label('finish', v.finish)}` : '',
+      withBulbs && bulbsOpt ? t('product.withBulbs') : '',
+      withDimmer && dimmerOpt ? t('product.withDimmer') : '',
+    ].filter(Boolean).join(' · '),
+    soldOut ? t('product.askSoldOut') : '',
+    askLink.href,
+  ].filter(Boolean);
+  const whatsapp = `${CONTACT.whatsapp.split('?')[0]}?text=${encodeURIComponent(askLines.join('\n'))}`;
   const pick = (match: (x: StoreVariant) => boolean) => {
     const i = p.variants.findIndex(match);
     if (i >= 0) {
@@ -194,7 +220,7 @@ export default function ProductPage() {
                 {t('product.priceBreakdown', { net: money(Math.round((shown / 1.15) * 100) / 100), vat: money(Math.round((shown - shown / 1.15) * 100) / 100) })}
               </p>
             )}
-            {onRequest ? null : <p className="mt-1.5 text-[0.82rem] text-muted">
+            {onRequest || !BNPL_READY ? null : <p className="mt-1.5 text-[0.82rem] text-muted">
               {t('product.bnpl', { amount: money(Math.ceil((shown / 4) * 100) / 100) })} <span className="text-sand">Tabby</span> · <span className="text-sand">Tamara</span>
             </p>}
           </div>
@@ -202,7 +228,7 @@ export default function ProductPage() {
           <div className="flex flex-col gap-5 border-t border-[rgba(176,162,141,0.16)] pt-6">
             {named && p.variants.length > 1 ? (
               <div>
-                {stepLabel(t('product.size'), bi(v.name))}
+                {stepLabel(sizeLabel, bi(v.name))}
                 <div className="grid grid-cols-2 gap-3">
                   {p.variants.map((x, i) => (
                     <button key={x.sku} type="button" className={chip(i === vi)} onClick={() => { setVi(i); setImg(0); }}>{bi(x.name) || x.sku}</button>
