@@ -32,18 +32,22 @@ export default function Designs3dPage() {
           Designed in 3D first
         </h1>
         <p className="mt-[1.8rem] max-w-[34em] text-[1rem] leading-[1.8] text-muted">
-          Rooms we have drawn for clients. Open one, look around, and change the chandelier. They work on a phone too.
+          Rooms and pieces we have drawn for clients. Open one, look around, and try the options. They work on a phone too.
         </p>
       </header>
 
       <main className="relative px-[clamp(1.5rem,5vw,4.5rem)] pb-[clamp(4rem,10vh,7rem)]">
         <div data-stagger className="grid gap-[clamp(2rem,3vw,2.6rem)] md:grid-cols-2">
-          {rooms.map((d) => (
-            <Link key={d.id} to={`/3d/${d.id}`} className="group block">
-              <span className="block aspect-[16/10] overflow-hidden rounded-[18px] bg-ink2">
+          {rooms.map((d, i) => {
+            // an odd number of rooms: the first takes the full width, so no card is left alone at the end
+            const wide = i === 0 && rooms.length % 2 === 1;
+            return (
+            <Link key={d.id} to={`/3d/${d.id}`} className={`group block ${wide ? 'md:col-span-2' : ''}`}>
+              <span className={`block aspect-[16/10] overflow-hidden rounded-[18px] bg-ink2 ${wide ? 'md:aspect-[21/9]' : ''}`}>
                 <img
                   src={d.image}
                   alt={`${d.title} in 3D`}
+                  loading={i > 2 ? 'lazy' : undefined}
                   className="h-full w-full object-cover transition-transform duration-[1100ms] ease-cine group-hover:scale-[1.03]"
                 />
               </span>
@@ -53,7 +57,8 @@ export default function Designs3dPage() {
               </span>
               <span className="mt-[0.8rem] block max-w-[32em] text-[0.95rem] leading-[1.75] text-muted">{d.text}</span>
             </Link>
-          ))}
+            );
+          })}
         </div>
 
         <section className="mt-[clamp(3.5rem,9vh,6rem)] flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-t border-[rgba(176,162,141,0.2)] pt-[2.4rem]">
