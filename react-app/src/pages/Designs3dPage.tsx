@@ -3,14 +3,16 @@ import { CONSULT_URL } from '@/data/site';
 import { DESIGNS_3D } from '@/data/designs3d';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
+import HeroLight from '@/components/HeroLight';
 import { useReveal } from '@/hooks/useReveal';
 
 export default function Designs3dPage() {
   useReveal();
   return (
-    <>
+    <div className="relative">
+      <HeroLight />
       <Nav />
-      <header className="px-[clamp(1.5rem,5vw,4.5rem)] pb-[2.8rem] pt-[clamp(7rem,16vh,10rem)]">
+      <header className="relative px-[clamp(1.5rem,5vw,4.5rem)] pb-[2.8rem] pt-[clamp(7rem,16vh,10rem)]">
         <Link
           to="/"
           className="mb-[1.6rem] inline-flex items-center gap-[0.7rem] text-[0.74rem] uppercase tracking-[0.2em] text-muted transition-colors hover:text-cream"
@@ -25,7 +27,7 @@ export default function Designs3dPage() {
         </p>
       </header>
 
-      <main className="px-[clamp(1.5rem,5vw,4.5rem)] pb-[clamp(4rem,10vh,7rem)]">
+      <main className="relative px-[clamp(1.5rem,5vw,4.5rem)] pb-[clamp(4rem,10vh,7rem)]">
         <div data-stagger className="grid gap-[clamp(2rem,3vw,2.6rem)] md:grid-cols-2">
           {DESIGNS_3D.map((d) => (
             <Link key={d.id} to={`/3d/${d.id}`} className="group block">
@@ -63,6 +65,6 @@ export default function Designs3dPage() {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
