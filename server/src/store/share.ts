@@ -7,7 +7,7 @@ import { Router } from 'express';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { config } from '../config.js';
-import { ProductModel } from './models.js';
+import { ClientDesignModel, ProductModel } from './models.js';
 import { storeConfig } from './env.js';
 
 export const shareRouter = Router();
@@ -15,13 +15,14 @@ const indexFile = resolve(storeConfig.appDir, '..', 'react-app', 'dist', 'index.
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export interface ShareMeta { title: string; description: string; url: string; image?: string; lang: 'en' | 'ar' }
+export interface ShareMeta { title: string; description: string; url: string; image?: string; lang: 'en' | 'ar'; type?: 'product' | 'website'; hidden?: boolean }
 
 /** Puts the piece's tags into index.html, replacing the general title and description. */
 export function withMeta(html: string, m: ShareMeta): string {
   const tag = (p: string, v: string) => `<meta property="${p}" content="${esc(v)}" />`;
   const tags = [
-    tag('og:type', 'product'),
+    m.hidden ? '<meta name="robots" content="noindex" />' : '', // a client's private link stays out of Google
+    tag('og:type', m.type ?? 'product'),
     tag('og:site_name', 'Lighting Design'),
     tag('og:locale', m.lang === 'ar' ? 'ar_SA' : 'en_US'),
     tag('og:title', m.title),
@@ -60,6 +61,32 @@ shareRouter.get('/shop/:slug', async (req, res, next) => {
     url: `${origin}/shop/${slug}`,
     image: photo ? `${origin}/api/share-image/${encodeURIComponent(photo.split('/').pop()!)}` : undefined,
     lang,
+  }));
+});
+
+/** A client's 3D design link (/d/<token>): its name in the WhatsApp card, never the client's. */
+shareRouter.get('/d/:token', async (req, res, next) => {
+  let html: string;
+  try {
+    html = await readFile(indexFile, 'utf8');
+  } catch {
+    return next();
+  }
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  const { token } = req.params;
+  const d = /^[a-z0-9]{14}$/.test(token) ? await ClientDesignModel.findOne({ token, active: true }).lean() : null;
+  if (!d) return res.type('html').send(html);
+  const origin = config.publicOrigin.replace(/\/$/, '');
+  const ar = d.lang !== 'en';
+  res.type('html').send(withMeta(html, {
+    title: d.name,
+    description: ar ? 'تصميم ثلاثي الأبعاد من لايتنق ديزاين. افتحه وحرّك الغرفة بإصبعك.' : 'A 3D design from Lighting Design. Open it and look around the room.',
+    url: `${origin}/d/${token}`,
+    image: d.photo ? `${origin}/api/design-photo/${d.photo}` : undefined,
+    lang: ar ? 'ar' : 'en',
+    type: 'website',
+    hidden: true,
   }));
 });
 

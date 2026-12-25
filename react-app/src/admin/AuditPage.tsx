@@ -11,7 +11,7 @@ interface Actor { id: string; name: string; role: string }
 const GROUPS = ['', 'products', 'prices', 'codes', 'orders', 'overtime', 'team'] as const;
 /** Colour of each kind of entry (a dot beside the sentence; the words carry the meaning). */
 const DOT: Record<string, string> = {
-  product: '#d2ab6e', price: '#e8c98f', discount: '#b3784a', order: '#7fa7c9', overtime: '#9bbf8a', user: '#c79bd1', worker: '#c79bd1',
+  product: '#d2ab6e', price: '#e8c98f', discount: '#b3784a', order: '#7fa7c9', overtime: '#9bbf8a', user: '#c79bd1', worker: '#c79bd1', design: '#e8c98f',
 };
 const saudiDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' });
 
@@ -58,6 +58,7 @@ export default function AuditPage() {
     e.entity === 'product' && e.entityId && e.action !== 'product.delete' ? `/admin/products/${e.entityId}`
     : e.entity === 'order' && e.entityId ? `/admin/orders/${e.entityId}`
     : e.entity === 'admin' ? '/admin/users'
+    : e.entity === 'design' ? '/admin/designs'
     : e.entity === 'discount' ? '/admin/discounts'
     : e.entity === 'overtime' || e.entity === 'worker' || e.entity === 'setting' ? '/admin/overtime'
     : null;

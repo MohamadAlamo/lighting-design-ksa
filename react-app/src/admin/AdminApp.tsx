@@ -14,6 +14,7 @@ import { OrderDetail, OrdersList } from './OrdersPage';
 import DashboardPage from './DashboardPage';
 import ApprovalsPage from './ApprovalsPage';
 import OvertimePage from './OvertimePage';
+import DesignsPage from './DesignsPage';
 import '@/shop/shop.css';
 
 function Login({ onDone }: { onDone: () => void }) {
@@ -110,6 +111,7 @@ function Shell() {
           {can('products:publish') ? <NavLink to="/admin/approvals" className={item}>{t('admin.approvals')}<PendingCount /></NavLink> : null}
           {can('overtime:submit') || can('overtime:read') ? <NavLink to="/admin/overtime" className={item}>{t('admin.overtime')}</NavLink> : null}
           {can('discounts:write') ? <NavLink to="/admin/discounts" className={item}>{t('admin.discounts')}</NavLink> : null}
+          {can('designs:manage') ? <NavLink to="/admin/designs" className={item}>{t('designs.nav')}</NavLink> : null}
           {can('users:manage') ? <NavLink to="/admin/users" className={item}>{t('admin.users')}</NavLink> : null}
           {can('audit:read') ? <NavLink to="/admin/audit" className={item}>{t('admin.audit')}</NavLink> : null}
         </nav>
@@ -134,6 +136,7 @@ function Shell() {
           {can('products:read') ? <Route path="products/new" element={<ProductEditor />} /> : null}
           {can('products:read') ? <Route path="products/:id" element={<ProductEditor />} /> : null}
           {can('discounts:write') ? <Route path="discounts" element={<DiscountsPage />} /> : null}
+          {can('designs:manage') ? <Route path="designs" element={<DesignsPage />} /> : null}
           {can('users:manage') ? <Route path="users" element={<UsersPage />} /> : null}
           {can('audit:read') ? <Route path="audit" element={<AuditPage />} /> : null}
           <Route path="password" element={<MyPassword />} />

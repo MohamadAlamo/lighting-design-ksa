@@ -11,6 +11,7 @@ import { adminRouter } from './store/routes/admin.js';
 import { ordersRouter } from './store/routes/orders.js';
 import { accountRouter } from './store/routes/account.js';
 import { staffRouter } from './store/routes/staff.js';
+import { designsRouter } from './store/routes/designs.js';
 import { shareRouter } from './store/share.js';
 import { scheduleQoyodSync } from './store/qoyod-sync.js';
 
@@ -44,6 +45,7 @@ app.use('/api', adminRouter);
 app.use('/api', ordersRouter);
 app.use('/api', accountRouter);
 app.use('/api', staffRouter);
+app.use('/api', designsRouter);
 
 app.use((_req, res) => res.status(404).json({ error: 'not found' }));
 

@@ -142,7 +142,7 @@ export const LABELS: {
 // ---------- permissions ----------
 export const PERMISSIONS = {
   // the owner and the general manager publish products and approve product changes; only the owner manages the team
-  owner: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'users:manage', 'audit:read'],
+  owner: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'users:manage', 'audit:read', 'designs:manage'],
   general_manager: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'audit:read'],
   // the store manager runs the shop only: no overtime and no activity log
   manager: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read'],
@@ -604,6 +604,34 @@ export const AdminUserUpdate = z
   })
   .partial();
 export type AdminUserUpdate = z.infer<typeof AdminUserUpdate>;
+
+// ---------- client designs (3D pages the owner uploads and sends to a client) ----------
+export const DESIGN_LANGS = ['ar', 'en'] as const;
+export const MAX_DESIGN_MB = 50;
+export const ClientDesignInput = z.object({
+  name: z.string().trim().min(2).max(80), // the client sees it above the design
+  client: z.string().trim().max(80).default(''), // only the owner sees it
+  phone: z.preprocess(blankToUndef, saPhone.optional()),
+  lang: z.enum(DESIGN_LANGS).default('ar'), // language of the page around the design
+});
+export type ClientDesignInput = z.infer<typeof ClientDesignInput>;
+export const ClientDesignUpdate = ClientDesignInput.partial().extend({
+  phone: z.preprocess(blankToNull, z.union([z.null(), saPhone])).optional(),
+  active: z.boolean().optional(),
+  site: z.object({ show: z.boolean(), title: z.string().trim().max(60), text: z.string().trim().max(160) }).optional(),
+});
+/** A design as the owner sees it. */
+export interface ClientDesignView {
+  id: string; token: string; name: string; client: string; phone: string; lang: 'ar' | 'en'; active: boolean;
+  version: number; sizeMb: number; createdAt: string; updatedAt: string;
+  views: number; lastViewAt?: string; likedAt?: string;
+  photo?: string; // address of the cover photo
+  site: { show: boolean; title: string; text: string };
+}
+/** What the client's page gets: nothing about who the client is. */
+export interface SharedDesign { name: string; lang: 'ar' | 'en'; version: number; file: string; sizeMb: number; liked: boolean }
+/** A design the owner chose to show on /3d. */
+export interface SiteDesign { id: string; title: string; text: string; photo: string; file: string; sizeMb: number }
 
 // ---------- product sale ----------
 /** The sale percentage that applies right now (0 when there is none or it has ended). */

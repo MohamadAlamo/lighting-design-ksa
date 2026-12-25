@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { storeConfig } from '../env.js';
 import { AdminUserModel, AuditModel, DiscountModel, OvertimeModel, ProductModel } from '../models.js';
-import { AdminUserInput, AdminUserUpdate, ChangePasswordInput, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, type PasswordView, type Role } from '../schemas.js';
+import { AdminUserInput, AdminUserUpdate, ChangePasswordInput, DiscountInput, LoginInput, PERMISSIONS, ProductInput, ROLES, can, type PasswordView, type Role } from '../schemas.js';
 import { clearSession, issueSession, loginLimiter, requireAdmin, requirePerm, resetLimiter } from '../auth.js';
 import { openPassword, sealPassword } from '../secret-box.js';
 import { audit, priceDiff, saleDiff } from '../audit.js';
@@ -375,6 +375,8 @@ adminRouter.get('/admin/audit', requireAdmin, requirePerm('audit:read'), async (
   const filter: Record<string, unknown> = {};
   const group = AUDIT_GROUPS[str('group')];
   if (group) filter.action = group;
+  // client designs are the owner's own business: nobody else sees them in the log
+  if (!can(req.admin!.role, 'designs:manage')) filter.entity = { $ne: 'design' };
   if (str('actor')) filter['actor.id'] = str('actor');
   // days are Saudi days: from the start of `from` to the end of `to`
   const day = /^\d{4}-\d{2}-\d{2}$/;

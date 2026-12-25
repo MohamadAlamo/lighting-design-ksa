@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { SiteDesign } from '@schemas';
+import { api } from '@/shop/api';
 import { CONSULT_URL } from '@/data/site';
 import { DESIGNS_3D } from '@/data/designs3d';
 import Nav from '@/components/Nav';
@@ -7,7 +10,13 @@ import HeroLight from '@/components/HeroLight';
 import { useReveal } from '@/hooks/useReveal';
 
 export default function Designs3dPage() {
-  useReveal();
+  // the built-in rooms first, then the ones the owner chose to show in the admin panel
+  const [extra, setExtra] = useState<SiteDesign[]>([]);
+  useEffect(() => {
+    api<{ items: SiteDesign[] }>('/designs/site').then((r) => setExtra(r.items)).catch(() => undefined);
+  }, []);
+  const rooms = [...DESIGNS_3D, ...extra.map((x) => ({ ...x, image: x.photo }))];
+  useReveal([rooms.length]);
   return (
     <div className="relative">
       <HeroLight />
@@ -29,7 +38,7 @@ export default function Designs3dPage() {
 
       <main className="relative px-[clamp(1.5rem,5vw,4.5rem)] pb-[clamp(4rem,10vh,7rem)]">
         <div data-stagger className="grid gap-[clamp(2rem,3vw,2.6rem)] md:grid-cols-2">
-          {DESIGNS_3D.map((d) => (
+          {rooms.map((d) => (
             <Link key={d.id} to={`/3d/${d.id}`} className="group block">
               <span className="block aspect-[16/10] overflow-hidden rounded-[18px] bg-ink2">
                 <img

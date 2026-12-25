@@ -248,3 +248,29 @@ export const OvertimeModel = model('Overtime', OvertimeSchema);
 /** Small settings kept in the database, one document per key (e.g. the working hours used for overtime). */
 const SettingSchema = new Schema({ key: { type: String, required: true, unique: true }, value: Schema.Types.Mixed }, { timestamps: true });
 export const SettingModel = model('Setting', SettingSchema);
+
+// ---------- Client designs (3D pages, owner only) ----------
+const ClientDesignSchema = new Schema(
+  {
+    token: { type: String, required: true, unique: true }, // the client's link: /d/<token>
+    name: { type: String, required: true },
+    client: { type: String, default: '' },
+    phone: String,
+    lang: { type: String, default: 'ar' },
+    active: { type: Boolean, default: true }, // off = the link stops working
+    versions: [{ _id: false, n: Number, file: String, bytes: Number, at: { type: Date, default: Date.now } }], // newest last
+    views: { type: Number, default: 0 },
+    lastViewAt: Date,
+    likedAt: Date, // the client pressed "I like it" on the current version
+    photo: String, // cover photo file
+    site: { // shown on /3d under its own id and title, so the client's link and name stay private
+      id: { type: String, unique: true, sparse: true },
+      show: { type: Boolean, default: false },
+      title: { type: String, default: '' },
+      text: { type: String, default: '' },
+    },
+  },
+  { timestamps: true },
+);
+export const ClientDesignModel = model('ClientDesign', ClientDesignSchema);
+export type ClientDesignDoc = HydratedDocument<InferSchemaType<typeof ClientDesignSchema>>;
