@@ -20,6 +20,7 @@ const room = (id: string, title: string, sizeMb: number, text: string): Design3d
 export const DESIGNS_3D: Design3d[] = [
   room('villa', 'Villa walkthrough', 10, 'Walk from room to room and try a different chandelier in each one.'),
   room('dining-room', 'Dining room', 7, 'Compare four chandelier shapes over the same table, by day or in evening light.'),
+  room('living-hall', 'Living hall', 3, 'Three bronze arcs with clear glass bowls. Compare three layouts under the same ceiling.'),
   room('crystal-ribbon', 'Crystal ribbon', 1, 'A ribbon of crystal triangles falling through an entrance hall, in turquoise or clear.'),
   room('crystal-flowers', 'Crystal flowers', 1, 'Branches of crystal petals under a round ceiling. Change the arrangement and the drop.'),
   room('fiber-optic', 'Fiber optic over a pool', 1, 'White and blue light falling seven metres to the water. Look at it from the pool.'),
