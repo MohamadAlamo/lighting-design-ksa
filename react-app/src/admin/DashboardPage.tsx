@@ -13,12 +13,12 @@ const PREV = '#8a7d69';
 const GRID = 'rgba(176,162,141,0.12)';
 const AXIS = '#9c8f7b';
 
-const change = (now: number, before: number) => (before > 0 ? Math.round(((now - before) / before) * 100) : null);
+export const change = (now: number, before: number) => (before > 0 ? Math.round(((now - before) / before) * 100) : null);
 
-function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-[20px] border border-[rgba(176,162,141,0.16)] bg-ink2/70 p-5 sm:p-6 ${className}`}>{children}</section>;
 }
-function CardTitle({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
+export function CardTitle({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-4">
       <div>
@@ -29,7 +29,7 @@ function CardTitle({ title, sub, action }: { title: string; sub?: string; action
     </div>
   );
 }
-function Delta({ pct, label }: { pct: number | null; label: string }) {
+export function Delta({ pct, label }: { pct: number | null; label: string }) {
   if (pct === null) return null;
   const up = pct >= 0;
   return (
@@ -73,7 +73,7 @@ function niceAxis(max: number) {
 }
 
 /** Sales over the period as a line, the period before as a dashed line; hover shows one point. */
-function SalesChart({ d, curLabel, prevLabel }: { d: DashboardView; curLabel: string; prevLabel: string }) {
+export function SalesChart({ d, curLabel, prevLabel }: { d: { series: DashboardView['series']; period: Pick<DashboardView['period'], 'bucket' | 'revenue'> }; curLabel: string; prevLabel: string }) {
   const { t, money, lang } = useLang();
   const [box, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
@@ -86,10 +86,10 @@ function SalesChart({ d, curLabel, prevLabel }: { d: DashboardView; curLabel: st
   const longLabel = (s: string) =>
     period.bucket === 'month' ? date(s, { month: 'long', year: 'numeric' }) : period.bucket === 'week' ? t('admin.dbWeekOf', { date: date(s, { day: 'numeric', month: 'long' }) }) : date(s, { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const H = 300, L = 56, R = 24, T = 14, B = 34;
+  const H = 300, L = 56, R = 38, T = 14, B = 34;
   const pw = Math.max(0, width - L - R), ph = H - T - B;
   const n = series.length;
-  const { top, step } = niceAxis(Math.max(1, ...series.map((p) => Math.max(p.revenue, p.prev))));
+  const { top, step } = niceAxis(Math.max(0, ...series.map((p) => Math.max(p.revenue, p.prev))));
   const x = (i: number) => L + (n > 1 ? (pw * i) / (n - 1) : pw / 2);
   const y = (v: number) => T + ph - (v / top) * ph;
   const line = (k: 'revenue' | 'prev') => series.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');

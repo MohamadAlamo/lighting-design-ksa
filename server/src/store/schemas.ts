@@ -562,6 +562,37 @@ export interface DashboardView {
   recent: OrderView[];
 }
 
+// ---------- monthly report ----------
+export interface SalesTotals {
+  orders: number; pieces: number;
+  revenue: number; net: number; vat: number; avg: number; // revenue = incl. VAT, after discounts
+  discount: number;
+  paid: number; // incl. VAT, orders marked as paid
+  cancelled: number; cancelledValue: number; // not part of the sales above
+}
+export interface OvertimeTotals { approved: number; waiting: number; paid: number } // hours
+export interface MonthReport {
+  month: string; // YYYY-MM
+  /** the month is still running: the month before is counted up to the same day, so the two compare fairly */
+  running: boolean;
+  days: number; // days counted (all of the month, or up to today)
+  previousMonth: string;
+  sales: SalesTotals;
+  previous: SalesTotals;
+  series: { start: string; revenue: number; orders: number; prev: number }[];
+  products: { sku: string; name: { en: string; ar: string }; qty: number; revenue: number }[];
+  branches: { key: string; orders: number; revenue: number }[];
+  /** city:<key>, pickup:<showroom>, or the name a customer typed */
+  places: { key: string; orders: number; revenue: number }[];
+  codes: { code: string; orders: number; discount: number }[];
+  /** only for people who may see all overtime */
+  overtime?: {
+    total: OvertimeTotals; previousApproved: number;
+    teams: ({ manager: string; workers: number } & OvertimeTotals)[];
+    workers: ({ name: string; manager: string } & OvertimeTotals)[];
+  };
+}
+
 export interface AdminMe {
   id: string;
   phone: string; // the mobile they sign in with
