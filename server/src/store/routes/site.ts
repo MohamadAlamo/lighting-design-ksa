@@ -9,7 +9,7 @@ import { config } from '../../config.js';
 import { sendMessage } from '../../telegram.js';
 import { storeConfig } from '../env.js';
 import { SiteItemModel, type SiteItemDoc } from '../models.js';
-import { SITE_BIN_DAYS, SITE_FIXED, SITE_INPUT, SITE_KINDS, SITE_MAX, SITE_SEED, toContent, type SiteItemView, type SiteKind } from '../site-content.js';
+import { NOW_PENDANT, SITE_BIN_DAYS, SITE_FIXED, SITE_INPUT, SITE_KINDS, SITE_MAX, SITE_SEED, toContent, type SiteItemView, type SiteKind } from '../site-content.js';
 import { requireAdmin, requirePerm } from '../auth.js';
 import { audit } from '../audit.js';
 
@@ -29,6 +29,8 @@ export function ensureSeeded(): Promise<void> {
       const rows = SITE_SEED.filter((s) => s.kind === kind).map(({ id, ...s }, order) => ({ ...s, seed: id, order }));
       await SiteItemModel.insertMany(rows);
     }
+    // only the ones nobody has changed in the admin panel: a person's own choice always stays
+    await SiteItemModel.updateMany({ seed: { $in: NOW_PENDANT }, 'data.cat': 'chand', updatedBy: null }, { $set: { 'data.cat': 'pendant' } }, { timestamps: false });
   })().catch((e) => { seeding = null; throw e; });
   return seeding;
 }

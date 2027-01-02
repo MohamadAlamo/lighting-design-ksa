@@ -38,6 +38,15 @@ before(async () => {
   mock.method(M, 'find', ((f: Doc) => query(rows.filter((d) => hit(d, f)))) as never);
   mock.method(M, 'findById', (async (id: string) => rows.find((d) => String(d._id) === id) ?? null) as never);
   mock.method(M, 'deleteMany', (async (f: Doc) => { rows = rows.filter((d) => !hit(d, f)); }) as never);
+  mock.method(M, 'updateMany', (async (f: Doc, u: Doc) => {
+    for (const d of rows) if (f.seed.$in.includes(d.seed) && d.data.cat === f['data.cat'] && !d.updatedBy) d.data = { ...d.data, cat: u.$set['data.cat'] };
+  }) as never);
+  // the server as it was before pendant lights: one untouched photo, and one a person has saved as a chandelier
+  const { SITE_SEED } = await import('../src/store/site-content.js');
+  for (const [order, s] of SITE_SEED.filter((x) => x.kind === 'gallery').entries()) {
+    const { id, ...rest } = s;
+    await add({ ...rest, seed: id, order, data: { ...rest.data, cat: rest.data.cat === 'pendant' ? 'chand' : rest.data.cat }, updatedBy: id === 'gallery-04' ? 'Sara' : undefined });
+  }
   mock.method(M, 'updateOne', (async (f: Doc, u: Doc) => { rows.find((d) => hit(d, f))?.set(u.$set); }) as never);
   mock.method(AdminUserModel, 'findById', (() => { const v = { _id: 'a', name: 'Sara', phone: '', role, active: true, sessionVersion: 0 }; return Object.assign(Promise.resolve(v), { select: () => Object.assign(Promise.resolve(v), { lean: () => Promise.resolve(v) }), lean: () => Promise.resolve(v) }); }) as never);
   mock.method(AuditModel, 'create', (async () => ({})) as never);
@@ -68,6 +77,9 @@ test('website: what it already showed is there from the start, once', async () =
   const { DEFAULT_CONTENT } = await import('../src/store/site-content.js');
   const strip = (c: Doc) => JSON.stringify(c).replace(/"id":"[^"]*",/g, '');
   const [a] = await Promise.all([site(), site(), site()]);
+  const leaf = a.gallery.find((x: Doc) => x.title === 'The gold leaf');
+  assert.equal(leaf.data.cat, 'chand', 'what a person chose stays');
+  leaf.data.cat = 'pendant';
   assert.equal(strip(a), strip(DEFAULT_CONTENT));
   assert.deepEqual([a.gallery.length, a.projects.length, a.families.length, a.pieces.length], [22, 6, 4, 8]);
 });

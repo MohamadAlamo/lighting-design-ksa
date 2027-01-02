@@ -31,6 +31,14 @@ export default function GalleryBar({ type, mat, count, onType, onMat, onAway }: 
   const [away, setAway] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const types = useRef<HTMLDivElement>(null);
+
+  // on a narrow phone the types scroll sideways: keep the chosen one in view
+  useEffect(() => {
+    const row = types.current;
+    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && on) row.scrollTo({ left: on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [type]);
 
   useEffect(() => {
     const footer = document.querySelector('footer');
@@ -106,7 +114,7 @@ export default function GalleryBar({ type, mat, count, onType, onMat, onAway }: 
       </div>
 
       <div className={`flex items-center rounded-full p-[5px] ${GLASS}`}>
-        <div role="group" aria-label="Type" className="flex">
+        <div ref={types} role="group" aria-label="Type" className="flex min-w-0 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TYPE_FILTERS.map((t) => (
             <button
               key={t.id}
@@ -114,9 +122,9 @@ export default function GalleryBar({ type, mat, count, onType, onMat, onAway }: 
               aria-pressed={type === t.id}
               disabled={!count(t.id, mat)}
               onClick={() => onType(t.id)}
-              className={`min-h-[44px] whitespace-nowrap rounded-full px-[clamp(0.45rem,2.8vw,1.25rem)] font-sans text-[clamp(0.84rem,3.7vw,0.98rem)] transition-colors duration-300 disabled:opacity-30 ${type === t.id ? 'bg-gold font-normal text-ink' : 'text-sand enabled:hover:text-cream'}`}
+              className={`relative min-h-[44px] flex-none whitespace-nowrap rounded-full px-[clamp(0.5rem,2.1vw,1.25rem)] font-sans text-[clamp(0.84rem,3.6vw,0.98rem)] transition-colors duration-300 disabled:opacity-30 ${type === t.id ? 'bg-gold font-normal text-ink' : 'text-sand enabled:hover:text-cream'}`}
             >
-              {t.short}
+              {t.id === 'wall' ? <>Wall<span className="max-sm:sr-only"> lights</span></> : t.short}
             </button>
           ))}
         </div>
@@ -127,7 +135,7 @@ export default function GalleryBar({ type, mat, count, onType, onMat, onAway }: 
           aria-expanded={open}
           aria-label={`Material: ${mat === 'all' ? 'any' : chosen?.label}`}
           onClick={() => setOpen(!open)}
-          className={`flex min-h-[44px] items-center gap-2.5 whitespace-nowrap rounded-full px-[clamp(0.5rem,3vw,0.75rem)] font-sans text-[0.98rem] transition-colors duration-300 sm:px-4 ${open || mat !== 'all' ? 'text-cream' : 'text-sand hover:text-cream'} ${open ? 'bg-[rgba(241,233,219,0.07)]' : ''}`}
+          className={`flex min-h-[44px] flex-none items-center gap-2 whitespace-nowrap rounded-full px-[clamp(0.45rem,2vw,0.75rem)] font-sans text-[0.98rem] transition-colors duration-300 sm:px-4 ${open || mat !== 'all' ? 'text-cream' : 'text-sand hover:text-cream'} ${open ? 'bg-[rgba(241,233,219,0.07)]' : ''}`}
         >
           <Disc id={mat} />
           <span className="hidden sm:inline">{mat === 'all' ? 'Material' : chosen?.label}</span>

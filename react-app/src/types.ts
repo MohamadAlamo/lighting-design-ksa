@@ -1,4 +1,4 @@
-export type GalleryCat = 'chand' | 'wall' | 'lamp';
+export type GalleryCat = 'chand' | 'pendant' | 'wall' | 'lamp';
 export type GalleryMat = 'crystal' | 'alab' | 'brass' | 'steel';
 
 export interface GalleryItem {

@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 export const SITE_KINDS = ['gallery', 'project', 'family', 'piece', 'text'] as const;
 export type SiteKind = (typeof SITE_KINDS)[number];
-export const GALLERY_CATS = ['chand', 'wall', 'lamp'] as const;
+export const GALLERY_CATS = ['chand', 'pendant', 'wall', 'lamp'] as const;
 export const GALLERY_MATS = ['crystal', 'alab', 'brass', 'steel'] as const;
 export type GalleryCat = (typeof GALLERY_CATS)[number];
 export type GalleryMat = (typeof GALLERY_MATS)[number];
@@ -73,26 +73,26 @@ const family = (file: string, title: string, cat: GalleryCat, text: string): See
 const piece = (img: SiteImage, title: string, label: string, spec: string, x = 50, y = 50): Seed => ({ id: `piece-${title.toLowerCase()}`, kind: 'piece', title, images: [img], focus: { x, y }, data: { label, spec } });
 
 export const SITE_SEED: Seed[] = [
-  photo('09', 'chand', 'crystal', 'The bedside drop'),
-  photo('04', 'chand', 'brass', 'The gold leaf'),
+  photo('09', 'pendant', 'crystal', 'The bedside drop'),
+  photo('04', 'pendant', 'brass', 'The gold leaf'),
   photo('06', 'wall', 'alab', 'Alabaster blade'),
   photo('13', 'chand', 'alab', 'The alabaster river'),
   photo('08', 'wall', 'crystal', 'Frosted panels'),
   photo('20', 'lamp', 'steel', 'The desk pair'),
   photo('15', 'chand', 'alab', 'The great hall ring'),
   photo('19', 'lamp', 'steel', 'The reading tree'),
-  photo('05', 'chand', 'brass', 'Leaf in gold'),
+  photo('05', 'pendant', 'brass', 'Leaf in gold'),
   photo('07', 'wall', 'alab', 'The entrance blade'),
   photo('22', 'lamp', 'steel', 'The study lamp'),
   photo('21', 'lamp', 'steel', 'The evening pair'),
   photo('12', 'chand', 'alab', 'Alabaster beams'),
   photo('18', 'lamp', 'steel', 'The arc'),
-  photo('01', 'chand', 'brass', 'Marasi leaves'),
+  photo('01', 'pendant', 'brass', 'Marasi leaves'),
   photo('14', 'chand', 'alab', 'The triple ring'),
   photo('11', 'wall', 'brass', 'The olive branch'),
-  photo('02', 'chand', 'brass', 'Marasi canopy'),
+  photo('02', 'pendant', 'brass', 'Marasi canopy'),
   photo('17', 'lamp', 'brass', 'The laurel lamp'),
-  photo('03', 'chand', 'crystal', 'The ice curtain'),
+  photo('03', 'pendant', 'crystal', 'The ice curtain'),
   photo('10', 'lamp', 'steel', 'The night ring'),
   photo('16', 'chand', 'crystal', 'The glacier'),
 
@@ -119,6 +119,9 @@ export const SITE_SEED: Seed[] = [
 
   { id: 'text-collections', kind: 'text', title: 'Collections', images: [], focus: mid, data: { text: 'Four families — chandeliers, wall, floor and table. Every piece is drawn, cast and finished by hand in the Khobar atelier.' } },
 ];
+
+/** These were stored as chandeliers before pendant lights had their own type. */
+export const NOW_PENDANT = SITE_SEED.filter((s) => s.data.cat === 'pendant').map((s) => s.id);
 
 /** Puts a flat, ordered list of items into the shape the website reads. */
 export function toContent(items: (Base & { kind: SiteKind; data: unknown })[]): SiteContent {

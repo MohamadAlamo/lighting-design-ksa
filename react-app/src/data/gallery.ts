@@ -1,7 +1,8 @@
 /** The photos themselves come from the admin panel (see useSiteContent). */
 export const TYPE_FILTERS = [
   { id: 'all', label: 'All', short: 'All' },
-  { id: 'chand', label: 'Chandeliers & pendants', short: 'Chandeliers' },
+  { id: 'chand', label: 'Chandeliers', short: 'Chandeliers' },
+  { id: 'pendant', label: 'Pendant lights', short: 'Pendants' },
   { id: 'wall', label: 'Wall lights', short: 'Wall lights' },
   { id: 'lamp', label: 'Table & floor lamps', short: 'Lamps' },
 ];
