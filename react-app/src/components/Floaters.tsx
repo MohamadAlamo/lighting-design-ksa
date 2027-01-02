@@ -3,7 +3,8 @@ import { CONTACT } from '@/data/site';
 import { useLenisRef } from '@/lenis-context';
 import { scrollToTarget } from '@/hooks/useLenis';
 
-export default function Floaters() {
+/** `lift`: the page has its own bar at the bottom right now, so on narrow screens these sit above it. */
+export default function Floaters({ lift }: { lift?: boolean }) {
   const [show, setShow] = useState(false);
   const lenisRef = useLenisRef();
 
@@ -15,7 +16,7 @@ export default function Floaters() {
   }, []);
 
   return (
-    <div className="ld-floaters pointer-events-none fixed bottom-[clamp(1rem,3vw,2rem)] right-[clamp(1rem,3vw,2rem)] z-[60] flex items-center gap-3">
+    <div className={`ld-floaters pointer-events-none fixed ${lift ? 'bottom-[5.6rem] min-[960px]:bottom-8' : 'bottom-[clamp(1rem,3vw,2rem)]'} right-[clamp(1rem,3vw,2rem)] z-[60] flex items-center gap-3 transition-[bottom] duration-500`}>
       <button
         type="button"
         aria-label="Back to top"
