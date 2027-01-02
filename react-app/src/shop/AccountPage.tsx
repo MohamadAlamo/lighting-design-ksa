@@ -107,7 +107,7 @@ export default function AccountPage() {
 
   if (!me) {
     return (
-      <div className="mx-auto max-w-md px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-[clamp(3rem,8vh,5rem)]">
+      <div className="mx-auto max-w-md px-[clamp(1.25rem,5vw,4.5rem)] pb-24 pt-[clamp(3rem,8vh,5rem)]">
         <span className="block text-[0.72rem] uppercase tracking-[0.34em] text-copper">{t('account.title')}</span>
         <h1 className="mb-8 mt-3 font-display text-[clamp(2.4rem,5vw,3.4rem)] font-light leading-none">{t('account.signInTitle')}</h1>
         <SignIn onDone={() => safeNext && navigate(safeNext, { replace: true })} />
@@ -116,7 +116,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
+    <div className="px-[clamp(1.25rem,5vw,4.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
       <span className="block text-[0.72rem] uppercase tracking-[0.34em] text-copper">{t('account.title')}</span>
       <h1 className="mb-10 mt-3 font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light leading-none">
         {me.name ? t('account.hello', { name: me.name.split(' ')[0] }) : t('account.welcome')}

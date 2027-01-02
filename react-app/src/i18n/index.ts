@@ -3,7 +3,7 @@ import { initReactI18next, useTranslation } from 'react-i18next';
 import { LABELS } from '@schemas';
 
 const en = {
-  nav: { collections: 'Collections', shop: 'Shop', projects: 'Projects', showrooms: 'Showrooms', account: 'Account', cart: 'Cart', lang: 'العربية', menu: 'Menu', close: 'Close', staffView: 'You are viewing the shop as staff', backToAdmin: 'Back to the admin panel' },
+  nav: { collections: 'Collections', gallery: 'Gallery', designs3d: '3D designs', about: 'About', consult: 'Book a consultation', shop: 'Shop', projects: 'Projects', showrooms: 'Showrooms', account: 'Account', cart: 'Cart', lang: 'العربية', menu: 'Menu', close: 'Close', staffView: 'You are viewing the shop as staff', backToAdmin: 'Back to the admin panel' },
   footer: {
     tagline: 'Bespoke chandeliers and lighting in alabaster, crystal and brass — designed, made and installed since 2008.',
     rights: '© {{year}} Lighting Design. All rights reserved.',
@@ -740,7 +740,7 @@ const en = {
 
 type Dict = typeof en;
 const ar: Dict = {
-  nav: { collections: 'المجموعات', shop: 'المتجر', projects: 'المشاريع', showrooms: 'المعارض', account: 'حسابي', cart: 'السلة', lang: 'English', menu: 'القائمة', close: 'إغلاق', staffView: 'أنت تتصفح المتجر كموظف', backToAdmin: 'العودة إلى لوحة الإدارة' },
+  nav: { collections: 'المجموعات', gallery: 'معرض الصور', designs3d: 'تصاميم 3D', about: 'من نحن', consult: 'احجز استشارة', shop: 'المتجر', projects: 'المشاريع', showrooms: 'المعارض', account: 'حسابي', cart: 'السلة', lang: 'English', menu: 'القائمة', close: 'إغلاق', staffView: 'أنت تتصفح المتجر كموظف', backToAdmin: 'العودة إلى لوحة الإدارة' },
   footer: {
     tagline: 'ثريات وإضاءة حسب الطلب من المرمر والكريستال والنحاس، تصميماً وتصنيعاً وتركيباً منذ 2008.',
     rights: '© {{year}} لايتنغ ديزاين. جميع الحقوق محفوظة.',

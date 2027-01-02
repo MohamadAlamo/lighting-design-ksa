@@ -178,7 +178,7 @@ export default function ProductPage() {
   };
 
   return (
-    <div className="bg-ink2 px-[clamp(1.25rem,4.5vw,3.5rem)] pb-36 pt-10 lg:pb-24">
+    <div className="bg-ink2 px-[clamp(1.25rem,5vw,4.5rem)] pb-36 pt-10 lg:pb-24">
       <Link to="/shop" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream"><span className="inline-block rtl:rotate-180">←</span> {t('product.back')}</Link>
 
       <div className="mt-8 grid gap-[clamp(2rem,5vw,4rem)] lg:grid-cols-[1.15fr_1fr]">

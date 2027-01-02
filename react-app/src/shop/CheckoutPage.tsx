@@ -167,7 +167,7 @@ export default function CheckoutPage() {
     `ld-opt flex flex-1 cursor-pointer flex-col gap-1 border-[1.5px] px-5 py-4 text-start ${on ? 'border-gold bg-gold/[0.08]' : 'border-[rgba(176,162,141,0.28)] hover:border-copper'}`;
 
   return (
-    <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
+    <div className="px-[clamp(1.25rem,5vw,4.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
       <Link to="/shop/cart" className="text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream"><span className="inline-block rtl:rotate-180">←</span> {t('checkout.back')}</Link>
       <h1 className="mb-8 mt-5 font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light leading-none">{t('checkout.title')}</h1>
       {me === null ? (

@@ -35,7 +35,7 @@ export default function OrderPage({ mine = false }: { mine?: boolean }) {
   const at = steps.indexOf(o.status);
 
   return (
-    <div className="mx-auto max-w-4xl px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-[clamp(2.5rem,7vh,5rem)]">
+    <div className="mx-auto max-w-4xl px-[clamp(1.25rem,5vw,4.5rem)] pb-24 pt-[clamp(2.5rem,7vh,5rem)]">
       {mine ? (
         <Link to="/shop/account" className="mb-6 inline-block text-[0.72rem] uppercase tracking-[0.2em] text-muted hover:text-cream">
           <span className="inline-block rtl:rotate-180">←</span> {t('account.back')}

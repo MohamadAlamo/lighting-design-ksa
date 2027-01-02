@@ -15,7 +15,7 @@ export default function CartPage() {
 
   if (!lines.length) {
     return (
-      <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] py-32 text-center">
+      <div className="px-[clamp(1.25rem,5vw,4.5rem)] py-32 text-center">
         <h1 className="font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light">{t('cart.title')}</h1>
         <p className="mb-8 mt-4 font-display text-[1.4rem] italic text-muted">{t('cart.empty')}</p>
         <Link to="/shop" className="ld-btn ld-btn-primary px-10 text-[0.78rem] uppercase tracking-[0.2em]">{t('cart.browse')}</Link>
@@ -27,7 +27,7 @@ export default function CartPage() {
   const codeMsg = quote?.codeStatus === 'applied' ? t('cart.codeApplied') : quote?.codeStatus === 'invalid' ? t('cart.codeInvalid') : quote?.codeStatus === 'not_applicable' ? t('cart.codeNotApplicable') : '';
 
   return (
-    <div className="px-[clamp(1.25rem,4.5vw,3.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
+    <div className="px-[clamp(1.25rem,5vw,4.5rem)] pb-24 pt-[clamp(2.5rem,6vh,4rem)]">
       <h1 className="mb-10 font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light leading-none">{t('cart.title')}</h1>
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_380px]">
         <div>

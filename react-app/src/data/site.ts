@@ -25,11 +25,12 @@ export const CREDIT = {
   url: 'https://www.linkedin.com/in/mohamad-alamo/',
 } as const;
 
+/** The menu of the website and of the shop: the shop shows the same links, in the visitor's language (nav.<key>). */
 export const NAV = [
-  { label: 'Collections', href: '#collections' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Gallery', href: '/gallery' },
-  { label: '3D designs', href: '/3d' },
-  { label: 'About', href: '#about' },
-  { label: 'Showrooms', href: '#visit' },
+  { key: 'collections', label: 'Collections', href: '#collections' },
+  { key: 'projects', label: 'Projects', href: '#projects' },
+  { key: 'gallery', label: 'Gallery', href: '/gallery' },
+  { key: 'designs3d', label: '3D designs', href: '/3d' },
+  { key: 'about', label: 'About', href: '#about' },
+  { key: 'showrooms', label: 'Showrooms', href: '#visit' },
 ] as const;
