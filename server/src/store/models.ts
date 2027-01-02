@@ -274,3 +274,23 @@ const ClientDesignSchema = new Schema(
 );
 export const ClientDesignModel = model('ClientDesign', ClientDesignSchema);
 export type ClientDesignDoc = HydratedDocument<InferSchemaType<typeof ClientDesignSchema>>;
+
+// ---------- Website sections staff can change (gallery, projects, collections) ----------
+const SiteItemSchema = new Schema(
+  {
+    kind: { type: String, required: true, index: true },
+    seed: { type: String, unique: true, sparse: true }, // set on what the website had before the admin panel
+    title: { type: String, default: '' },
+    images: [{ _id: false, src: String, w: Number, h: Number }], // the first is the cover
+    focus: { x: { type: Number, default: 50 }, y: { type: Number, default: 50 } }, // the point of the cover that stays in view
+    data: { type: Schema.Types.Mixed, default: {} }, // the fields of its kind, checked by SITE_INPUT
+    order: { type: Number, default: 0 },
+    hidden: { type: Boolean, default: false },
+    updatedBy: String,
+    deletedAt: { type: Date, default: null }, // in the bin; gone for good after 30 days
+    deletedBy: String,
+  },
+  { timestamps: true, minimize: false },
+);
+export const SiteItemModel = model('SiteItem', SiteItemSchema);
+export type SiteItemDoc = HydratedDocument<InferSchemaType<typeof SiteItemSchema>>;

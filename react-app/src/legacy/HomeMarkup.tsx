@@ -3,13 +3,16 @@
 // (inline styles → style objects, style-hover → classes in legacy.css).
 // Behaviour lives in ./motion.ts. Regenerate rather than hand-editing layout.
 import { CONSULT_URL } from '@/data/site';
+import type { SiteContent } from '@site';
+import { HomeCollections, HomeGallery, HomePieces, HomeProjects } from './sections';
 
 interface Props {
   showIntro: boolean;
   dismissIntro: () => void;
+  content: SiteContent;
 }
 
-export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
+export default function HomeMarkup({ showIntro, dismissIntro, content }: Props) {
   return (
     <>
       {showIntro ? (
@@ -306,344 +309,11 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
         <p style={{ maxWidth: '36em', color: '#b0a28d', fontSize: '1.08rem' }}>We work in materials that do something to light rather than simply carry it: uncut crystal that fractures it, alabaster thin enough to glow from within, brass that warms it as it falls. Each fixture is assembled by hand in our atelier, then hung and lit in the showroom before it ever reaches a room of yours.</p>
       </section>
       
-      <section id="collections" data-screen-label="Collections" style={{ padding: '0 clamp(1.5rem,5vw,4.5rem) clamp(5rem,12vh,9rem)' }}>
-        <div data-reveal="" style={{ borderTop: '1px solid rgba(176,162,141,0.16)', paddingTop: '2.4rem', marginBottom: '3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap-reverse', gap: '1.5rem 3rem' }}>
-          <p style={{ maxWidth: '24em', fontSize: '0.85rem', lineHeight: '1.75', letterSpacing: '0.02em', color: '#b0a28d', paddingTop: '0.9rem' }}>Four families — chandeliers, wall, floor and table. Every piece is drawn, cast and finished by hand in the Khobar atelier.</p>
-          <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2.8rem,7vw,5.6rem)', lineHeight: '0.95', textAlign: 'right', marginLeft: 'auto' }}>Collections</h2>
-        </div>
-        <div data-stagger="" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem', marginBottom: '1.4rem' }}>
-        <div data-hg="proj" style={{ position: 'relative', flex: '1 1 300px', minHeight: 'clamp(320px,52vh,540px)' }}>
-          <div style={{ position: 'absolute', inset: '0', borderRadius: '22px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.12)', background: '#1e1812' }}>
-            <div data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/collections/chandeliers.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', transition: 'transform 1.2s ease' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(transparent 45%,rgba(13,10,7,0.85))', pointerEvents: 'none' }}></div>
-            <div style={{ position: 'absolute', left: '0', bottom: '0', zIndex: '2', width: '100%', padding: '1.8rem 2rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <span style={{ fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.68rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#d2ab6e' }}>01</span>
-              <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: 'clamp(1.7rem,2.6vw,2.3rem)', lineHeight: '1.05' }}>Chandeliers</h3>
-              <p style={{ fontSize: '0.85rem', letterSpacing: '0.02em', color: '#b0a28d', maxWidth: '24em' }}>Statement pieces for stairwells, halls, and double-height rooms.</p>
-            </div>
-          </div>
-        </div>
-        <div data-hg="proj" style={{ position: 'relative', flex: '1.6 1 420px', minHeight: 'clamp(320px,52vh,540px)' }}>
-          <div style={{ position: 'absolute', inset: '0', borderRadius: '22px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.12)', background: '#1e1812' }}>
-            <div data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/collections/wall-lights.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', transition: 'transform 1.2s ease' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(transparent 45%,rgba(13,10,7,0.85))', pointerEvents: 'none' }}></div>
-            <div style={{ position: 'absolute', left: '0', bottom: '0', zIndex: '2', width: '100%', padding: '1.8rem 2rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <span style={{ fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.68rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#d2ab6e' }}>02</span>
-              <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: 'clamp(1.7rem,2.6vw,2.3rem)', lineHeight: '1.05' }}>Wall lights</h3>
-              <p style={{ fontSize: '0.85rem', letterSpacing: '0.02em', color: '#b0a28d', maxWidth: '24em' }}>Sconces in alabaster and brass that wash a wall in warm light.</p>
-            </div>
-          </div>
-          <a className="lg11" href="/gallery?cat=wall" aria-label="Wall lights in the gallery" style={{ position: 'absolute', top: '0', right: '0', width: '106px', height: '106px', background: '#14100c', borderBottomLeftRadius: '26px', display: 'grid', placeItems: 'center', zIndex: '3', cursor: 'pointer' }} >
-            <span data-hg-arrow="" style={{ width: '58px', height: '58px', borderRadius: '50%', background: '#b3784a', display: 'grid', placeItems: 'center', transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)' }}>
-              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 14.5 L14.5 5.5 M7.5 5.5 H14.5 V12.5" stroke="#14100c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-            </span>
-          </a>
-          <span aria-hidden="true" style={{ position: 'absolute', top: '0', right: '106px', width: '26px', height: '26px', background: 'radial-gradient(circle at 0 100%,transparent 25px,#14100c 26px)', zIndex: '3', pointerEvents: 'none' }}></span>
-          <span aria-hidden="true" style={{ position: 'absolute', top: '106px', right: '0', width: '26px', height: '26px', background: 'radial-gradient(circle at 0 100%,transparent 25px,#14100c 26px)', zIndex: '3', pointerEvents: 'none' }}></span>
-        </div>
-        </div>
-        <div data-stagger="" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
-        <div data-hg="proj" style={{ position: 'relative', flex: '1.6 1 420px', minHeight: 'clamp(320px,52vh,540px)' }}>
-          <div style={{ position: 'absolute', inset: '0', borderRadius: '22px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.12)', background: '#1e1812' }}>
-            <div data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/collections/floor-lamps.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', transition: 'transform 1.2s ease' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(transparent 45%,rgba(13,10,7,0.85))', pointerEvents: 'none' }}></div>
-            <div style={{ position: 'absolute', left: '0', bottom: '0', zIndex: '2', width: '100%', padding: '1.8rem 2rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <span style={{ fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.68rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#d2ab6e' }}>03</span>
-              <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: 'clamp(1.7rem,2.6vw,2.3rem)', lineHeight: '1.05' }}>Floor lamps</h3>
-              <p style={{ fontSize: '0.85rem', letterSpacing: '0.02em', color: '#b0a28d', maxWidth: '24em' }}>Sculptural standing light for a reading corner or an entrance.</p>
-            </div>
-          </div>
-          <a className="lg12" href="/gallery?cat=lamp" aria-label="Floor and table lamps in the gallery" style={{ position: 'absolute', top: '0', right: '0', width: '106px', height: '106px', background: '#14100c', borderBottomLeftRadius: '26px', display: 'grid', placeItems: 'center', zIndex: '3', cursor: 'pointer' }} >
-            <span data-hg-arrow="" style={{ width: '58px', height: '58px', borderRadius: '50%', background: '#b3784a', display: 'grid', placeItems: 'center', transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)' }}>
-              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 14.5 L14.5 5.5 M7.5 5.5 H14.5 V12.5" stroke="#14100c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-            </span>
-          </a>
-          <span aria-hidden="true" style={{ position: 'absolute', top: '0', right: '106px', width: '26px', height: '26px', background: 'radial-gradient(circle at 0 100%,transparent 25px,#14100c 26px)', zIndex: '3', pointerEvents: 'none' }}></span>
-          <span aria-hidden="true" style={{ position: 'absolute', top: '106px', right: '0', width: '26px', height: '26px', background: 'radial-gradient(circle at 0 100%,transparent 25px,#14100c 26px)', zIndex: '3', pointerEvents: 'none' }}></span>
-        </div>
-        <div data-hg="proj" style={{ position: 'relative', flex: '1 1 300px', minHeight: 'clamp(320px,52vh,540px)' }}>
-          <div style={{ position: 'absolute', inset: '0', borderRadius: '22px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.12)', background: '#1e1812' }}>
-            <div data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/collections/table-lamps.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', transition: 'transform 1.2s ease' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(transparent 45%,rgba(13,10,7,0.85))', pointerEvents: 'none' }}></div>
-            <div style={{ position: 'absolute', left: '0', bottom: '0', zIndex: '2', width: '100%', padding: '1.8rem 2rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <span style={{ fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.68rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#d2ab6e' }}>04</span>
-              <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: 'clamp(1.7rem,2.6vw,2.3rem)', lineHeight: '1.05' }}>Table lamps</h3>
-              <p style={{ fontSize: '0.85rem', letterSpacing: '0.02em', color: '#b0a28d', maxWidth: '24em' }}>Smaller pieces that carry the same hand and the same glow.</p>
-            </div>
-          </div>
-        </div>
-        </div>
-      </section>
+      <HomeCollections items={content.families} text={content.collectionsText} />
       
-      <section data-screen-label="Selected pieces" style={{ padding: '0 clamp(1.5rem,5vw,4.5rem) clamp(5rem,12vh,9rem)' }}>
-        <div data-reveal="" style={{ borderTop: '1px solid rgba(176,162,141,0.16)', paddingTop: '2.4rem', marginBottom: '3rem' }}>
-          <span style={{ display: 'block', marginBottom: '1rem', fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.72rem', letterSpacing: '0.34em', textTransform: 'uppercase', color: '#b3784a' }}>Selected pieces</span>
-          <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.8rem,4vw,3rem)' }}>From the current collection</h2>
-        </div>
-        <div data-stagger="" style={{ display: 'flex', flexWrap: 'wrap', gap: '2.2rem', alignItems: 'flex-start', marginBottom: '2.6rem' }}>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '1.5 1 323px', minWidth: 'min(100%,250px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '1.5', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg13" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/veil.jpg')", backgroundSize: 'cover', backgroundPosition: 'center 40%', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>01</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Chandelier</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.7rem', marginBottom: '0.2rem' }}>Veil</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Alabaster &amp; brass · L 190 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '0.72 1 155px', minWidth: 'min(100%,250px)', maxWidth: 'min(100%,440px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '0.72', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg14" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/lunar.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>02</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Wall light</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.45rem', marginBottom: '0.2rem' }}>Lunar</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Backlit alabaster · Ø 38 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-        </div>
-        <div data-stagger="" style={{ display: 'flex', flexWrap: 'wrap', gap: '2.2rem', alignItems: 'flex-start', marginBottom: '2.6rem' }}>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '0.75 1 161px', minWidth: 'min(100%,250px)', maxWidth: 'min(100%,440px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '0.75', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg15" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/halo.jpg')", backgroundSize: 'cover', backgroundPosition: '40% 40%', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>03</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Floor lamp</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.45rem', marginBottom: '0.2rem' }}>Halo</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Blackened steel · H 205 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '1.3 1 280px', minWidth: 'min(100%,250px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '1.3', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg16" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/hearth.jpg')", backgroundSize: 'cover', backgroundPosition: 'center 60%', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>04</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Table lamp</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.7rem', marginBottom: '0.2rem' }}>Hearth</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Ceramic &amp; brass · H 64 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '0.75 1 161px', minWidth: 'min(100%,250px)', maxWidth: 'min(100%,440px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '0.75', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg17" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/gallery/09.jpg')", backgroundSize: 'cover', backgroundPosition: 'center 30% 30%', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>05</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Wall light</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.45rem', marginBottom: '0.2rem' }}>Quill</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Alabaster &amp; brass · H 61 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-        </div>
-        <div data-stagger="" style={{ display: 'flex', flexWrap: 'wrap', gap: '2.2rem', alignItems: 'flex-start' }}>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '0.75 1 161px', minWidth: 'min(100%,250px)', maxWidth: 'min(100%,440px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '0.75', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg18" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/torch.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>06</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Wall light</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.45rem', marginBottom: '0.2rem' }}>Torch</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Aged brass &amp; linen · H 78 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '1.5 1 323px', minWidth: 'min(100%,250px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '1.5', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg19" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/duet.jpg')", backgroundSize: 'cover', backgroundPosition: 'center 40%', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>07</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Wall light</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.7rem', marginBottom: '0.2rem' }}>Duet</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Brass · black shades · H 92 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-          <article data-hg="work" style={{ display: 'flex', flexDirection: 'column', flex: '0.75 1 161px', minWidth: 'min(100%,250px)', maxWidth: 'min(100%,440px)' }}>
-            <div data-hg-stage="" style={{ aspectRatio: '0.75', borderRadius: '18px', border: '1px solid rgba(176,162,141,0.14)', position: 'relative', overflow: 'hidden', background: '#1e1812', transition: 'border-color 0.5s' }}>
-              <div className="lg20" data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: "url('assets/pieces/focus.jpg')", backgroundSize: 'cover', backgroundPosition: '35% center', transition: 'transform 1.4s cubic-bezier(0.16,1,0.3,1)' }} ></div>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0) 62%,rgba(13,10,7,0.42))', pointerEvents: 'none' }}></div>
-              <span aria-hidden="true" style={{ position: 'absolute', top: '1.1rem', right: '1.3rem', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.05rem', color: 'rgba(241,233,219,0.72)', letterSpacing: '0.08em' }}>08</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.2rem', marginTop: '1.3rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', marginBottom: '0.45rem' }}>Desk lamp</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.45rem', marginBottom: '0.2rem' }}>Focus</h3>
-                <p style={{ fontSize: '0.8rem', letterSpacing: '0.04em', color: '#b0a28d', margin: '0' }}>Polished brass · H 42 cm</p>
-              </div>
-              <span data-hg-enq="" style={{ flex: 'none', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b3784a', opacity: '0', transform: 'translateY(6px)', transition: 'opacity 0.45s,transform 0.45s', paddingBottom: '0.2rem' }}>View →</span>
-            </div>
-          </article>
-        </div>
-      </section>
+      {content.pieces.length ? <HomePieces items={content.pieces} /> : null}
       
-      <section id="projects" data-screen-label="Projects" style={{ marginBottom: 'clamp(5rem,12vh,9rem)' }}>
-        <div data-pj-cinema="" data-wide-only="" data-wide-disp="block" style={{ position: 'relative', height: '520vh' }}>
-        <div data-pj-sticky="" style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '100vh', overflow: 'hidden', background: '#0e0c09', willChange: 'transform' }}>
-          <div data-pj-layer="0" style={{ position: 'absolute', inset: '0', zIndex: '1', clipPath: 'inset(0 0 0 0)', willChange: 'clip-path' }}>
-            <div data-pj-img="" style={{ position: 'absolute', inset: '-3.5% 0', backgroundImage: "url('assets/projects/01-marasi.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', willChange: 'transform', transform: 'scale(1.02)' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(105deg,rgba(13,10,7,0.72) 0%,rgba(13,10,7,0.18) 50%,rgba(13,10,7,0.5) 100%)', pointerEvents: 'none' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0.25) 0%,rgba(13,10,7,0) 30%,rgba(13,10,7,0) 52%,rgba(13,10,7,0.88) 100%)', pointerEvents: 'none' }}></div>
-          </div>
-          <div data-pj-layer="1" style={{ position: 'absolute', inset: '0', zIndex: '2', clipPath: 'inset(0 0 100% 0)', willChange: 'clip-path' }}>
-            <div data-pj-img="" style={{ position: 'absolute', inset: '-3.5% 0', backgroundImage: "url('assets/projects/02-crystal-cascade.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', willChange: 'transform', transform: 'scale(1.02)' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(105deg,rgba(13,10,7,0.72) 0%,rgba(13,10,7,0.18) 50%,rgba(13,10,7,0.5) 100%)', pointerEvents: 'none' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0.25) 0%,rgba(13,10,7,0) 30%,rgba(13,10,7,0) 52%,rgba(13,10,7,0.88) 100%)', pointerEvents: 'none' }}></div>
-          </div>
-          <div data-pj-layer="2" style={{ position: 'absolute', inset: '0', zIndex: '3', clipPath: 'inset(0 0 100% 0)', willChange: 'clip-path' }}>
-            <div data-pj-img="" style={{ position: 'absolute', inset: '-3.5% 0', backgroundImage: "url('assets/projects/03-alabaster-lattice.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', willChange: 'transform', transform: 'scale(1.02)' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(105deg,rgba(13,10,7,0.72) 0%,rgba(13,10,7,0.18) 50%,rgba(13,10,7,0.5) 100%)', pointerEvents: 'none' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0.25) 0%,rgba(13,10,7,0) 30%,rgba(13,10,7,0) 52%,rgba(13,10,7,0.88) 100%)', pointerEvents: 'none' }}></div>
-          </div>
-          <div data-pj-layer="3" style={{ position: 'absolute', inset: '0', zIndex: '4', clipPath: 'inset(0 0 100% 0)', willChange: 'clip-path' }}>
-            <div data-pj-img="" style={{ position: 'absolute', inset: '-3.5% 0', backgroundImage: "url('assets/projects/04-rings-of-light.jpg')", backgroundSize: 'cover', backgroundPosition: 'center 30%', willChange: 'transform', transform: 'scale(1.02)' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(105deg,rgba(13,10,7,0.72) 0%,rgba(13,10,7,0.18) 50%,rgba(13,10,7,0.5) 100%)', pointerEvents: 'none' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0.25) 0%,rgba(13,10,7,0) 30%,rgba(13,10,7,0) 52%,rgba(13,10,7,0.88) 100%)', pointerEvents: 'none' }}></div>
-          </div>
-          <div data-pj-layer="4" style={{ position: 'absolute', inset: '0', zIndex: '5', clipPath: 'inset(0 0 100% 0)', willChange: 'clip-path' }}>
-            <div data-pj-img="" style={{ position: 'absolute', inset: '-3.5% 0', backgroundImage: "url('assets/projects/05-gallery-of-glass.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', willChange: 'transform', transform: 'scale(1.02)' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(105deg,rgba(13,10,7,0.72) 0%,rgba(13,10,7,0.18) 50%,rgba(13,10,7,0.5) 100%)', pointerEvents: 'none' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0.25) 0%,rgba(13,10,7,0) 30%,rgba(13,10,7,0) 52%,rgba(13,10,7,0.88) 100%)', pointerEvents: 'none' }}></div>
-          </div>
-          <div data-pj-layer="5" style={{ position: 'absolute', inset: '0', zIndex: '6', clipPath: 'inset(0 0 100% 0)', willChange: 'clip-path' }}>
-            <div data-pj-img="" style={{ position: 'absolute', inset: '-3.5% 0', backgroundImage: "url('assets/projects/06-entrance-alabaster.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', willChange: 'transform', transform: 'scale(1.02)' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(105deg,rgba(13,10,7,0.72) 0%,rgba(13,10,7,0.18) 50%,rgba(13,10,7,0.5) 100%)', pointerEvents: 'none' }}></div>
-            <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(rgba(13,10,7,0.25) 0%,rgba(13,10,7,0) 30%,rgba(13,10,7,0) 52%,rgba(13,10,7,0.88) 100%)', pointerEvents: 'none' }}></div>
-          </div>
-          <div data-pj-sweep="" aria-hidden="true" style={{ position: 'absolute', top: '-25%', bottom: '-25%', left: '-45%', width: '38%', zIndex: '8', background: 'linear-gradient(100deg,transparent,rgba(240,214,166,0.10) 42%,rgba(240,214,166,0.20) 50%,rgba(240,214,166,0.10) 58%,transparent)', transform: 'skewX(-14deg)', pointerEvents: 'none' }}></div>
-          <div style={{ position: 'absolute', top: '0', left: '0', right: '0', zIndex: '10', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'clamp(5.2rem,9vh,6.5rem) clamp(1.5rem,5vw,4.5rem) 0', pointerEvents: 'none' }}>
-            <span style={{ fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.72rem', letterSpacing: '0.34em', textTransform: 'uppercase', color: '#d2ab6e' }}>Projects — where the work lives</span>
-            <div style={{ flex: 'none', textAlign: 'right' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', justifyContent: 'flex-end', marginBottom: '0.9rem' }}>
-                <span data-pj-num="" style={{ display: 'inline-block', fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontWeight: '400', fontSize: '2.4rem', color: '#f1e9db', lineHeight: '1' }}>01</span>
-                <span style={{ fontFamily: "'Cormorant Garamond',serif", fontStyle: 'italic', fontSize: '1.15rem', color: '#b0a28d' }}>/ 06</span>
-              </div>
-              <div aria-hidden="true" style={{ width: 'clamp(90px,12vw,150px)', height: '1px', background: 'rgba(176,162,141,0.25)' }}>
-                <div data-pj-prog="" style={{ width: '100%', height: '100%', background: '#b3784a', transform: 'scaleX(0)', transformOrigin: 'left center' }}></div>
-              </div>
-            </div>
-          </div>
-          <nav data-pj-rail="" data-wide-only="" data-wide-disp="flex" aria-label="Projects" style={{ position: 'absolute', right: 'clamp(1.5rem,4vw,4.2rem)', top: '50%', transform: 'translateY(-50%)', zIndex: '10', display: 'flex', flexDirection: 'column', gap: '1.05rem', textAlign: 'right' }}>
-            <button className="lg21" data-pj-jump="0" type="button" style={{ background: 'none', border: 'none', padding: '0', cursor: 'pointer', fontFamily: "'Jost',sans-serif", fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(241,233,219,0.4)', display: 'flex', alignItems: 'center', gap: '0.65rem', justifyContent: 'flex-end', transition: 'color 0.4s' }} >
-              <span data-pj-dash="" aria-hidden="true" style={{ display: 'inline-block', width: '12px', height: '1px', background: 'rgba(176,162,141,0.35)', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1),background 0.5s' }}></span>
-              <span>Suspended Leaf Cluster</span>
-            </button>
-            <button className="lg22" data-pj-jump="1" type="button" style={{ background: 'none', border: 'none', padding: '0', cursor: 'pointer', fontFamily: "'Jost',sans-serif", fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(241,233,219,0.4)', display: 'flex', alignItems: 'center', gap: '0.65rem', justifyContent: 'flex-end', transition: 'color 0.4s' }} >
-              <span data-pj-dash="" aria-hidden="true" style={{ display: 'inline-block', width: '12px', height: '1px', background: 'rgba(176,162,141,0.35)', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1),background 0.5s' }}></span>
-              <span>Crystal Cascade</span>
-            </button>
-            <button className="lg23" data-pj-jump="2" type="button" style={{ background: 'none', border: 'none', padding: '0', cursor: 'pointer', fontFamily: "'Jost',sans-serif", fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(241,233,219,0.4)', display: 'flex', alignItems: 'center', gap: '0.65rem', justifyContent: 'flex-end', transition: 'color 0.4s' }} >
-              <span data-pj-dash="" aria-hidden="true" style={{ display: 'inline-block', width: '12px', height: '1px', background: 'rgba(176,162,141,0.35)', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1),background 0.5s' }}></span>
-              <span>Alabaster Lattice</span>
-            </button>
-            <button className="lg24" data-pj-jump="3" type="button" style={{ background: 'none', border: 'none', padding: '0', cursor: 'pointer', fontFamily: "'Jost',sans-serif", fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(241,233,219,0.4)', display: 'flex', alignItems: 'center', gap: '0.65rem', justifyContent: 'flex-end', transition: 'color 0.4s' }} >
-              <span data-pj-dash="" aria-hidden="true" style={{ display: 'inline-block', width: '12px', height: '1px', background: 'rgba(176,162,141,0.35)', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1),background 0.5s' }}></span>
-              <span>Rings of Light</span>
-            </button>
-            <button className="lg25" data-pj-jump="4" type="button" style={{ background: 'none', border: 'none', padding: '0', cursor: 'pointer', fontFamily: "'Jost',sans-serif", fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(241,233,219,0.4)', display: 'flex', alignItems: 'center', gap: '0.65rem', justifyContent: 'flex-end', transition: 'color 0.4s' }} >
-              <span data-pj-dash="" aria-hidden="true" style={{ display: 'inline-block', width: '12px', height: '1px', background: 'rgba(176,162,141,0.35)', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1),background 0.5s' }}></span>
-              <span>Gallery of Glass</span>
-            </button>
-            <button className="lg26" data-pj-jump="5" type="button" style={{ background: 'none', border: 'none', padding: '0', cursor: 'pointer', fontFamily: "'Jost',sans-serif", fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(241,233,219,0.4)', display: 'flex', alignItems: 'center', gap: '0.65rem', justifyContent: 'flex-end', transition: 'color 0.4s' }} >
-              <span data-pj-dash="" aria-hidden="true" style={{ display: 'inline-block', width: '12px', height: '1px', background: 'rgba(176,162,141,0.35)', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1),background 0.5s' }}></span>
-              <span>Entrance in Alabaster</span>
-            </button>
-          </nav>
-          <div style={{ position: 'absolute', left: '0', right: '0', bottom: '0', zIndex: '9', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '2rem', padding: '0 clamp(1.5rem,5vw,4.5rem) clamp(2.2rem,6vh,4rem)', pointerEvents: 'none' }}>
-            <div style={{ maxWidth: '72%' }}>
-              <span data-pj-cat="" style={{ display: 'block', marginBottom: '1rem', fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.74rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#d2ab6e' }}>Restaurant · Marasi, Al Khobar</span>
-              <h3 data-pj-title="" style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2.2rem,5.6vw,4.8rem)', lineHeight: '1.02', letterSpacing: '-0.01em', color: '#f1e9db', margin: '0' }}>Suspended Leaf Cluster</h3>
-              <button className="lg27" data-pj-open="" type="button" style={{ pointerEvents: 'auto', alignSelf: 'flex-start', marginTop: '1.3rem', background: 'none', border: '1px solid rgba(210,171,110,0.5)', color: '#f1e9db', padding: '0.75rem 1.6rem', borderRadius: '999px', fontFamily: "'Jost',sans-serif", fontSize: '0.7rem', letterSpacing: '0.22em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.4s,border-color 0.4s' }} >Project details →</button>
-            </div>
-          </div>
-        </div>
-        </div>
-        <div data-narrow-only="" data-narrow-disp="block" style={{ display: 'none', padding: '0 clamp(1.5rem,5vw,4.5rem)' }}>
-          <div style={{ borderTop: '1px solid rgba(176,162,141,0.16)', paddingTop: '2.4rem', marginBottom: '2.4rem' }}>
-            <span style={{ display: 'block', marginBottom: '1rem', fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.72rem', letterSpacing: '0.34em', textTransform: 'uppercase', color: '#b3784a' }}>Projects</span>
-            <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.8rem,4vw,3rem)' }}>Where the work lives</h2>
-          </div>
-          <article style={{ marginBottom: '2.4rem' }}>
-            <button data-pj-mopen="0" type="button" style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: '0', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit' }}>
-              <span style={{ display: 'block', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.14)', background: '#1e1812' }}><span style={{ display: 'block', width: '100%', height: '100%', backgroundImage: "url('assets/projects/01-marasi.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></span></span>
-              <span style={{ display: 'block', marginTop: '1.1rem', fontFamily: "'Jost',sans-serif", fontSize: '0.68rem', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#d2ab6e' }}>Restaurant · Marasi, Al Khobar</span>
-              <span style={{ display: 'block', marginTop: '0.4rem', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.9rem', lineHeight: '1.05', color: '#f1e9db' }}>Suspended Leaf Cluster</span>
-              <span style={{ display: 'inline-block', marginTop: '0.7rem', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', borderBottom: '1px solid rgba(179,120,74,0.4)', paddingBottom: '2px' }}>Project details →</span>
-            </button>
-          </article>
-          <article style={{ marginBottom: '2.4rem' }}>
-            <button data-pj-mopen="1" type="button" style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: '0', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit' }}>
-              <span style={{ display: 'block', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.14)', background: '#1e1812' }}><span style={{ display: 'block', width: '100%', height: '100%', backgroundImage: "url('assets/projects/02-crystal-cascade.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></span></span>
-              <span style={{ display: 'block', marginTop: '1.1rem', fontFamily: "'Jost',sans-serif", fontSize: '0.68rem', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#d2ab6e' }}>Private residence · Riyadh</span>
-              <span style={{ display: 'block', marginTop: '0.4rem', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.9rem', lineHeight: '1.05', color: '#f1e9db' }}>Crystal Cascade</span>
-              <span style={{ display: 'inline-block', marginTop: '0.7rem', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', borderBottom: '1px solid rgba(179,120,74,0.4)', paddingBottom: '2px' }}>Project details →</span>
-            </button>
-          </article>
-          <article style={{ marginBottom: '2.4rem' }}>
-            <button data-pj-mopen="2" type="button" style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: '0', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit' }}>
-              <span style={{ display: 'block', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.14)', background: '#1e1812' }}><span style={{ display: 'block', width: '100%', height: '100%', backgroundImage: "url('assets/projects/03-alabaster-lattice.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></span></span>
-              <span style={{ display: 'block', marginTop: '1.1rem', fontFamily: "'Jost',sans-serif", fontSize: '0.68rem', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#d2ab6e' }}>Hospitality · Riyadh</span>
-              <span style={{ display: 'block', marginTop: '0.4rem', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.9rem', lineHeight: '1.05', color: '#f1e9db' }}>Alabaster Lattice</span>
-              <span style={{ display: 'inline-block', marginTop: '0.7rem', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', borderBottom: '1px solid rgba(179,120,74,0.4)', paddingBottom: '2px' }}>Project details →</span>
-            </button>
-          </article>
-          <article style={{ marginBottom: '2.4rem' }}>
-            <button data-pj-mopen="3" type="button" style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: '0', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit' }}>
-              <span style={{ display: 'block', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.14)', background: '#1e1812' }}><span style={{ display: 'block', width: '100%', height: '100%', backgroundImage: "url('assets/projects/04-rings-of-light.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></span></span>
-              <span style={{ display: 'block', marginTop: '1.1rem', fontFamily: "'Jost',sans-serif", fontSize: '0.68rem', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#d2ab6e' }}>Majlis · Al Bandariyah</span>
-              <span style={{ display: 'block', marginTop: '0.4rem', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.9rem', lineHeight: '1.05', color: '#f1e9db' }}>Rings of Light</span>
-              <span style={{ display: 'inline-block', marginTop: '0.7rem', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', borderBottom: '1px solid rgba(179,120,74,0.4)', paddingBottom: '2px' }}>Project details →</span>
-            </button>
-          </article>
-          <article style={{ marginBottom: '2.4rem' }}>
-            <button data-pj-mopen="4" type="button" style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: '0', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit' }}>
-              <span style={{ display: 'block', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.14)', background: '#1e1812' }}><span style={{ display: 'block', width: '100%', height: '100%', backgroundImage: "url('assets/projects/05-gallery-of-glass.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></span></span>
-              <span style={{ display: 'block', marginTop: '1.1rem', fontFamily: "'Jost',sans-serif", fontSize: '0.68rem', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#d2ab6e' }}>Family living · Al Khobar</span>
-              <span style={{ display: 'block', marginTop: '0.4rem', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.9rem', lineHeight: '1.05', color: '#f1e9db' }}>Gallery of Glass</span>
-              <span style={{ display: 'inline-block', marginTop: '0.7rem', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', borderBottom: '1px solid rgba(179,120,74,0.4)', paddingBottom: '2px' }}>Project details →</span>
-            </button>
-          </article>
-          <article style={{ marginBottom: '2.4rem' }}>
-            <button data-pj-mopen="5" type="button" style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: '0', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit' }}>
-              <span style={{ display: 'block', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.14)', background: '#1e1812' }}><span style={{ display: 'block', width: '100%', height: '100%', backgroundImage: "url('assets/projects/06-entrance-alabaster.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></span></span>
-              <span style={{ display: 'block', marginTop: '1.1rem', fontFamily: "'Jost',sans-serif", fontSize: '0.68rem', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#d2ab6e' }}>Private residence · Al Khobar</span>
-              <span style={{ display: 'block', marginTop: '0.4rem', fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.9rem', lineHeight: '1.05', color: '#f1e9db' }}>Entrance in Alabaster</span>
-              <span style={{ display: 'inline-block', marginTop: '0.7rem', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b3784a', borderBottom: '1px solid rgba(179,120,74,0.4)', paddingBottom: '2px' }}>Project details →</span>
-            </button>
-          </article>
-        </div>
-      </section>
+      {content.projects.length ? <HomeProjects items={content.projects} /> : null}
       
       <section data-screen-label="Quote band" style={{ position: 'relative', minHeight: '78vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
         <div data-clip="" data-speed="0.1" style={{ position: 'absolute', top: '-12%', left: '0', right: '0', bottom: '-12%', zIndex: '0', willChange: 'transform', backgroundImage: "linear-gradient(rgba(15,11,8,0.62),rgba(15,11,8,0.62)),url('assets/site/quote-band.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div>
@@ -655,54 +325,7 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
         </blockquote>
       </section>
       
-      <section id="gallery" data-screen-label="Gallery" style={{ padding: 'clamp(5rem,12vh,9rem) 0 0' }}>
-        <div data-reveal="" style={{ borderTop: '1px solid rgba(176,162,141,0.16)', margin: '0 clamp(1.5rem,5vw,4.5rem)', paddingTop: '2.4rem', marginBottom: '3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <span style={{ display: 'block', marginBottom: '1rem', fontFamily: "'Jost',sans-serif", fontWeight: '400', fontSize: '0.72rem', letterSpacing: '0.34em', textTransform: 'uppercase', color: '#b3784a' }}>Gallery</span>
-            <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(1.8rem,4vw,3rem)' }}>From our clients’ homes</h2>
-          </div>
-          <span style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: '1.1rem', color: '#b0a28d' }}>22 photographs, installed &amp; lit</span>
-        </div>
-        <a data-gal-strip="" href="/gallery" aria-label="Open the full gallery" style={{ display: 'block', position: 'relative', overflow: 'hidden', paddingBottom: 'clamp(5rem,12vh,9rem)', WebkitMaskImage: 'linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)', maskImage: 'linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)', cursor: 'pointer' }}>
-          <div data-gal-row="-1" data-gal-speed="0.5" style={{ display: 'flex', gap: '1.3rem', width: 'max-content', height: 'clamp(200px,24vw,290px)', willChange: 'transform', marginBottom: '1.3rem' }}>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.562', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/09.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.501', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/04.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.750', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/06.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.477', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/13.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.750', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/08.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.333', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/20.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.563', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/15.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div aria-hidden="true" style={{ display: 'flex', gap: '1.3rem', height: '100%' }}>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.562', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/09.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.501', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/04.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.750', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/06.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.477', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/13.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.750', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/08.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.333', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/20.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.563', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/15.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            </div>
-          </div>
-          <div data-gal-row="1" data-gal-speed="0.38" style={{ display: 'flex', gap: '1.3rem', width: 'max-content', height: 'clamp(200px,24vw,290px)', willChange: 'transform' }}>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.601', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/19.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.502', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/05.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.750', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/07.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.221', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/22.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.666', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/21.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.502', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/18.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.800', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/17.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div aria-hidden="true" style={{ display: 'flex', gap: '1.3rem', height: '100%' }}>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.601', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/19.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.502', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/05.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.750', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/07.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.221', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/22.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.666', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/21.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '1.502', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/18.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            <div style={{ flex: 'none', height: '100%', aspectRatio: '0.800', borderRadius: '14px', overflow: 'hidden', background: '#1e1812' }}><div style={{ width: '100%', height: '100%', backgroundImage: "url('assets/gallery/17.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}></div></div>
-            </div>
-          </div>
-          <span data-gal-cta="" style={{ position: 'absolute', left: '50%', top: 'calc(50% - clamp(2.5rem,6vh,4.5rem))', transform: 'translate(-50%,-50%)', zIndex: '3', display: 'inline-flex', alignItems: 'center', gap: '0.8rem', whiteSpace: 'nowrap', padding: '1.1rem 2.4rem', borderRadius: '999px', border: '1px solid rgba(210,171,110,0.55)', background: 'rgba(13,10,7,0.62)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', fontSize: '0.78rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#f1e9db', transition: 'background 0.45s,border-color 0.45s,transform 0.45s cubic-bezier(0.16,1,0.3,1)', boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>Explore the gallery<span aria-hidden="true" style={{ fontSize: '1rem', lineHeight: '1' }}>→</span></span>
-        </a>
-      </section>
+      {content.gallery.length ? <HomeGallery items={content.gallery} /> : null}
       
       <section id="about" data-screen-label="About us" style={{ padding: '0 clamp(1.5rem,5vw,4.5rem) clamp(6rem,14vh,10rem)', maxWidth: '1500px', margin: '0 auto' }}>
         <div data-reveal="" style={{ borderTop: '1px solid rgba(176,162,141,0.16)', paddingTop: '2.4rem', marginBottom: '3.2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '2rem', flexWrap: 'wrap' }}>
@@ -1037,7 +660,7 @@ export default function HomeMarkup({ showIntro, dismissIntro }: Props) {
       
       
       <div data-plb="" role="dialog" aria-modal="true" aria-label="Piece viewer" style={{ position: 'fixed', inset: '0', zIndex: '85', background: 'rgba(11,8,5,0.94)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: '0', pointerEvents: 'none', transition: 'opacity 0.45s ease' }}>
-        <img data-plb-img="" src="assets/pieces/veil.jpg" alt="Selected piece, full screen" style={{ maxWidth: 'min(88vw,1100px)', maxHeight: '64vh', objectFit: 'contain', borderRadius: '10px', boxShadow: '0 40px 120px rgba(0,0,0,0.6)', transition: 'opacity 0.4s ease,transform 0.5s cubic-bezier(0.16,1,0.3,1)' }} />
+        <img data-plb-img="" src={content.pieces[0]?.images[0]?.src} alt="Selected piece, full screen" style={{ maxWidth: 'min(88vw,1100px)', maxHeight: '64vh', objectFit: 'contain', borderRadius: '10px', boxShadow: '0 40px 120px rgba(0,0,0,0.6)', transition: 'opacity 0.4s ease,transform 0.5s cubic-bezier(0.16,1,0.3,1)' }} />
         <div style={{ position: 'absolute', bottom: '1.7rem', left: '50%', transform: 'translateX(-50%)', textAlign: 'center', maxWidth: '86vw', pointerEvents: 'none' }}>
           <span data-plb-title="" style={{ display: 'block', fontFamily: "'Cormorant Garamond',serif", fontWeight: '400', fontSize: '1.6rem', color: '#f1e9db' }}>Veil</span>
           <span data-plb-meta="" style={{ display: 'block', marginTop: '0.35rem', fontSize: '0.7rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#b0a28d' }}>Chandelier · Alabaster &amp; brass</span>

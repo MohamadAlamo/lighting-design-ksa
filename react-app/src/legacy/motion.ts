@@ -689,13 +689,7 @@ class LegacyMotion {
       rail: sec.querySelector('[data-pj-rail]'),
       jumps: [].slice.call(sec.querySelectorAll('[data-pj-jump]')),
       stick: sec.querySelector('[data-pj-sticky]'),
-      data: [
-        {"cat":"Restaurant · Marasi, Al Khobar","name":"Suspended Leaf Cluster","img":"assets/projects/01-marasi.jpg","imgs":["assets/projects/01-marasi.jpg","assets/gallery/04.jpg","assets/gallery/13.jpg"],"loc":"Marasi, Al Khobar","year":"2024","scope":"Design, casting & installation","fin":"Amber & clear glass, brass","desc":"A cloud of hand-blown glass leaves suspended over the dining room — drawn around the ceiling line so the cluster reads as one continuous drift of light."},
-        {"cat":"Private residence · Riyadh","name":"Crystal Cascade","img":"assets/projects/02-crystal-cascade.jpg","imgs":["assets/projects/02-crystal-cascade.jpg","assets/gallery/09.jpg","assets/gallery/15.jpg"],"loc":"Riyadh","year":"2023","scope":"Bespoke stairwell chandelier","fin":"Cut crystal, polished steel","desc":"A seven-metre fall of crystal drops through the stair void — each tier sized to the turn of the stair, lit from the crown so every drop carries light downward."},
-        {"cat":"Hospitality · Riyadh","name":"Alabaster Lattice","img":"assets/projects/03-alabaster-lattice.jpg","imgs":["assets/projects/03-alabaster-lattice.jpg","assets/gallery/06.jpg","assets/gallery/20.jpg"],"loc":"Riyadh","year":"2023","scope":"Ceiling feature & wall lights","fin":"Honed alabaster, aged brass","desc":"Backlit alabaster carved into an interlocking lattice — stone thin enough to glow, warming the lobby without a single visible fixture."},
-        {"cat":"Majlis · Al Bandariyah","name":"Rings of Light","img":"assets/projects/04-rings-of-light.jpg","imgs":["assets/projects/04-rings-of-light.jpg","assets/gallery/05.jpg","assets/gallery/18.jpg"],"loc":"Al Bandariyah, Al Khobar","year":"2022","scope":"Layered ring chandelier","fin":"Brass, frosted glass","desc":"Concentric brass rings hung at three heights over the majlis — dimmable from full evening glow to a low, candle-warm ring for late gatherings."},
-        {"cat":"Family living · Al Khobar","name":"Gallery of Glass","img":"assets/projects/05-gallery-of-glass.jpg","imgs":["assets/projects/05-gallery-of-glass.jpg","assets/gallery/07.jpg","assets/gallery/17.jpg"],"loc":"Al Khobar","year":"2024","scope":"Living & dining suite","fin":"Clear & smoked glass","desc":"A family of pieces across the open plan — pendants over the table, a sculptural floor lamp by the window — one glass language holding the rooms together."},
-        {"cat":"Private residence · Al Khobar","name":"Entrance in Alabaster","img":"assets/projects/06-entrance-alabaster.jpg","imgs":["assets/projects/06-entrance-alabaster.jpg","assets/gallery/19.jpg","assets/gallery/21.jpg"],"loc":"Al Khobar","year":"2022","scope":"Entry sconces & console piece","fin":"Alabaster, bronze","desc":"Paired sconces in carved alabaster flanking the entry — the first light guests meet, tuned warm so the stone glows from within."}],
+      data: self.opts.projects || [],
       idx: -1
     };
     this._pj = pj;
@@ -861,7 +855,7 @@ class LegacyMotion {
     if (pj.title) {
       var words = d.name.split(' ');
       pj.title.innerHTML = words.map(function (w) {
-        return '<span style="display:inline-block;overflow:hidden;vertical-align:top;padding:0 0.06em 0.14em;margin:0 -0.06em -0.08em"><span style="display:inline-block;transform:translateY(115%)">' + w + '</span></span>';
+        return '<span style="display:inline-block;overflow:hidden;vertical-align:top;padding:0 0.06em 0.14em;margin:0 -0.06em -0.08em"><span style="display:inline-block;transform:translateY(115%)">' + w.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span></span>';
       }).join(' ');
       var inner = [].slice.call(pj.title.querySelectorAll('span > span'));
       requestAnimationFrame(function () {
@@ -1178,6 +1172,8 @@ class LegacyMotion {
 }
 
 export interface LegacyMotionOptions {
+  /** see toMotion() in sections.tsx */
+  projects?: unknown[];
   playIntro?: boolean;
   heroAutoplay?: boolean;
   smoothScroll?: boolean;

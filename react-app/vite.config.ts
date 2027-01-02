@@ -25,6 +25,7 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '@shared': fileURLToPath(new URL('../server/src/contract.ts', import.meta.url)),
+      '@site': fileURLToPath(new URL('../server/src/store/site-content.ts', import.meta.url)),
       '@schemas': fileURLToPath(new URL('../server/src/store/schemas.ts', import.meta.url)),
     },
   },

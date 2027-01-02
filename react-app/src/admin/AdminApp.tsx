@@ -16,6 +16,7 @@ import ApprovalsPage from './ApprovalsPage';
 import OvertimePage from './OvertimePage';
 import DesignsPage from './DesignsPage';
 import ReportsPage from './ReportsPage';
+import WebsitePage from './WebsitePage';
 import '@/shop/shop.css';
 
 function Login({ onDone }: { onDone: () => void }) {
@@ -113,6 +114,7 @@ function Shell() {
           {can('products:publish') ? <NavLink to="/admin/approvals" className={item}>{t('admin.approvals')}<PendingCount /></NavLink> : null}
           {can('overtime:submit') || can('overtime:read') ? <NavLink to="/admin/overtime" className={item}>{t('admin.overtime')}</NavLink> : null}
           {can('discounts:write') ? <NavLink to="/admin/discounts" className={item}>{t('admin.discounts')}</NavLink> : null}
+          {can('site:manage') ? <NavLink to="/admin/website" className={item}>{t('site.nav')}</NavLink> : null}
           {can('designs:manage') ? <NavLink to="/admin/designs" className={item}>{t('designs.nav')}</NavLink> : null}
           {can('users:manage') ? <NavLink to="/admin/users" className={item}>{t('admin.users')}</NavLink> : null}
           {can('audit:read') ? <NavLink to="/admin/audit" className={item}>{t('admin.audit')}</NavLink> : null}
@@ -130,6 +132,7 @@ function Shell() {
         <Routes>
           <Route index element={<Navigate to={home} replace />} />
           {can('dashboard:read') ? <Route path="dashboard" element={<DashboardPage />} /> : null}
+          {can('site:manage') ? <Route path="website" element={<WebsitePage />} /> : null}
           {can('dashboard:read') ? <Route path="reports" element={<ReportsPage />} /> : null}
           {can('products:publish') ? <Route path="approvals" element={<ApprovalsPage />} /> : null}
           {can('overtime:submit') || can('overtime:read') ? <Route path="overtime" element={<OvertimePage />} /> : null}

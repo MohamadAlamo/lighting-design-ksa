@@ -142,10 +142,10 @@ export const LABELS: {
 // ---------- permissions ----------
 export const PERMISSIONS = {
   // the owner and the general manager publish products and approve product changes; only the owner manages the team
-  owner: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'users:manage', 'audit:read', 'designs:manage'],
-  general_manager: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'audit:read'],
-  // the store manager runs the shop only: no overtime and no activity log
-  manager: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read'],
+  owner: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'users:manage', 'audit:read', 'designs:manage', 'site:manage'],
+  general_manager: ['products:read', 'products:write', 'products:publish', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'overtime:submit', 'overtime:approve', 'overtime:read', 'audit:read', 'site:manage'],
+  // the store manager runs the shop and the website's sections: no overtime and no activity log
+  manager: ['products:read', 'products:write', 'prices:write', 'discounts:write', 'orders:read', 'orders:write', 'dashboard:read', 'site:manage'],
   data_entry: ['products:read', 'products:write', 'prices:write'],
   supervisor: ['overtime:submit'],
   operations: ['products:read', 'orders:read', 'orders:write', 'overtime:submit'],

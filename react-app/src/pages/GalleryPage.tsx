@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { GALLERY, MATERIAL_FILTERS, TYPE_FILTERS } from '@/data/gallery';
+import { MATERIAL_FILTERS, TYPE_FILTERS } from '@/data/gallery';
 import type { GalleryItem } from '@/types';
 import Lightbox from '@/components/Lightbox';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import Floaters from '@/components/Floaters';
 import { useReveal } from '@/hooks/useReveal';
+import { useSiteContent } from '@/hooks/useSiteContent';
 
 const PAGE_SIZE = 12;
 
@@ -41,6 +42,11 @@ function Chip({
 }
 
 export default function GalleryPage() {
+  const content = useSiteContent();
+  const all = useMemo<GalleryItem[]>(
+    () => (content?.gallery ?? []).flatMap((x) => (x.images[0] ? [{ id: x.id, src: x.images[0].src, w: x.images[0].w, h: x.images[0].h, cat: x.data.cat, mat: x.data.mat, title: x.title }] : [])),
+    [content],
+  );
   const [params, setParams] = useSearchParams();
   const [type, setType] = useState<string>(params.get('cat') ?? 'all');
   const [mat, setMat] = useState('all');
@@ -58,22 +64,22 @@ export default function GalleryPage() {
 
   const filtered = useMemo<GalleryItem[]>(
     () =>
-      GALLERY.filter((item) => {
+      all.filter((item) => {
         if (type !== 'all' && item.cat !== type) return false;
         if (mat !== 'all' && item.mat !== mat) return false;
         if (query && !item.title.toLowerCase().includes(query.trim().toLowerCase())) return false;
         return true;
       }),
-    [type, mat, query],
+    [all, type, mat, query],
   );
 
   const shown = filtered.slice(0, page * PAGE_SIZE);
   useReveal([shown.length]);
 
   const typeCount = (id: string) =>
-    id === 'all' ? GALLERY.length : GALLERY.filter((i) => i.cat === id).length;
+    id === 'all' ? all.length : all.filter((i) => i.cat === id).length;
   const matCount = (id: string) =>
-    id === 'all' ? GALLERY.length : GALLERY.filter((i) => i.mat === id).length;
+    id === 'all' ? all.length : all.filter((i) => i.mat === id).length;
 
   const pickType = (id: string) => {
     setType(id);
@@ -111,7 +117,7 @@ export default function GalleryPage() {
             majlis and restaurants across Al Khobar and Riyadh.
           </p>
           <span className="whitespace-nowrap font-display text-[1.2rem] italic text-muted">
-            {GALLERY.length} photographs
+            {content ? `${all.length} photographs` : ''}
           </span>
         </div>
 
@@ -138,7 +144,7 @@ export default function GalleryPage() {
             <Chip
               key={t.id}
               label={t.label}
-              count={typeCount(t.id)}
+              count={content ? typeCount(t.id) : undefined}
               active={type === t.id}
               onClick={() => pickType(t.id)}
             />
@@ -153,7 +159,7 @@ export default function GalleryPage() {
             <Chip
               key={m.id}
               label={m.label}
-              count={matCount(m.id)}
+              count={content ? matCount(m.id) : undefined}
               active={mat === m.id}
               onClick={() => setMat(m.id)}
             />
@@ -166,7 +172,7 @@ export default function GalleryPage() {
           <div data-stagger className="[column-gap:1.4rem] [columns:270px_3]">
             {shown.map((item, i) => (
               <button
-                key={item.src}
+                key={item.id}
                 type="button"
                 onClick={() => setOpenIndex(i)}
                 className="group mb-[1.4rem] block w-full break-inside-avoid text-left"
@@ -175,8 +181,10 @@ export default function GalleryPage() {
                   <img
                     src={item.src}
                     alt={item.title}
+                    width={item.w}
+                    height={item.h}
                     loading="lazy"
-                    className="block w-full transition-transform duration-[1100ms] ease-cine group-hover:scale-[1.04]"
+                    className="block h-auto w-full transition-transform duration-[1100ms] ease-cine group-hover:scale-[1.04]"
                   />
                   <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 to-transparent p-[1rem] pt-[3rem] opacity-0 transition-opacity duration-500 group-hover:opacity-100">
                     <span className="block font-display text-[1.1rem] text-cream">{item.title}</span>
@@ -185,7 +193,7 @@ export default function GalleryPage() {
               </button>
             ))}
           </div>
-        ) : (
+        ) : !content ? <div className="min-h-[60vh]" /> : (
           <div className="py-[4rem] text-center">
             <p className="mb-[1.6rem] font-display text-[1.5rem] italic text-muted">
               Nothing matches your search.

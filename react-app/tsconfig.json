@@ -30,6 +30,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@shared": ["../server/src/contract.ts"],
+      "@site": ["../server/src/store/site-content.ts"],
       "@schemas": ["../server/src/store/schemas.ts"]
     }
   },
