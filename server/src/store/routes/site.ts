@@ -9,7 +9,7 @@ import { config } from '../../config.js';
 import { sendMessage } from '../../telegram.js';
 import { storeConfig } from '../env.js';
 import { SiteItemModel, type SiteItemDoc } from '../models.js';
-import { NOW_PENDANT, SITE_BIN_DAYS, SITE_FIXED, SITE_INPUT, SITE_KINDS, SITE_MAX, SITE_SEED, toContent, type SiteItemView, type SiteKind } from '../site-content.js';
+import { COLLECTIONS_TEXT_BEFORE, NOW_PENDANT, SITE_BIN_DAYS, SITE_FIXED, SITE_INPUT, SITE_KINDS, SITE_MAX, SITE_SEED, toContent, type SiteItemView, type SiteKind } from '../site-content.js';
 import { requireAdmin, requirePerm } from '../auth.js';
 import { audit } from '../audit.js';
 
@@ -31,6 +31,13 @@ export function ensureSeeded(): Promise<void> {
     }
     // only the ones nobody has changed in the admin panel: a person's own choice always stays
     await SiteItemModel.updateMany({ seed: { $in: NOW_PENDANT }, 'data.cat': 'chand', updatedBy: null }, { $set: { 'data.cat': 'pendant' } }, { timestamps: false });
+    // pendants joined the collections later: a server filled before that gets them once, in second place
+    if (!(await SiteItemModel.countDocuments({ seed: 'family-pendants' }))) {
+      const { id, ...fresh } = SITE_SEED.find((s) => s.id === 'family-pendants')!;
+      await SiteItemModel.insertMany([{ ...fresh, seed: id, order: 0.5 }]);
+      const text = SITE_SEED.find((s) => s.id === 'text-collections')!.data.text;
+      await SiteItemModel.updateMany({ seed: { $in: ['text-collections'] }, 'data.text': COLLECTIONS_TEXT_BEFORE, updatedBy: null }, { $set: { 'data.text': text } }, { timestamps: false });
+    }
   })().catch((e) => { seeding = null; throw e; });
   return seeding;
 }

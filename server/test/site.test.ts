@@ -39,10 +39,14 @@ before(async () => {
   mock.method(M, 'findById', (async (id: string) => rows.find((d) => String(d._id) === id) ?? null) as never);
   mock.method(M, 'deleteMany', (async (f: Doc) => { rows = rows.filter((d) => !hit(d, f)); }) as never);
   mock.method(M, 'updateMany', (async (f: Doc, u: Doc) => {
-    for (const d of rows) if (f.seed.$in.includes(d.seed) && d.data.cat === f['data.cat'] && !d.updatedBy) d.data = { ...d.data, cat: u.$set['data.cat'] };
+    const key = 'data.cat' in f ? 'cat' : 'text';
+    for (const d of rows) if (f.seed.$in.includes(d.seed) && d.data[key] === f[`data.${key}`] && !d.updatedBy) d.data = { ...d.data, [key]: u.$set[`data.${key}`] };
   }) as never);
   // the server as it was before pendant lights: one untouched photo, and one a person has saved as a chandelier
-  const { SITE_SEED } = await import('../src/store/site-content.js');
+  const { SITE_SEED, COLLECTIONS_TEXT_BEFORE } = await import('../src/store/site-content.js');
+  for (const [order, { id, ...s }] of SITE_SEED.filter((x) => x.kind === 'family' && x.id !== 'family-pendants').entries()) await add({ ...s, seed: id, order });
+  const { id: textId, ...words } = SITE_SEED.find((x) => x.kind === 'text')!;
+  await add({ ...words, seed: textId, order: 0, data: { text: COLLECTIONS_TEXT_BEFORE } });
   for (const [order, s] of SITE_SEED.filter((x) => x.kind === 'gallery').entries()) {
     const { id, ...rest } = s;
     await add({ ...rest, seed: id, order, data: { ...rest.data, cat: rest.data.cat === 'pendant' ? 'chand' : rest.data.cat }, updatedBy: id === 'gallery-04' ? 'Sara' : undefined });
@@ -81,7 +85,7 @@ test('website: what it already showed is there from the start, once', async () =
   assert.equal(leaf.data.cat, 'chand', 'what a person chose stays');
   leaf.data.cat = 'pendant';
   assert.equal(strip(a), strip(DEFAULT_CONTENT));
-  assert.deepEqual([a.gallery.length, a.projects.length, a.families.length, a.pieces.length], [22, 6, 4, 8]);
+  assert.deepEqual([a.gallery.length, a.projects.length, a.families.length, a.pieces.length], [22, 6, 5, 8]);
 });
 
 test('website: only the owner, the general manager and the store manager can change it', async () => {
@@ -129,7 +133,7 @@ test('website: add, change, order, hide, delete and bring back a gallery photo',
   assert.equal((await site()).gallery.length, 23);
 });
 
-test('website: a full section keeps new things hidden; the last one and the four families stay', async () => {
+test('website: a full section keeps new things hidden; the last one and the collections stay', async () => {
   const one = (await site()).pieces[0];
   const { item } = (await call('/admin/site/piece', 'POST', { title: 'Ninth', images: one.images, data: { label: 'Lamp', spec: '' } })).body;
   assert.equal(item.hidden, true);

@@ -89,7 +89,7 @@ export default function GalleryPage() {
 
         <div className="mt-[2.4rem] flex flex-wrap items-end justify-between gap-8">
           <p className="max-w-[34em] text-[0.95rem] leading-[1.8] text-muted">
-            Chandeliers, sconces and lamps photographed where they belong — installed in homes,
+            Chandeliers, pendants, sconces and lamps photographed where they belong — installed in homes,
             majlis and restaurants across Al Khobar and Riyadh.
           </p>
           <span role="status" className="whitespace-nowrap font-display text-[1.2rem] italic text-muted">

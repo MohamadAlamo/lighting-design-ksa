@@ -13,7 +13,7 @@ export type GalleryCat = (typeof GALLERY_CATS)[number];
 export type GalleryMat = (typeof GALLERY_MATS)[number];
 
 /** How many can show at once: the home page is drawn for these numbers. The rest wait, hidden. */
-export const SITE_MAX: Record<SiteKind, number> = { gallery: 300, project: 8, family: 4, piece: 8, text: 1 };
+export const SITE_MAX: Record<SiteKind, number> = { gallery: 300, project: 8, family: 5, piece: 8, text: 1 };
 /** These are always there: they can be changed and moved, not added, hidden or deleted. */
 export const SITE_FIXED: readonly SiteKind[] = ['family', 'text'];
 export const SITE_BIN_DAYS = 30;
@@ -69,7 +69,7 @@ const g = (n: string) => pic(`gallery/${n}`, ...G[n]!);
 const photo = (n: string, cat: GalleryCat, mat: GalleryMat, title: string): Seed => ({ id: `gallery-${n}`, kind: 'gallery', title, images: [g(n)], focus: mid, data: { cat, mat } });
 const project = (file: string, title: string, more: string[], data: SiteInput<'project'>['data'], y = 50): Seed =>
   ({ id: `project-${file}`, kind: 'project', title, images: [pic(`projects/${file}`, 1600, 900), ...more.map(g)], focus: { x: 50, y }, data });
-const family = (file: string, title: string, cat: GalleryCat, text: string): Seed => ({ id: `family-${file}`, kind: 'family', title, images: [pic(`collections/${file}`, 1280, 800)], focus: mid, data: { cat, text } });
+const family = (file: string, title: string, cat: GalleryCat, text: string, img = pic(`collections/${file}`, 1280, 800)): Seed => ({ id: `family-${file}`, kind: 'family', title, images: [img], focus: mid, data: { cat, text } });
 const piece = (img: SiteImage, title: string, label: string, spec: string, x = 50, y = 50): Seed => ({ id: `piece-${title.toLowerCase()}`, kind: 'piece', title, images: [img], focus: { x, y }, data: { label, spec } });
 
 export const SITE_SEED: Seed[] = [
@@ -104,6 +104,7 @@ export const SITE_SEED: Seed[] = [
   project('06-entrance-alabaster', 'Entrance in Alabaster', ['19', '21'], { type: 'Private residence', loc: 'Al Khobar', year: '2022', scope: 'Entry sconces & console piece', fin: 'Alabaster, bronze', desc: 'Paired sconces in carved alabaster flanking the entry — the first light guests meet, tuned warm so the stone glows from within.' }),
 
   family('chandeliers', 'Chandeliers', 'chand', 'Statement pieces for stairwells, halls, and double-height rooms.'),
+  family('pendants', 'Pendants', 'pendant', 'One light or a small cluster, hung low over a table or beside a bed.', g('04')),
   family('wall-lights', 'Wall lights', 'wall', 'Sconces in alabaster and brass that wash a wall in warm light.'),
   family('floor-lamps', 'Floor lamps', 'lamp', 'Sculptural standing light for a reading corner or an entrance.'),
   family('table-lamps', 'Table lamps', 'lamp', 'Smaller pieces that carry the same hand and the same glow.'),
@@ -117,11 +118,13 @@ export const SITE_SEED: Seed[] = [
   piece(pic('pieces/duet', 900, 900), 'Duet', 'Wall light', 'Brass · black shades · H 92 cm', 50, 40),
   piece(pic('pieces/focus', 1000, 819), 'Focus', 'Desk lamp', 'Polished brass · H 42 cm', 35, 50),
 
-  { id: 'text-collections', kind: 'text', title: 'Collections', images: [], focus: mid, data: { text: 'Four families — chandeliers, wall, floor and table. Every piece is drawn, cast and finished by hand in the Khobar atelier.' } },
+  { id: 'text-collections', kind: 'text', title: 'Collections', images: [], focus: mid, data: { text: 'Five families — chandeliers, pendants, wall, floor and table. Every piece is drawn, cast and finished by hand in the Khobar atelier.' } },
 ];
 
 /** These were stored as chandeliers before pendant lights had their own type. */
-export const NOW_PENDANT = SITE_SEED.filter((s) => s.data.cat === 'pendant').map((s) => s.id);
+export const NOW_PENDANT = SITE_SEED.filter((s) => s.kind === 'gallery' && s.data.cat === 'pendant').map((s) => s.id);
+
+export const COLLECTIONS_TEXT_BEFORE = 'Four families — chandeliers, wall, floor and table. Every piece is drawn, cast and finished by hand in the Khobar atelier.';
 
 /** Puts a flat, ordered list of items into the shape the website reads. */
 export function toContent(items: (Base & { kind: SiteKind; data: unknown })[]): SiteContent {

@@ -6,11 +6,12 @@ const bg = (x: { images: SiteImage[] }) => (x.images[0] ? `url('${x.images[0].sr
 const at = (x: { focus: { x: number; y: number } }) => `${x.focus.x}% ${x.focus.y}%`;
 const nn = (i: number) => String(i + 1).padStart(2, '0');
 
-function Family({ x, i }: { x: SiteFamily; i: number }) {
-  const wide = i === 1 || i === 2; // narrow and wide, then wide and narrow
+/** Two in the first row, narrow and wide. Then two, wide and narrow, or three with the middle one wider. */
+function Family({ x, i, three }: { x: SiteFamily; i: number; three: boolean }) {
+  const wide = i === 1 || i === (three ? 3 : 2);
   const arrow = wide;
   return (
-        <div data-hg="proj" style={{ position: 'relative', flex: wide ? '1.6 1 420px' : '1 1 300px', minHeight: 'clamp(320px,52vh,540px)' }}>
+        <div data-hg="proj" style={{ position: 'relative', flex: three && i > 1 ? (wide ? '1.3 1 340px' : '1 1 280px') : wide ? '1.6 1 420px' : '1 1 300px', minHeight: 'clamp(320px,52vh,540px)' }}>
           <div style={{ position: 'absolute', inset: '0', borderRadius: '22px', overflow: 'hidden', border: '1px solid rgba(176,162,141,0.12)', background: '#1e1812' }}>
             <div data-hg-img="" style={{ position: 'absolute', inset: '0', backgroundImage: bg(x), backgroundSize: 'cover', backgroundPosition: at(x), transition: 'transform 1.2s ease' }}></div>
             <div aria-hidden="true" style={{ position: 'absolute', inset: '0', background: 'linear-gradient(transparent 45%,rgba(13,10,7,0.85))', pointerEvents: 'none' }}></div>
@@ -42,9 +43,9 @@ export function HomeCollections({ items, text }: { items: SiteFamily[]; text: st
           <p style={{ maxWidth: '24em', fontSize: '0.85rem', lineHeight: '1.75', letterSpacing: '0.02em', color: '#b0a28d', paddingTop: '0.9rem' }}>{text}</p>
           <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontWeight: '300', fontSize: 'clamp(2.8rem,7vw,5.6rem)', lineHeight: '0.95', textAlign: 'right', marginLeft: 'auto' }}>Collections</h2>
         </div>
-        {[items.slice(0, 2), items.slice(2, 4)].map((row, r) => (
+        {[items.slice(0, 2), items.slice(2, 5)].map((row, r) => (
           <div key={r} data-stagger="" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem', marginBottom: r ? undefined : '1.4rem' }}>
-            {row.map((x, k) => <Family key={x.id} x={x} i={r * 2 + k} />)}
+            {row.map((x, k) => <Family key={x.id} x={x} i={r * 2 + k} three={items.length > 4} />)}
           </div>
         ))}
       </section>
