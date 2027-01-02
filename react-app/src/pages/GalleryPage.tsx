@@ -98,7 +98,7 @@ export default function GalleryPage() {
         </div>
       </header>
 
-      <div ref={grid} className="px-[clamp(1.5rem,5vw,4.5rem)] pb-[clamp(7rem,14vh,9rem)]">
+      <div ref={grid} className="min-h-screen px-[clamp(1.5rem,5vw,4.5rem)] pb-[clamp(7rem,14vh,9rem)]">
         {shown.length ? (
           <div data-stagger className="[column-gap:1.4rem] [columns:270px_3]">
             {shown.map((item, i) => (
