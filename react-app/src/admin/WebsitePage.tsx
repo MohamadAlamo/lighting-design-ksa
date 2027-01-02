@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { GALLERY_CATS, GALLERY_MATS, MAX_PROJECT_PHOTOS, SITE_BIN_DAYS, SITE_FIXED, SITE_MAX, type SiteImage, type SiteItemView, type SiteKind } from '@site';
 import { useLang } from '@/i18n';
 import { api, ApiError } from '@/shop/api';
-import { Button, Field, Input, PageTitle, Panel, Select, Textarea } from './ui';
+import { Button, Chevron, Field, Input, PageTitle, Panel, Select, Textarea } from './ui';
 
 type Tab = Exclude<SiteKind, 'text'>;
 const TABS: Tab[] = ['gallery', 'project', 'family', 'piece'];
@@ -311,7 +311,7 @@ function Card({ x, n, total, busy, dragging, onEdit, onHide, onDelete, onMove, o
   const { t } = useLang();
   const fixed = SITE_FIXED.includes(x.kind);
   const sub = x.kind === 'gallery' ? `${t(`site.cats.${x.data.cat}`)} · ${t(`site.mats.${x.data.mat}`)}` : x.kind === 'project' ? [x.data.type, x.data.loc, x.data.year].filter(Boolean).join(' · ') : x.kind === 'piece' ? [x.data.label, x.data.spec].filter(Boolean).join(' · ') : x.data.text;
-  const arrow = 'grid h-10 w-10 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] text-cream hover:border-gold disabled:opacity-30 rtl:rotate-180';
+  const arrow = 'grid h-10 w-10 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] text-cream hover:border-gold disabled:opacity-30';
   return (
     <li draggable={!busy} onDragStart={onDragStart} onDragOver={(e) => { e.preventDefault(); onDragOver(); }} onDragEnd={onDragEnd} onDrop={(e) => e.preventDefault()}
       className={`flex flex-col overflow-hidden rounded-[18px] border bg-ink2/50 ${dragging ? 'border-gold opacity-60' : 'border-[rgba(176,162,141,0.16)]'}`}>
@@ -319,8 +319,8 @@ function Card({ x, n, total, busy, dragging, onEdit, onHide, onDelete, onMove, o
         {x.hidden ? <span className="absolute inset-0 grid place-items-center bg-ink/70 text-[0.95rem] text-cream">{t('site.hidden')}</span> : null}
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <h2 className="text-[1.02rem] text-cream" dir="auto">{x.title}</h2>
-        <p className="mt-1 flex-1 text-[0.82rem] leading-[1.6] text-muted" dir="auto">{sub}</p>
+        <h2 className="text-[1.02rem] text-cream"><bdi>{x.title}</bdi></h2>
+        <p className="mt-1 flex-1 text-[0.82rem] leading-[1.6] text-muted"><bdi>{sub}</bdi></p>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div className="flex flex-wrap gap-x-3">
             <button type="button" className={`${link} text-gold`} disabled={busy} onClick={onEdit}>{t('site.edit')}</button>
@@ -328,8 +328,8 @@ function Card({ x, n, total, busy, dragging, onEdit, onHide, onDelete, onMove, o
             {fixed ? null : <button type="button" className={`${link} text-[#e08b77]`} disabled={busy} onClick={onDelete}>{t('site.del')}</button>}
           </div>
           <div className="flex gap-1.5">
-            <button type="button" className={arrow} disabled={busy || n === 0} aria-label={`${t('site.earlier')}: ${x.title}`} onClick={() => onMove(-1)}>‹</button>
-            <button type="button" className={arrow} disabled={busy || n === total - 1} aria-label={`${t('site.later')}: ${x.title}`} onClick={() => onMove(1)}>›</button>
+            <button type="button" className={arrow} disabled={busy || n === 0} aria-label={`${t('site.earlier')}: ${x.title}`} onClick={() => onMove(-1)}><Chevron to="back" /></button>
+            <button type="button" className={arrow} disabled={busy || n === total - 1} aria-label={`${t('site.later')}: ${x.title}`} onClick={() => onMove(1)}><Chevron to="next" /></button>
           </div>
         </div>
       </div>

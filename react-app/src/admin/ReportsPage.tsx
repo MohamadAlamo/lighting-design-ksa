@@ -4,7 +4,7 @@ import { useLang } from '@/i18n';
 import { api } from '@/shop/api';
 import { Card, CardTitle, Delta, SalesChart, change } from './DashboardPage';
 import { MonthInput } from './Pickers';
-import { PageTitle } from './ui';
+import { Chevron, PageTitle } from './ui';
 
 const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()).slice(0, 7);
 const shift = (m: string, n: number) => {
@@ -58,16 +58,16 @@ export default function ReportsPage() {
     if (kind === 'city') return id in DELIVERY_CITIES ? bi(DELIVERY_CITIES[id as CityKey].name) : id;
     return k;
   };
-  const step = 'grid h-11 w-11 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] text-cream transition-colors hover:border-gold disabled:opacity-35 rtl:rotate-180';
+  const step = 'grid h-11 w-11 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] text-cream transition-colors hover:border-gold disabled:opacity-35';
 
   return (
     <div className="flex flex-col gap-5 pb-16">
       <PageTitle
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
-            <button type="button" className={step} aria-label={t('reports.before')} onClick={() => setMonth(shift(month, -1))}>‹</button>
+            <button type="button" className={step} aria-label={t('reports.before')} onClick={() => setMonth(shift(month, -1))}><Chevron to="back" /></button>
             <div className="w-[11.5rem]"><MonthInput value={month} max={thisMonth()} onChange={(m) => m && setMonth(m)} /></div>
-            <button type="button" className={step} aria-label={t('reports.after')} disabled={month >= thisMonth()} onClick={() => setMonth(shift(month, 1))}>›</button>
+            <button type="button" className={step} aria-label={t('reports.after')} disabled={month >= thisMonth()} onClick={() => setMonth(shift(month, 1))}><Chevron to="next" /></button>
             <a href={`/api/admin/reports/month/export?month=${month}`} download className="ld-btn ld-btn-sm border border-[rgba(210,171,110,0.45)] px-5 text-[0.74rem] uppercase tracking-[0.14em] text-cream hover:bg-copper/15">{t('reports.excel')}</a>
           </div>
         }

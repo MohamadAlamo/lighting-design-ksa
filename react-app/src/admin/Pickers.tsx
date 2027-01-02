@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLang } from '@/i18n';
 import { time12 } from './time';
+import { Chevron } from './ui';
 
 /**
  * Date, time and month fields that open a small panel with an explicit OK / Cancel,
@@ -67,9 +68,9 @@ export function DateInput({ value, onChange, min, max, disabled, placeholder, ti
       {open ? (
         <Sheet title={title ?? t('admin.pickDate')} onCancel={() => setOpen(false)} onOk={() => { if (pick) onChange(pick); setOpen(false); }} okDisabled={!pick}>
           <div className="mb-3 flex items-center justify-between">
-            <button type="button" onClick={() => shift(-1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] rtl:rotate-180" aria-label="‹">‹</button>
+            <button type="button" onClick={() => shift(-1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)]" aria-label="‹"><Chevron to="back" /></button>
             <span className="text-[0.95rem]">{new Date(`${view}-01T12:00:00`).toLocaleDateString(locale(lang), { month: 'long', year: 'numeric' })}</span>
-            <button type="button" onClick={() => shift(1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] rtl:rotate-180" aria-label="›">›</button>
+            <button type="button" onClick={() => shift(1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)]" aria-label="›"><Chevron to="next" /></button>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center text-[0.7rem] text-muted">{week.map((w, i) => <span key={i}>{w}</span>)}</div>
           <div className="mt-1 grid grid-cols-7 gap-1">
@@ -133,9 +134,9 @@ export function MonthInput({ value, onChange, max, title }: { value: string; onC
       {open ? (
         <Sheet title={title ?? t('admin.pickMonth')} onCancel={() => setOpen(false)} onOk={() => { if (pick) onChange(pick); setOpen(false); }} okDisabled={!pick}>
           <div className="mb-3 flex items-center justify-between">
-            <button type="button" onClick={() => setYear(year - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] rtl:rotate-180">‹</button>
+            <button type="button" onClick={() => setYear(year - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)]"><Chevron to="back" /></button>
             <span className="text-[1rem]">{year}</span>
-            <button type="button" onClick={() => setYear(year + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)] rtl:rotate-180">›</button>
+            <button type="button" onClick={() => setYear(year + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-[rgba(176,162,141,0.28)]"><Chevron to="next" /></button>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {Array.from({ length: 12 }, (_, i) => `${year}-${pad(i + 1)}`).map((m) => {

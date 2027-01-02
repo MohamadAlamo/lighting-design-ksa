@@ -85,6 +85,13 @@ export const PageTitle = ({ children, actions }: { children: ReactNode; actions?
   </div>
 );
 
+/** ‹ and › as drawings: browsers already flip those characters in Arabic text, so rotating them as well points them the wrong way. */
+export const Chevron = ({ to }: { to: 'back' | 'next' }) => (
+  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="rtl:rotate-180">
+    <path d={to === 'back' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+  </svg>
+);
+
 /** Zod flatten() → { 'variants.0.price': 'msg' } so nested fields can look up their error. */
 export function flatIssues(issues: unknown): Record<string, string> {
   const out: Record<string, string> = {};
